@@ -1718,6 +1718,10 @@ def test_shell_script_quoting_and_layout(mods):
     assert '-newer "$marker"' in find
     assert any("'GolmokDebugSubsystem: csv:'" in b and "grep -q" in b for b in body)
     assert any("runbook #17" in b for b in body)
+    # J-16: the game's exit code is kept right after wait; a timeout or a non-zero exit sets golmok_failed
+    assert body[body.index('  wait "$pid" 2>/dev/null') + 1] == "  game_rc=$?"
+    assert any("game exited with code $game_rc" in b and b.endswith(">&2") for b in body)
+    assert lines[lines.index("}") + 1] == "golmok_failed=0"
     run_lines = [line for line in lines if line.startswith("golmok_run ")]
     assert len(run_lines) == 2
     assert run_lines[0].startswith(
@@ -1728,10 +1732,11 @@ def test_shell_script_quoting_and_layout(mods):
     assert run_lines[0].endswith(f" '-abslog={saved}/Golmok/spike/game_a_clear_noon_walk_01.log'")
     q = "'\"'\"'"  # a ' inside shlex's single-quoted echo argument
     csv = f"{saved}/Golmok/spike/csv"
-    assert lines[-1] == (
+    assert lines[-2] == (
         f"echo 'golmok-perf {q}{csv}/a_clear_noon_walk_01.csv{q} {q}{csv}/b_clear_noon_walk_01.csv{q} "
         "--label a_clear_noon_walk_01 --label b_clear_noon_walk_01 --markdown'"
     )
+    assert lines[-1] == 'exit "$golmok_failed"'  # J-16: 1 when a run timed out or its game exited non-zero
     # only the project candidate, which holds the path JSON: no copy line
     alone = pure.shell_script(runs, [f"{saved}/Golmok/Paths/walk_01.json"], [saved], f"{saved}/x", 900)
     assert not any(line.startswith("for d in ") for line in alone.splitlines())
@@ -1740,7 +1745,8 @@ def test_shell_script_quoting_and_layout(mods):
 
 
 _FAKE_EDITOR = """#!/bin/sh
-# fake UnrealEditor for run_game_perf.sh: records argv, writes a CSV and the log line, or sleeps (timeout)
+# fake UnrealEditor for run_game_perf.sh: records argv, writes a CSV and the log line, or sleeps (timeout),
+# or exits STUB_EXIT right after the CSV without the log line (crash, J-16)
 for a in "$@"; do printf '%s\\n' "$a"; done > "$STUB_ARGS"
 log=
 for a in "$@"; do case "$a" in -abslog=*) log=${a#-abslog=};; esac; done
@@ -1748,16 +1754,19 @@ if [ -n "$STUB_SLEEP" ]; then exec sleep "$STUB_SLEEP"; fi
 sleep 1
 mkdir -p "$STUB_CSV_DIR"
 echo FrameTime > "$STUB_CSV_DIR/Profile(20261127_101010).csv"
+if [ -n "$STUB_EXIT" ]; then exit "$STUB_EXIT"; fi
 echo "LogGolmok: GolmokDebugSubsystem: csv: stop" > "$log"
 """
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX sh script")
-@pytest.mark.parametrize("timeout", [False, True])
-def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, timeout):
+@pytest.mark.parametrize("case", ["ok", "timeout", "crash"])
+def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     """Execute a generated run_game_perf.sh (WP-20): a fake editor in a folder with a space writes a CSV into
     the per-user candidate; an older CSV in the project candidate is ignored; the newest CSV lands in
-    out_dir/<label>.csv. timeout=True: the editor hangs, is killed after timeout_s and the script warns."""
+    out_dir/<label>.csv. timeout: the editor hangs, is killed after timeout_s, the script warns and exits 1.
+    crash (J-16, runbook mac-setup §8 #27): the editor exits 3 after writing the CSV and before the csv: log
+    line; the CSV is still copied, the script warns with the exit code and exits 1."""
     import subprocess
     import time as _time
 
@@ -1781,17 +1790,20 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, timeout):
     out_dir = saved / "Golmok" / "spike" / "csv"
     runs = _sh_runs(pure, str(exe), str(saved), str(tmp_path / "my project" / "Golmok.uproject"))[:1]
     script = tmp_path / "run_game_perf.sh"
-    script.write_text(
-        pure.shell_script(runs, [str(walk)], candidates, str(out_dir), 1 if timeout else 60), "utf-8"
-    )
+    timeout_s = 1 if case == "timeout" else 60
+    script.write_text(pure.shell_script(runs, [str(walk)], candidates, str(out_dir), timeout_s), "utf-8")
     script.chmod(0o755)
     env = dict(os.environ, STUB_ARGS=str(tmp_path / "args.txt"), STUB_CSV_DIR=str(user / "Profiling" / "CSV"))
-    if timeout:
+    env.pop("STUB_SLEEP", None)
+    env.pop("STUB_EXIT", None)
+    if case == "timeout":
         env["STUB_SLEEP"] = "60"
+    if case == "crash":
+        env["STUB_EXIT"] = "3"
     started = _time.monotonic()
     res = subprocess.run([str(script)], capture_output=True, text=True, env=env, timeout=40)
     assert _time.monotonic() - started < 30
-    assert res.returncode == 0, res.stderr
+    assert res.returncode == (0 if case == "ok" else 1), res.stderr
     assert (user / "Golmok" / "Paths" / "walk_01.json").read_text(encoding="utf-8") == "{}"  # copied
     args = (tmp_path / "args.txt").read_text(encoding="utf-8").splitlines()
     assert args == [a.replace('-ExecCmds="', "-ExecCmds=").rstrip('"') for a in runs[0]["argv"][1:]]
@@ -1799,16 +1811,25 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, timeout):
     label = "a_clear_noon_walk_01"
     perf_line = f"golmok-perf '{out_dir}/{label}.csv' --label {label} --markdown"
     assert res.stdout.splitlines()[-1] == perf_line
-    if timeout:
+    if case == "timeout":
         assert f"WARNING: {label} timeout after 1 s" in res.stderr
         assert f"WARNING: {label} no CSV newer than the run start" in res.stderr  # the old CSV is not taken
         assert "log has no 'GolmokDebugSubsystem: csv:' line" in res.stderr
+        assert "game exited with code" not in res.stderr  # the timeout warning already says it
         assert not out_dir.joinpath(f"{label}.csv").exists()
     else:
         new_csv = user / "Profiling" / "CSV" / "Profile(20261127_101010).csv"
         assert res.stdout.splitlines()[0] == f"csv {label} -> {new_csv}"
         assert out_dir.joinpath(f"{label}.csv").read_text(encoding="utf-8") == "FrameTime\n"
-        assert res.stderr == ""
+        if case == "ok":
+            assert res.stderr == ""
+        else:
+            log = f"{saved}/Golmok/spike/game_{label}.log"
+            assert res.stderr.splitlines() == [
+                f"WARNING: {label} game exited with code 3 (crash? its CSV may be partial; see {log})",
+                f"WARNING: {label} log has no 'GolmokDebugSubsystem: csv:' line "
+                "(ExecCmds timing? runbook #17)",
+            ]
 
 
 def test_game_command_line_discover_from_index(mods):

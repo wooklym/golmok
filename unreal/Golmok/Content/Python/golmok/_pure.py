@@ -1775,17 +1775,21 @@ def saved_dir_candidates(
     return out
 
 
-# WP-20 (D-022, Mac-only dev machine): per-user engine folder of a Launcher-build -game run on macOS, under
-# $HOME. [미확인] assumed from FMacPlatformProcess::UserSettingsDir (~/Library/Application Support/Epic/);
-# check it on the first Mac -game CSV run and correct it here. An absent folder is harmless: the editor
-# poller finds no CSV there and run_game_perf.sh only creates the Golmok/Paths copy folder.
+# WP-20 (D-022, Mac-only dev machine): per-user engine folder under $HOME (FApplePlatformProcess::
+# UserSettingsDir, ~/Library/Application Support/Epic/). J-16 (runbook mac-setup §8 #27, 2026-11-28): the
+# first Mac editor-binary -game CSV run wrote its CSV under the project candidate (Saved/Profiling/CSV), and
+# this candidate's Saved folder had no Profiling folder after the run. Engine 5.8.4 Paths.cpp puts
+# ProfilingDir() under ProjectSavedDir(): the project, or with -SaveToUserDir / an installed game
+# UserSettingsDir/<project>/Saved - not UnrealEngine/<key>/Saved (EngineUserDir). Kept anyway: an absent
+# folder is harmless (the editor poller finds no CSV there and run_game_perf.sh only creates the
+# Golmok/Paths copy folder).
 MAC_USER_SETTINGS_REL = "Library/Application Support/Epic"
 
 
 def editor_exe(engine_dir: str, platform: str) -> str:
     """UnrealEditor binary of a Launcher build for sys.platform: Win64 .exe on win32, the binary inside
-    UnrealEditor.app on darwin (Launcher layout, [미확인] until the first Mac install), Binaries/Linux
-    otherwise."""
+    UnrealEditor.app on darwin (Launcher layout; argv[0] of the 2026-11-28 Mac -game run, runbook mac-setup
+    §8 #27), Binaries/Linux otherwise."""
     if platform == "win32":
         return os.path.join(engine_dir, "Binaries", "Win64", "UnrealEditor.exe")
     if platform == "darwin":
@@ -1799,8 +1803,8 @@ def platform_saved_dir_candidates(
     project_saved_dir: str, environ, platform: str, engine_version: str = ENGINE_VERSION_KEY
 ) -> list[str]:
     """saved_dir_candidates for sys.platform: win32 = the project + %LOCALAPPDATA% (unchanged); darwin = the
-    project + $HOME/MAC_USER_SETTINGS_REL/UnrealEngine/<key>/Saved ([미확인], see MAC_USER_SETTINGS_REL);
-    other platforms = the project only."""
+    project + $HOME/MAC_USER_SETTINGS_REL/UnrealEngine/<key>/Saved (kept although the 2026-11-28 run did not
+    write there, see MAC_USER_SETTINGS_REL); other platforms = the project only."""
     if platform == "win32":
         return saved_dir_candidates(project_saved_dir, environ.get("LOCALAPPDATA"), engine_version)
     out = saved_dir_candidates(project_saved_dir, None, engine_version)
@@ -1983,7 +1987,8 @@ def sh_arg(arg: str) -> str:
     """One argv element of run_game_perf.sh, shell-quoted. The quotes powershell_script needs for
     Start-Process (exec_cmds' -ExecCmds="a, b") are taken off: each element reaches the engine as one argv
     entry, and the Mac launcher quotes an entry with spaces itself when it rebuilds the command line
-    ([미확인]: LaunchMac.cpp, check on the first Mac -game run; correct only this function)."""
+    (LaunchMac.cpp:77-96). Checked 2026-11-28 (runbook mac-setup §8 #27): the game process got
+    '-ExecCmds=golmok.hud 0, ...' as one argv entry and its log Command Line showed -ExecCmds="..."."""
     if arg.startswith("-") and "=" in arg:
         key, value = arg.split("=", 1)
         if len(value) >= 2 and value[0] == value[-1] == '"':
@@ -2001,7 +2006,9 @@ def shell_script(
     posix=True), run each {'label', 'argv'} in the background and kill it after timeout_s (no GNU timeout on
     macOS), copy the newest Profile*.csv newer than a marker file made before the start to
     out_dir/<label>.csv, check the log for the 'GolmokDebugSubsystem: csv:' line and echo the golmok-perf
-    line."""
+    line. J-16 (runbook mac-setup §8 #27: a crashed -game run used to end the script with 0): the game's exit
+    code is kept; a non-zero exit warns, and a run that timed out or exited non-zero makes the script exit 1
+    after the golmok-perf line. The CSV of such a run is still copied (it may be partial)."""
     out_dir_p = _posix(out_dir).rstrip("/")
     copy_dirs = copy_path_dirs(path_files, candidates, posix=True)
     finds = " ".join(shlex.quote(d) for d in csv_dirs(candidates))
@@ -2026,16 +2033,24 @@ def shell_script(
         '  "$@" &',
         "  pid=$!",
         "  waited=0",
+        "  timed_out=0",
         '  while kill -0 "$pid" 2>/dev/null; do',
         '    if [ "$waited" -ge "$timeout_s" ]; then',
         '      kill "$pid" 2>/dev/null; sleep 2; kill -9 "$pid" 2>/dev/null',
         '      echo "WARNING: $label timeout after $timeout_s s" >&2',
+        "      timed_out=1",
         "      break",
         "    fi",
         "    sleep 1",
         "    waited=$((waited + 1))",
         "  done",
         '  wait "$pid" 2>/dev/null',
+        "  game_rc=$?",
+        '  if [ "$timed_out" = 0 ] && [ "$game_rc" -ne 0 ]; then',
+        '    echo "WARNING: $label game exited with code $game_rc '
+        '(crash? its CSV may be partial; see $log)" >&2',
+        "  fi",
+        '  if [ "$timed_out" = 1 ] || [ "$game_rc" -ne 0 ]; then golmok_failed=1; fi',
         f"  csv=$(find {finds} -maxdepth 1 -type f -name 'Profile*.csv' -newer \"$marker\" "
         "-exec ls -1t {} + 2>/dev/null | head -n 1)",
         '  rm -f "$marker"',
@@ -2049,6 +2064,7 @@ def shell_script(
         '(ExecCmds timing? runbook #17)" >&2',
         "  fi",
         "}",
+        "golmok_failed=0",
     ]
     labels = []
     for run in runs:
@@ -2063,6 +2079,7 @@ def shell_script(
     perf = "golmok-perf " + " ".join(shlex.quote(f"{out_dir_p}/{label}.csv") for label in labels)
     perf += "".join(f" --label {label}" for label in labels) + " --markdown"
     lines.append(f"echo {shlex.quote(perf)}")
+    lines.append('exit "$golmok_failed"')
     return "\n".join(lines) + "\n"
 
 
