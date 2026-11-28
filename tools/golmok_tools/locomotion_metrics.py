@@ -1,4 +1,4 @@
-"""Locomotion metrics for V-08b / V-15 (pc-verify-v08b.md section 9-2), first slice (J-24).
+"""Locomotion metrics for V-08b / V-15 (pc-verify-v08b.md section 9-2), first slice (J-24, J-24b).
 
 Pure numpy functions over the tick JSON ``golmok-locomotion-ticks/1`` (section 9-1) and a ``report`` CLI:
 ``python -m golmok_tools.locomotion_metrics report <ticks.json>... [--markdown]``.
@@ -15,11 +15,17 @@ Pure numpy functions over the tick JSON ``golmok-locomotion-ticks/1`` (section 9
   at each tick from the second on, the sockets planted on that tick alone (on ground, z <= baseline +
   2.5 cm) give their horizontal step from the previous tick, the smallest step is summed, and the sum is
   divided by the capsule path in metres (0 below 1 cm).
-- Table B: ``reaction_time_s`` (first press of a key to the first tick with horizontal ``vel`` >= 0.9 x
-  target) and ``stop_after_release`` (first release after that press to the first tick below 1 cm/s:
-  seconds and capsule horizontal path between those two ticks). No interpolation between ticks.
+- Table B: ``reaction_time_s`` (first press of a key on tick k to the first tick j >= k whose horizontal
+  ``vel`` (x and y) is >= 0.9 x target, so 0 when the press tick already has it) and ``stop_after_release``
+  (first release r after that press to the first tick j >= r below 1 cm/s: seconds and capsule horizontal
+  path between those two ticks). No interpolation between ticks.
 - Offset Root Bone: ``offset_root_distance_cm`` (|root XY - capsule XY|) and ``offset_yaw_deg``
   (root yaw - (capsule yaw + mesh yaw), mesh yaw -90, wrapped to [-180, 180)).
+
+The ``report`` row prints ``-`` for a value without data: no key press or no hit (table B), no
+``root_yaw`` (yaw column), capsule path below 1 cm (both slip columns), no tick pair with both ticks
+planted for a foot (``planted_slip_cm_per_m``) and no tick with a planted socket (``legacy_v11_slip``).
+A file that cannot be read exits 2 with one ``locomotion_metrics: error:`` line, like a format error.
 
 The meaning of these numbers and any "good" threshold are not decided here.
 """
@@ -103,9 +109,13 @@ def _need(obj: dict, key: str, where: str, fail):
 def _num(value, where: str, fail) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float):
         fail(f"{where} must be a number")
-    if not math.isfinite(value):
+    try:
+        number = float(value)
+    except OverflowError:
         fail(f"non-finite value in {where}")
-    return float(value)
+    if not math.isfinite(number):
+        fail(f"non-finite value in {where}")
+    return number
 
 
 def _vec3(value, where: str, fail) -> list[float]:
@@ -121,9 +131,15 @@ def load_ticks(path: str | Path) -> Scene:
         raise TicksError(f"{path.name}: {message}")
 
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        fail(f"not valid UTF-8 (byte {exc.start})")
+    try:
+        data = json.loads(text)
     except json.JSONDecodeError as exc:
         fail(f"not valid JSON (line {exc.lineno})")
+    except ValueError:
+        fail("not valid JSON (number too long)")
     if not isinstance(data, dict):
         fail("top level is not an object")
     schema = _need(data, "schema", "schema", fail)
@@ -281,7 +297,8 @@ def legacy_baseline_cm(z: np.ndarray, on_ground: np.ndarray) -> float | None:
     return float(np.percentile(z[g], LEGACY_PERCENTILE, method="linear"))
 
 
-def legacy_v11_slip(scene: Scene) -> float:
+def legacy_moves_cm(scene: Scene) -> np.ndarray:
+    """Per tick from the second on: smallest step of a socket planted on that tick, inf without one."""
     moves = np.full(len(scene.t) - 1, np.inf)
     for socket in LEGACY_SOCKETS:
         xyz = scene.bones[socket]
@@ -290,6 +307,11 @@ def legacy_v11_slip(scene: Scene) -> float:
             continue
         planted = scene.on_ground & (xyz[:, 2] <= base + PLANTED_TOLERANCE_CM)
         moves = np.minimum(moves, np.where(planted[1:], _steps_cm(xyz), np.inf))
+    return moves
+
+
+def legacy_v11_slip(scene: Scene) -> float:
+    moves = legacy_moves_cm(scene)
     total = float(moves[np.isfinite(moves)].sum())
     return planted_slip_cm_per_m(total, capsule_travel_cm(scene.capsule))
 
@@ -298,6 +320,7 @@ def legacy_v11_slip(scene: Scene) -> float:
 
 
 def horizontal_speed(vel: np.ndarray) -> np.ndarray:
+    """|vel| in the XY plane (z is ignored)."""
     vel = np.asarray(vel, dtype=float).reshape(-1, 3)
     return np.sqrt(vel[:, 0] * vel[:, 0] + vel[:, 1] * vel[:, 1])
 
@@ -321,6 +344,7 @@ def release_index(keys: Sequence[frozenset[str]], key: str, after: int) -> int |
 def reaction_time_s(
     t: np.ndarray, speed: np.ndarray, keys: Sequence[frozenset[str]], key: str, target_cm_s: float
 ) -> float | None:
+    """t[j] - t[k] for the press tick k and the first tick j >= k with speed >= 0.9 x target."""
     k = press_index(keys, key)
     if k is None:
         return None
@@ -333,6 +357,7 @@ def reaction_time_s(
 def stop_after_release(
     t: np.ndarray, capsule: np.ndarray, speed: np.ndarray, keys: Sequence[frozenset[str]], key: str
 ) -> tuple[float, float] | None:
+    """(t[j] - t[r], capsule path r..j) for the release tick r and the first tick j >= r below 1 cm/s."""
     k = press_index(keys, key)
     if k is None:
         return None
@@ -374,6 +399,9 @@ def report_row(scene: Scene) -> list[str]:
     react = reaction_time_s(scene.t, speed, scene.keys, REPORT_KEY, scene.speeds[REPORT_SPEED])
     stop = stop_after_release(scene.t, scene.capsule, speed, scene.keys, REPORT_KEY)
     slipping, planted = slip_frames(scene)
+    moved = capsule_travel_cm(scene.capsule) >= MIN_CAPSULE_TRAVEL_CM
+    slip = scene_planted_slip(scene) if moved and planted > 0 else None
+    legacy = legacy_v11_slip(scene) if moved and np.isfinite(legacy_moves_cm(scene)).any() else None
     offset = offset_root_distance_cm(scene.capsule, scene.bones["root"])
     yaw_max = None
     if scene.root_yaw is not None:
@@ -383,9 +411,9 @@ def report_row(scene: Scene) -> list[str]:
         scene.condition,
         str(len(scene.t)),
         _f3(capsule_travel_cm(scene.capsule) / 100.0),
-        _f3(scene_planted_slip(scene)),
+        _f3(slip),
         f"{slipping}/{planted}",
-        _f3(legacy_v11_slip(scene)),
+        _f3(legacy),
         _f3(react),
         _f3(None if stop is None else stop[0]),
         _f3(None if stop is None else stop[1]),
@@ -414,11 +442,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     rep.add_argument("ticks", nargs="+", type=Path, help="golmok-locomotion-ticks/1 JSON files")
     rep.add_argument("--markdown", action="store_true", help="markdown table instead of tab-separated text")
     args = p.parse_args(argv)
-    try:
-        scenes = [load_ticks(path) for path in args.ticks]
-    except TicksError as exc:
-        print(f"locomotion_metrics: error: {exc}", file=sys.stderr)
-        return 2
+    scenes = []
+    for path in args.ticks:
+        try:
+            scenes.append(load_ticks(path))
+        except TicksError as exc:
+            print(f"locomotion_metrics: error: {exc}", file=sys.stderr)
+            return 2
+        except OSError as exc:
+            print(
+                f"locomotion_metrics: error: {path.name}: cannot read file ({type(exc).__name__})",
+                file=sys.stderr,
+            )
+            return 2
     sys.stdout.write(format_report(scenes, markdown=args.markdown))
     return 0
 

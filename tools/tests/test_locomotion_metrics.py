@@ -1,4 +1,4 @@
-"""J-24: golmok_tools.locomotion_metrics (pc-verify-v08b.md section 9-2, first slice) on synthetic ticks.
+"""J-24, J-24b: golmok_tools.locomotion_metrics (pc-verify-v08b.md section 9-2) on synthetic ticks.
 
 Expected values are closed-form (worked in the docstring of each test). The planted-foot functions are
 also compared with GolmokLocomotionMath.h through tools/tests/fixtures/ue/locomotionmath_driver.cpp, built
@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -50,6 +51,36 @@ def scene_from(data: dict, tmp_path: Path, name: str = "scene.json") -> lm.Scene
 
 def fixture_data() -> dict:
     return json.loads(FIXTURE.read_text(encoding="utf-8"))
+
+
+def synthetic_scene(t, foot_l, foot_r, dt) -> lm.Scene:
+    """A grounded scene without keys or velocity; capsule, root and balls stay at the origin."""
+    n = len(t)
+    still = foot([(0, 0, 0)] * n)
+    return lm.Scene(
+        name="T",
+        condition="c",
+        pawn_class="P",
+        profile="p",
+        map="m",
+        speeds={"walk": 180.0, "run": 500.0},
+        t=np.array(t, dtype=float),
+        dt=np.array(dt, dtype=float),
+        keys=tuple(frozenset() for _ in range(n)),
+        capsule=still,
+        yaw=np.zeros(n),
+        half_height=np.full(n, 92.0),
+        on_ground=np.ones(n, dtype=bool),
+        vel=np.zeros((n, 3)),
+        bones={
+            "root": still,
+            "foot_l": foot(foot_l),
+            "foot_r": foot(foot_r),
+            "ball_l": still,
+            "ball_r": still,
+        },
+        root_yaw=None,
+    )
 
 
 # ---- planted foot ------------------------------------------------------------------------------------------
@@ -120,6 +151,17 @@ def test_slip_frames_counts_pairs_faster_than_15_cm_s():
     assert lm.slip_frames(lm.load_ticks(FIXTURE)) == (1, 6)
 
 
+def test_slip_frames_is_strictly_above_15_cm_s_from_t_differences():
+    """J-24b: foot_l steps 1.859375, 1.875 and 1.890625 cm in 0.125 s (14.875, 15.0 and 15.125 cm/s, exact in
+    binary) while foot_r stays: only 15.125 > 15 counts, (1, 3). The dt field says 0.25 s, which would halve
+    the speeds; slip_frames divides by the t differences."""
+    xs = [0.0, 1.859375, 3.734375, 5.625]
+    scene = synthetic_scene(
+        [0.0, 0.125, 0.25, 0.375], [(x, 10, 10) for x in xs], [(0, -10, 10)] * 4, dt=[0.25] * 4
+    )
+    assert lm.slip_frames(scene) == (1, 3)
+
+
 # ---- V-11 legacy -------------------------------------------------------------------------------------------
 
 
@@ -149,6 +191,22 @@ def test_legacy_counts_a_tick_planted_alone():
     assert lm.scene_planted_slip(scene) == pytest.approx(3.5 / 0.63, rel=1e-9)
 
 
+def test_legacy_ignores_airborne_ticks(tmp_path):
+    """J-24b: fixture with ticks 4-5 airborne and every socket at z 0 there. Baselines over the six grounded
+    ticks (numpy linear p2, rank 0.1): foot_l 10, foot_r 10.1, ball_l 5, ball_r 5.1. Ticks 4-5 add nothing,
+    so the legacy sum is 0 + 1 + 0 + 0 + 0 + 20 + 0.5 = 21.5 cm over 0.63 m (the fixture's 23.5 has 2 on tick
+    4). Without the on-ground test z 0 is planted (23.5 again); a baseline over all ticks is 0 (sum 0). The
+    report prints it although ticks 4-5 have no planted socket: 34.127."""
+    data = fixture_data()
+    for i in (4, 5):
+        data["ticks"][i]["on_ground"] = False
+        for socket in lm.LEGACY_SOCKETS:
+            data["ticks"][i]["bones"][socket][2] = 0
+    scene = scene_from(data, tmp_path)
+    assert lm.legacy_v11_slip(scene) == pytest.approx(21.5 / 0.63, rel=1e-9)
+    assert lm.report_row(scene)[6] == "34.127"
+
+
 # ---- table B -----------------------------------------------------------------------------------------------
 
 
@@ -161,6 +219,22 @@ def test_reaction_reaches_exactly_0_9_of_target():
     assert lm.reaction_time_s(t, speed, keys, "W", 180.0) == pytest.approx(0.2, rel=1e-9)
     assert lm.reaction_time_s(t, speed, keys, "LeftShift", 180.0) is None
     assert lm.reaction_time_s(t, speed, keys, "W", 500.0) is None
+
+
+def test_reaction_counts_the_press_tick_itself():
+    """J-24b, table B "키 입력부터": the search starts on the press tick k (j >= k). 170 cm/s already on the
+    press tick 1 gives 0.0 s; a search from k + 1 would give 0.1 s. A key held from tick 0 to the last tick
+    is pressed on tick 0."""
+    t = np.array([0.0, 0.1, 0.2])
+    speed = np.array([0.0, 170.0, 180.0])
+    keys = (frozenset(), frozenset({"W"}), frozenset({"W"}))
+    assert lm.reaction_time_s(t, speed, keys, "W", 180.0) == 0.0
+    assert lm.press_index((frozenset({"W"}),) * 3, "W") == 0
+
+
+def test_horizontal_speed_uses_x_and_y_only():
+    """J-24b: vel (3, 4, 7) is sqrt(3 * 3 + 4 * 4) = 5 cm/s (z is ignored)."""
+    assert lm.horizontal_speed(np.array([[3.0, 4.0, 7.0]])).tolist() == [5.0]
 
 
 def test_stop_time_and_distance_after_release():
@@ -176,6 +250,16 @@ def test_stop_time_and_distance_after_release():
     assert stop[1] == pytest.approx(7.0, rel=1e-12)
     held = tuple(frozenset({"W"}) for _ in range(6))
     assert lm.stop_after_release(t, capsule, speed, held, "W") is None
+
+
+def test_stop_counts_the_release_tick_itself():
+    """J-24b: release on tick 2 with 0.5 cm/s already there gives (0.0 s, 0.0 cm) (j >= r). A search from
+    r + 1 would give tick 3: 0.1 s and the 4 cm step from tick 2 to tick 3."""
+    t = np.array([0.0, 0.1, 0.2, 0.3])
+    capsule = foot([(0, 0, 92), (10, 0, 92), (20, 0, 92), (24, 0, 92)])
+    speed = np.array([0.0, 100.0, 0.5, 0.0])
+    keys = (frozenset({"W"}), frozenset({"W"}), frozenset(), frozenset())
+    assert lm.stop_after_release(t, capsule, speed, keys, "W") == (0.0, 0.0)
 
 
 # ---- Offset Root Bone --------------------------------------------------------------------------------------
@@ -224,6 +308,8 @@ LOADER_CASES = [
     ("bones-type", lambda d: d["ticks"][3].update(bones=[]), "ticks[3].bones must be an object"),
     ("missing-bone", lambda d: d["ticks"][6]["bones"].pop("ball_r"), "ticks[6].bones has no ball_r"),
     ("root-yaw", lambda d: d["ticks"][7].pop("root_yaw"), "missing field ticks[7].root_yaw"),
+    ("bool-number", lambda d: d["ticks"][1].update(yaw=True), "ticks[1].yaw must be a number"),
+    ("huge-int", lambda d: d["ticks"][1].update(yaw=10**400), "non-finite value in ticks[1].yaw"),
 ]  # fmt: skip
 
 
@@ -245,6 +331,18 @@ def test_loader_rejects_non_object_and_bad_json(tmp_path):
         lm.load_ticks(path)
     path.write_text("{\n  nope", encoding="utf-8")
     with pytest.raises(lm.TicksError, match=r"^list\.json: not valid JSON \(line 2\)$"):
+        lm.load_ticks(path)
+
+
+def test_loader_rejects_bytes_that_are_not_utf8_and_numbers_too_long(tmp_path):
+    """J-24b: bytes ff fe fail as UTF-8 at byte 0; a 5001-digit integer is beyond Python's int string limit
+    (4300 digits), which json reports as a plain ValueError."""
+    path = tmp_path / "raw.json"
+    path.write_bytes(b"\xff\xfe{}")
+    with pytest.raises(lm.TicksError, match=r"^raw\.json: not valid UTF-8 \(byte 0\)$"):
+        lm.load_ticks(path)
+    path.write_text('{"schema": 1' + "0" * 5000 + "}", encoding="utf-8")
+    with pytest.raises(lm.TicksError, match=r"^raw\.json: not valid JSON \(number too long\)$"):
         lm.load_ticks(path)
 
 
@@ -304,6 +402,98 @@ def test_report_error_exit_code(tmp_path, capsys):
     assert captured.err == (
         "locomotion_metrics: error: bad.json: schema is 'x', expected 'golmok-locomotion-ticks/1'\n"
     )
+
+
+def test_report_unreadable_files_exit_2(tmp_path, capsys):
+    """J-24b: a missing file and a directory end in one error line and exit code 2 (Windows raises
+    PermissionError for a directory, macOS and Linux IsADirectoryError)."""
+    assert lm.main(["report", str(tmp_path / "nope.json")]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == "locomotion_metrics: error: nope.json: cannot read file (FileNotFoundError)\n"
+    folder = tmp_path / "ticks_dir"
+    folder.mkdir()
+    assert lm.main(["report", str(folder)]) == 2
+    err = capsys.readouterr().err
+    assert re.fullmatch(
+        r"locomotion_metrics: error: ticks_dir: cannot read file \((IsADirectoryError|PermissionError)\)\n",
+        err,
+    )
+
+
+def test_report_argument_errors_use_the_subcommand_prefix(capsys):
+    """J-24b: argparse exits 2; errors of the report subcommand carry the prefix '... report: error:', top
+    level errors '...: error:'."""
+    with pytest.raises(SystemExit) as info:
+        lm.main(["report"])
+    assert info.value.code == 2
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "python -m golmok_tools.locomotion_metrics report: error: the following arguments are required: ticks"
+    )
+    with pytest.raises(SystemExit) as info:
+        lm.main(["bogus"])
+    assert info.value.code == 2
+    last = capsys.readouterr().err.splitlines()[-1]
+    assert last.startswith(
+        "python -m golmok_tools.locomotion_metrics: error: argument command: invalid choice"
+    )
+
+
+def test_report_reads_diagonal_velocity(tmp_path):
+    """J-24b: fixture vel (v, 0, 0) turned into (3/5 v, 4/5 v, 0) has the same horizontal speed (180 becomes
+    108, 144), so the row is the fixture's row (walk 0.300, 0.200, 5.000)."""
+    data = fixture_data()
+    for tick in data["ticks"]:
+        v = tick["vel"][0]
+        tick["vel"] = [v * 3 / 5, v * 4 / 5, 0]
+    assert lm.report_row(scene_from(data, tmp_path)) == REPORT_TSV.splitlines()[1].split("\t")
+
+
+def test_report_yaw_max_is_the_largest_absolute_difference(tmp_path):
+    """J-24b: fixture root_yaw of tick 5 set to -97: differences 0, 0, 2, 5, 0, -7, 0, 0, so the column is
+    7.000 (without abs() it would read 5.000)."""
+    data = fixture_data()
+    data["ticks"][5]["root_yaw"] = -97
+    assert lm.report_row(scene_from(data, tmp_path))[-1] == "7.000"
+
+
+def test_report_prints_dash_without_slip_data(tmp_path):
+    """J-24b: columns capsule_m, planted_slip_cm_per_m, slip_frames, legacy_v11_slip_cm_per_m. All ticks
+    airborne: the capsule moved 0.63 m but no pair or socket is planted. Only ticks 0-1 grounded: one planted
+    pair (foot_l), a real 0.000. Capsule fixed at x 0: path below 1 cm. Capsule path exactly 1 cm (x 0.5, 1):
+    3.5 cm and 23.5 cm over 0.01 m. Feet fixed at x 0 while the capsule moves: a real 0.000."""
+    data = fixture_data()
+    for tick in data["ticks"]:
+        tick["on_ground"] = False
+    assert lm.report_row(scene_from(data, tmp_path, "air.json"))[3:7] == ["0.630", "-", "0/0", "-"]
+    data["ticks"][0]["on_ground"] = True
+    data["ticks"][1]["on_ground"] = True
+    assert lm.report_row(scene_from(data, tmp_path, "two.json"))[3:7] == ["0.630", "0.000", "0/1", "0.000"]
+    data = fixture_data()
+    for tick in data["ticks"]:
+        tick["capsule"][0] = 0
+    assert lm.report_row(scene_from(data, tmp_path, "still.json"))[3:7] == ["0.000", "-", "1/6", "-"]
+    for tick, x in zip(data["ticks"], [0, 0, 0.5, 1, 1, 1, 1, 1], strict=True):
+        tick["capsule"][0] = x
+    assert lm.report_row(scene_from(data, tmp_path, "one.json"))[3:7] == [
+        "0.010",
+        "350.000",
+        "1/6",
+        "2350.000",
+    ]
+    data = fixture_data()
+    for tick in data["ticks"]:
+        tick["bones"]["foot_l"][0] = 0
+        tick["bones"]["foot_r"][0] = 0
+    assert lm.report_row(scene_from(data, tmp_path, "feet.json"))[4] == "0.000"
+    data = fixture_data()
+    for i, tick in enumerate(data["ticks"]):
+        tick["on_ground"] = i % 2 == 0
+    assert lm.report_row(scene_from(data, tmp_path, "even.json"))[3:7] == ["0.630", "-", "0/0", "36.508"]
+    data = fixture_data()
+    for tick, x in zip(data["ticks"], [0, 0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], strict=True):
+        tick["capsule"][0] = x
+    assert lm.report_row(scene_from(data, tmp_path, "half.json"))[3:7] == ["0.005", "-", "1/6", "-"]
 
 
 # ---- acceptance (a): the header through the C++ driver -----------------------------------------------------
