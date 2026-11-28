@@ -1,0 +1,19 @@
+{
+  "schema": "golmok-locomotion-ticks/1",
+  "scene": "S1",
+  "condition": "p0",
+  "pawn_class": "BP_V08b_P0",
+  "profile": "p0",
+  "speeds": {"walk": 180, "run": 500},
+  "map": "/Game/Golmok/Maps/L_Dev",
+  "ticks": [
+    {"t": 0.0, "dt": 0.1, "keys": [], "capsule": [0, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [0, 0, 0], "bones": {"root": [0, 0, 0], "foot_l": [0, 10, 10], "foot_r": [0, -10, 10], "ball_l": [15, 10, 5], "ball_r": [15, -10, 5]}, "root_yaw": -90},
+    {"t": 0.1, "dt": 0.1, "keys": ["W"], "capsule": [0, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [0, 0, 0], "bones": {"root": [0, 0, 0], "foot_l": [0, 10, 10], "foot_r": [5, -10, 20], "ball_l": [15, 10, 5], "ball_r": [20, -10, 15]}, "root_yaw": -90},
+    {"t": 0.2, "dt": 0.1, "keys": ["W"], "capsule": [10, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [100, 0, 0], "bones": {"root": [11, 0, 0], "foot_l": [1, 10, 10.5], "foot_r": [20, -10, 22], "ball_l": [16, 10, 5.5], "ball_r": [35, -10, 17]}, "root_yaw": -88},
+    {"t": 0.3, "dt": 0.1, "keys": ["W"], "capsule": [25, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [150, 0, 0], "bones": {"root": [27, 0, 0], "foot_l": [1, 10, 10], "foot_r": [30, -10, 11], "ball_l": [16, 10, 5], "ball_r": [45, -10, 6]}, "root_yaw": -85},
+    {"t": 0.4, "dt": 0.1, "keys": ["W"], "capsule": [43, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [180, 0, 0], "bones": {"root": [46, 0, 0], "foot_l": [20, 10, 20], "foot_r": [32, -10, 10], "ball_l": [35, 10, 15], "ball_r": [47, -10, 5]}, "root_yaw": -90},
+    {"t": 0.5, "dt": 0.1, "keys": [], "capsule": [58, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [150, 0, 0], "bones": {"root": [62, 0, 0], "foot_l": [40, 10, 25], "foot_r": [32, -10, 10], "ball_l": [55, 10, 20], "ball_r": [47, -10, 5]}, "root_yaw": -95},
+    {"t": 0.6, "dt": 0.1, "keys": [], "capsule": [63, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [50, 0, 0], "bones": {"root": [65, 0, 0], "foot_l": [60, 10, 12], "foot_r": [40, -10, 18], "ball_l": [75, 10, 7], "ball_r": [55, -10, 13]}, "root_yaw": -90},
+    {"t": 0.7, "dt": 0.1, "keys": [], "capsule": [63, 0, 92], "yaw": 0, "half_height": 92, "on_ground": true, "vel": [0.5, 0, 0], "bones": {"root": [63, 0, 0], "foot_l": [60.5, 10, 10], "foot_r": [60, -10, 24], "ball_l": [75.5, 10, 5], "ball_r": [75, -10, 19]}, "root_yaw": -90}
+  ]
+}
