@@ -26,6 +26,7 @@ golmok-zone validate D:\golmok_zones\zones\z_yeonnam_alley_001\v1\manifest.json 
 golmok-align run ... --scale-check 12.3,4.5,0.2 14.1,4.5,0.2 1.82
 ```
 - 이미 RealityScan에서 GPS로 지오레퍼런싱했으면 `--already-georeferenced`(스케일 1 고정).
+- Mac(D-023, COLMAP) 포즈: `--poses aligned_txt/images.txt --poses-format colmap`(그 `images.txt`가 든 모델 폴더를 줘도 된다. 기본 `realityscan`은 위 CSV다). 카메라 중심은 COLMAP 정의대로 `-Rᵀt`이고 CSV처럼 zone-local 위치로 쓴다. `model_aligner`로 미터·ENU에 정합한 모델이면 `--already-georeferenced`를 붙인다. `images.bin`만 있으면 `colmap model_converter … --output_type TXT`로 바꾼다([mac-recon.md](mac-recon.md) M3). 충돌 메시와 같은 좌표계인지는 [미확인]이다(V-05). 근거: J-38 PR.
 - `--mesh-axes`: collision.glb의 정점 축. 기본 `gltf-yup`(glTF Y-up, golmok-basemap과 같은 규약). WP-03이 다른 규약으로 쓰면 `enu` 또는 `ue`.
 - `--dof 4`(기본): 벽면 ICP는 yaw + 이동만. 스캔의 위 방향을 믿을 때. 기울어져 보이면 `--dof 6`.
 - `--ground`: 지면 포인트를 지형 타일과 맞춰 **높이만** 보정한다. 베이스맵 origin이 정표고(`--geoid-offset` 없이 만든 경우)면 Zone(타원체고)과 지오이드고만큼 차이가 나므로 이 옵션이 그 차이를 흡수한다.

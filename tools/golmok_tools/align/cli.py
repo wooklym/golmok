@@ -2,12 +2,14 @@
 
     golmok-align run --zone zones/z_.../v1 --basemap D:\\golmok_basemap\\yeonnam \\
         [--poses cameras.csv --gps gps_priors.csv] [--write]
+    golmok-align run ... --poses aligned_txt/images.txt --poses-format colmap --gps gps_priors.csv
     golmok-align check-blur Saved\\Screenshots\\Golmok\\spike_a --face-model ... --lp-model ...
     golmok-align compare --before v1/manifest.json --after v2/manifest.json
 
 Pipeline (ARCHITECTURE §5 ⑦⑧):
     1. Zone collision mesh (zone-local) -> area ENU with the manifest transform (initial guess).
-    2. Optional GPS prior: camera positions (RealityScan CSV, zone-local) vs GPS -> similarity; the
+    2. Optional GPS prior: camera positions (RealityScan CSV, or COLMAP images.txt centres with
+       --poses-format colmap; zone-local) vs GPS -> similarity; the
        rotation/translation replace the initial guess (scale is reported; --apply-scale rescales).
     3. ICP: wall samples against basemap building tiles, ground samples against terrain tiles.
     4. Metrics -> manifest.quality; new transform = correction (area ENU) composed with the old one.
@@ -103,7 +105,13 @@ def run_align(args) -> tuple[dict, dict]:
     # -- step 2: GPS prior --------------------------------------------------------------------------
     correction = np.eye(4)  # in area ENU, applied on top of the old placement
     if args.poses and args.gps:
-        cams = poses.read_realityscan_csv(args.poses)
+        if getattr(args, "poses_format", "realityscan") == "colmap":
+            try:
+                cams = poses.read_colmap_images_txt(poses.colmap_images_path(args.poses))
+            except ValueError as e:
+                raise SystemExit(f"--poses-format colmap: {e}") from e
+        else:
+            cams = poses.read_realityscan_csv(args.poses)
         fixes = poses.read_gps_csv(args.gps)
         pairs = poses.join(cams, fixes)
         if len(pairs) < 3:
@@ -351,7 +359,13 @@ def build_parser() -> argparse.ArgumentParser:
     r = sub.add_parser("run", help="Zone을 베이스맵에 정합하고 quality를 기록")
     r.add_argument("--zone", required=True, help="zones/<id>/v<n> 폴더 또는 manifest.json")
     r.add_argument("--basemap", required=True, help="golmok-basemap 출력 폴더")
-    r.add_argument("--poses", help="RealityScan 카메라 CSV (#name,x,y,alt,...)")
+    r.add_argument("--poses", help="RealityScan 카메라 CSV (#name,x,y,alt,...) 또는 COLMAP images.txt")
+    r.add_argument(
+        "--poses-format",
+        choices=("realityscan", "colmap"),
+        default="realityscan",
+        help="--poses 형식: realityscan(카메라 CSV) 또는 colmap(텍스트 모델 images.txt나 그 폴더)",
+    )
     r.add_argument("--gps", help="golmok-blur의 gps_priors.csv")
     r.add_argument("--gps-alt-offset", type=float, default=0.0, help="GPS 고도(정표고)→타원체고 보정 m")
     r.add_argument("--gps-inlier-m", type=float, default=8.0)
