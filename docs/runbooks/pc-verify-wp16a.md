@@ -325,7 +325,7 @@ Select-String "$env:TEMP\utoc.csv" -Pattern 'Golmok/Weather/(MPC_GolmokWeather|N
 | 6 | 포토 | `SetGamePaused`·TimeDilation 포토에서 Niagara 정지 | GamePause에서 GPU 시뮬레이션이 멈추는지 | 안 멈추면 포토 진입·종료에 컴포넌트 `SetPaused(true/false)`(Weather/ 안, 포토 이벤트 구독) | |
 | 7 | `GolmokWeatherRainFx.cpp`·NS | GPU 고정 경계 + 월드 공간 + 매 프레임 이동하는 컴포넌트의 컬링 | 카메라가 움직일 때 빗줄기가 사라지는지 | NS 경계 여유 500 cm → 늘림(에셋만) | |
 | 8 | 에셋 | Niagara 모듈 스택 Python 생성 | 가능 여부 | 16a는 §2b 레시피. 가능하면 16b에서 생성기 | ➖ 16a는 레시피 |
-| 9 | `weather_setup.py` | MPC `scalar_parameters`·`CollectionScalarParameter` Python 쓰기 | 속성 쓰기 허용 | §2a 수동 절차 | |
+| 9 | `weather_setup.py` | MPC `scalar_parameters`·`CollectionScalarParameter` Python 쓰기 | 속성 쓰기 허용 | §2a 수동 절차 | Mac 헤드리스(J-25, 2026-11-28, SHA b8c30a0, `UnrealEditor-Cmd -nullrhi` 편집기): Python으로 쓸 수 있었다 — 첫 실행 `created (RainIntensity, Wetness, PuddleAmount, default 0)`, 새 편집기 프로세스의 둘째 실행 `ok (RainIntensity, Wetness, PuddleAmount, default 0)`(에셋 파일 바뀜 없음), 셋째 프로세스의 읽기에서 스칼라 3개(이 순서, 기본값 0)·벡터 0개. GUI Output Log 실행은 [미확인]. 에셋은 커밋하지 않았다. 근거: PR #170. |
 | 10 | `GolmokWeatherSubsystem.cpp` | `UWorld::GetParameterCollectionInstance`(월드 시작 뒤 로드한 MPC)·`SetScalarParameterValue`, `-nullrhi` 값 읽기 | 인스턴스가 있는지 | `UKismetMaterialLibrary::SetScalarParameterValue(World, Mpc, Name, Value)` | |
 | 11 | `GolmokWeatherSubsystem` | `UTickableWorldSubsystem` + `IsTickable()` override, `IsTickableWhenPaused` false, PIE 틱 | 틱 여부·정지 중 틱 없음 | 포토 판정은 `IsActiveIn`으로 겹쳐 둠(이미 코드에 있음) | |
 | 12 | `GolmokWeatherRainFx.cpp` | `Activate(true)` 재활성에 시스템 `WarmupTime` 적용 | §4 instant·§7 실내 퇴장에서 위에서부터 차오르는지 | 재활성 뒤 `AdvanceSimulation` 1회(경과 1 s) | |
@@ -366,6 +366,8 @@ Mac 부분 선행(J-21, 컴파일·심볼만, 2026-11-28, SHA 366e118, UE 5.8.4 
 Mac 부분 선행(J-20, 에셋 전, 합성 zone 있음(z_synthetic_002는 청크·콜리전 에셋 없음), SHA 5475c7a): §1 빌드 — 종료 코드 0, Result: Succeeded(업투데이트; 전면 재컴파일의 Niagara 경고 문구는 [미확인]). Weather.Config 완료. Weather.Lighting 완료 — [Info] NightUnaffected at 05:35 (base lux 0.104167). Weather.Runtime skip — MPC·NS 없음 skip Info 2줄(경고 1). Save.RoundTrip 완료 — 날씨 단계 실행, close 단계 Info 2줄(경고 4: z_synthetic_002 에셋 없음). Save 필터 실행의 종료 코드 1은 경고 있는 성공을 실패로 세는 test.sh 규칙 때문(J-36). 근거: PR #153.
 
 Mac 부분 선행(J-22, 에셋 전, 2026-11-28, SHA acbd954에서 새로 만든 Development 패키지): §11 — `package.sh` 종료 코드 0. 매니페스트 `unreal/Golmok/Saved/StagedBuilds/Mac/Manifest_UFSFiles_Mac.txt`에 `Config/Golmok/weather.json` 1줄, `UnrealPak -ListContainer`의 `Golmok-Mac.utoc` 목록에 `MPC_GolmokWeather`·`NS_GolmokRain` 0줄(`L_Dev`는 있다). `-ExecCmds`로 `golmok.weather clear instant`·`rain heavy`·`status`·`quit`을 준 실행의 게임 로그(컨테이너 `~/Library/Containers/com.YourCompany.Golmok/Data/Library/Logs/Golmok/`)에 `weather: clear fixed, transition 20.0 s, 10 schedule slots, mpc missing, fx missing`, `status` 끝 줄 `mpc missing | fx missing | interior no | frozen no`, 종료 코드 0. 에셋 뒤 기대(`mpc ok, fx idle`, 목록의 두 에셋)는 아직 확인하지 않았다. 근거: PR #165.
+
+Mac 부분 선행(J-25, MPC만 있음(헤드리스 생성, 커밋 안 함), NS 없음, 2026-11-28, SHA b8c30a0): §2a — `weather_setup.run()`이 두 편집기 프로세스에서 `created` 다음 `ok`, 스칼라 3개 기본값 0·벡터 0(§12 #9). §3 — `test.sh --filter Golmok.Weather.Runtime`과 `--filter Golmok.Weather` 모두 종료 코드 0, failed 0. Weather.Runtime은 MPC 단계 완료(`MPC_GolmokWeather missing - skipped` 0줄, MPC 인스턴스 값 단언 포함 실패 0 — `-nullrhi`, §12 #10의 첫 관찰), NS 단계 skip(`NS_GolmokRain missing - skipped` 1줄). 알려진 것 밖의 Runtime Warning은 두 실행에서 0건·0건(원문은 PR 본문). 에셋 창의 값·수정 표시(*)와 §2b 뒤 `mpc ok, fx idle`은 [미확인]. 근거: PR #170.
 
 성능 표(§10):
 
