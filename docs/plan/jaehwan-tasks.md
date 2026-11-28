@@ -56,7 +56,8 @@
 - **"모두·전부·첫 실행부터" 같은 말(2026-11-28, J-21 PR #160 리뷰 R160에서 정함)**: 이런 말은 `commands.txt`나 로그를 기록된 명령으로 센 뒤에만 점검표·본문에 쓴다. 세지 않았으면 센 범위를 쓴다(예: "N개 중 N개").
 - **문서 9의 공통 동작(2026-11-28, R161·J-19 PR #163)**: 재환의 `task.txt`에는 과제 절과 아래 "PR 본문 공통(모든 과제)" 소절만 들어간다. 그래서 이번에 정한 것은 모두 그 소절에 두었다 — 3(규칙 5 감사 펜스 `common-timeout-awk`), 11(명령은 `task.txt`에서 복사, 뽑은 조각은 확인 && 실행 — 규칙 20), 12(CI 결론은 표·run API에서), 13(되돌림 커밋), 14(인용·숫자 검사의 꼴), 15(완료 기준은 충족·미충족 둘, 작업 트리 상태는 시작 때 기록과의 비교), 16(지시와 로그가 다르면 로그 — 2026-11-28 영록), 머리 **명령 기록**의 정정 줄 대상 확인과 `-cmd.sh` 방식(2026-11-28 영록). 이 목록과 그 소절이 다르면 그 소절을 따른다.
 - **문서 10의 공통 동작(2026-11-28, R165·R166·영록)**: 이번에 정한 것도 모두 "PR 본문 공통(모든 과제)" 소절에 있다 — 17(스크립트 파일은 만든 뒤에 기록), 18(백그라운드 작업은 2분마다 끝 파일을 읽고, 시간 한도를 넘기면 멈춤), 19(끝나지 않는 check-run — watch 시간 한도 뒤 check-runs API 기록과 영록 판정), 20("없다·모두·먼저·전부"는 반례 `grep` 뒤), 21(짐작한 경로를 찾지 않는다, 과정 일탈 목록), 22(할 일 1 앞 단계 금지), 23(끝난 과제 증거 폴더 지우기), 24(인용 검사는 라벨과 값), 25(규칙 5 감사 awk의 `git -C` 꼴 확인 — 펜스 그대로), 26(멈춤·사고는 시각과 함께). 이 목록과 그 소절이 다르면 그 소절을 따른다.
-- **문서 11의 공통 동작(2026-11-29, R169·R170·R171·영록)**: 이번에 정한 것도 모두 "PR 본문 공통(모든 과제)" 소절에 있다 — 머리와 2(스크립트 내용 대신 해시 목록), 18(끝 파일은 Read 도구로 — 30), 23(지우기 전 병합 확인 `merge-base --is-ancestor`), 27(해시 목록·돌리지 않은 스크립트·고정 문장), 28(한 단계 한 스크립트), 29(값은 Read 도구로), 30(백그라운드 끝 파일), 31(스크립트 마지막 줄은 rc 기록), 32(`-cmd.sh` 둘째 줄은 이 과제의 앞머리), 33(스스로 더한 가드는 중괄호), 34(기록 줄은 명령 글자), 35(첫 기록 줄은 할 일 1), 36(`$W`·`$E` 밖 쓰기와 메모리 메모), 37(skip이 있는 Success의 글), 38(본문 크기 — 초안 64,800자 미만, 이 문서의 여유값), 39(rec 파일 기록 — 2026-11-29 영록 승인), 40(과제 시작 — 작업 규칙 6의 "과제 시작" 다섯 점). 적용은 이 문서 PR이 병합된 뒤 할 일 1을 돌리는 과제부터다 — J-37([#173](https://github.com/wooklym/golmok/pull/173))은 그 전에 뽑은 `task.txt`대로 끝나 2026-11-29 `ee84062`로 병합됐다. J-16([#175](https://github.com/wooklym/golmok/pull/175))도 그 전(`ee84062`)에 뽑은 `task.txt`대로 진행 중이라 27~40은 적용 대상이 아니다. 이 목록과 그 소절이 다르면 그 소절을 따른다.
+- **문서 11의 공통 동작(2026-11-29, R169·R170·R171·영록)**: 이번에 정한 것도 모두 "PR 본문 공통(모든 과제)" 소절에 있다 — 머리와 2(스크립트 내용 대신 해시 목록), 18(끝 파일은 Read 도구로 — 30), 23(지우기 전 병합 확인 `merge-base --is-ancestor`), 27(해시 목록·돌리지 않은 스크립트·고정 문장), 28(한 단계 한 스크립트), 29(값은 Read 도구로), 30(백그라운드 끝 파일), 31(스크립트 마지막 줄은 rc 기록), 32(`-cmd.sh` 둘째 줄은 이 과제의 앞머리), 33(스스로 더한 가드는 중괄호), 34(기록 줄은 명령 글자), 35(첫 기록 줄은 할 일 1), 36(`$W`·`$E` 밖 쓰기와 메모리 메모), 37(skip이 있는 Success의 글), 38(본문 크기 — 초안 64,800자 미만, 이 문서의 여유값), 39(rec 파일 기록 — 2026-11-29 영록 승인), 40(과제 시작 — 작업 규칙 6의 "과제 시작" 다섯 점). 적용은 이 문서 PR이 병합된 뒤 할 일 1을 돌리는 과제부터다 — J-37([#173](https://github.com/wooklym/golmok/pull/173))은 그 전에 뽑은 `task.txt`대로 끝나 2026-11-29 `ee84062`로 병합됐다. J-16([#175](https://github.com/wooklym/golmok/pull/175))도 그 전(`ee84062`)에 뽑은 `task.txt`대로 끝나 2026-11-29 `d801ff6`로 병합됐다(27~40은 적용 대상 아님). 문서 11은 2026-11-29 `95382b2`([#174](https://github.com/wooklym/golmok/pull/174))로 병합됐다. 이 목록과 그 소절이 다르면 그 소절을 따른다.
+- **문서 12의 공통 동작(2026-11-29, 문서 11 세 번째 검증의 문구 지적)**: "PR 본문 공통(모든 과제)" 소절의 번호·명령·펜스는 그대로이고 문장 셋만 보탰다 — 27(목록 뒤에 만든 `rechash-cmd.sh`·`bodysize-cmd.sh`는 목록에 없다), 29(J-38·J-40 할 일 1의 `mkdir -p "$E"`는 `e-path.log` 단계가 한 것이라 따로 돌리지 않는다), 35(이미 있던 폴더에서 멈추면 그 폴더 `commands.txt`의 끝 줄이 방금의 `e-path.log` 단계라는 것을 함께 적는다). 이 문구는 이 문서 PR이 병합된 뒤 할 일 1을 돌리는 과제부터 적용한다 — 그 전에 할 일 1을 돌린 과제는 그때 뽑은 `task.txt`대로 끝낸다. 이 목록과 그 소절이 다르면 그 소절을 따른다.
 - **J-29 병합 전에는 GPU `-game` 없음(2026-11-28 영록)**: J-29가 병합될 때까지 새 과제는 에디터 바이너리 `-game`을 GPU로(`-nullrhi` 없이) 띄우지 않는다 — J-29 전의 무인 UE 크래시는 리포트를 Epic으로 올린다(J-27 절 실행 기록, 이 Mac에서 업로드 6회). 배정 순서는 아래 "다음" 줄이다. **문서 10 메모(2026-11-28) — 이 줄의 '병합 전에는'은 끝났고, 금지는 계속된다**: J-29는 [#166](https://github.com/wooklym/golmok/pull/166) `3d85160`으로 병합됐다. 편집기 바이너리의 무인(`-unattended`) 실행이 그 값을 `False`로 읽은 것은 마커로 확인했다(mac-recon §6 #25). 그 뒤의 크래시에서 CrashReportClient가 뜨지 않는 것은 엔진 소스 읽기다(크래시로 확인하지 않음). 덮지 않는 것: 패키지 앱의 크래시 업로드([미확인]), 이 파일이 없는 트리(J-29 전 커밋). 편집기 Preferences > Privacy > BugReports에서 바꾼 값은 이 사용자 계정·UE 5.8의 모든 프로젝트가 함께 쓰는 사용자 파일 `~/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Config/MacEditor/EditorSettings.ini`에 저장돼(엔진 소스 `ConfigContext.cpp:476-480`·`Paths.cpp:238-245` `EngineEditorSettingsDir()`) ini 계층의 마지막 층으로 이 설정보다 앞선다 [미확인 — 엔진 소스 읽기, 실행 확인 없음; 2026-11-28 그 파일에 Privacy 항목 없음]. 크래시 때 업로드가 없는 것은 실행으로 확인하지 않았고 모델이 로드된 채 GPU `-game`은 Metal OutOfMemory로 크래시했으므로(2026-11-28 J-27, 업로드됨), 재환 과제는 앞으로도 편집기 바이너리 `-game`을 GPU로(`-nullrhi` 없이) 띄우지 않는다. 패키지 Development 앱의 1080p 실행은 모델이 로드된 채 두 번 됐다(J-19·J-22). 새 패키지 앱 과제는 앱이 크래시하면 할 일을 절에 적는다: 멈춤, 영록에게 보고, 실행 시작 시각(마커) 뒤의 `~/Library/Logs/Unreal Engine/CrashReportClient/` 로그를 그 시각 기준으로 확인한다.
 
 ### PR 본문 공통(모든 과제)
@@ -89,15 +90,15 @@
 24. **인용 검사는 라벨과 값을 함께(2026-11-28 문서 10, R165 — 규칙 10 e)**: `## 결과`에 라벨과 값을 쓸 때는 둘을 그 근거 로그 줄의 글자 그대로 **한 백틱 문자열**로 쓰고(`clear-first`가 아니라 `clear-first 1`, `manifest-weather-json 1`, `exit=0`, `newer=0` — 사이 글자도 로그대로), `quotes.tsv`에는 그 문자열을 적는다. 라벨만 세면 다른 줄이 걸려 값이 검사되지 않는다(R165: `status`의 1건은 게임 로그 `Command Line:` 줄이었다). 로그에서 라벨과 값 사이가 탭이면 이 꼴로 쓸 수 없다(`quotes.tsv`가 탭으로 나뉜다) — 그 줄은 쓰지 말고 영록에게 묻는다. 한 자리 값은 숫자 검사(14, 두 자리 이상)에 걸리지 않으므로 반드시 이 꼴로 인용 검사에 넣는다.
 25. **규칙 5 감사 awk의 `git -C "$W"` 꼴(2026-11-28 문서 10 확인)**: 펜스 `common-timeout-awk`의 정규식은 `git -C "$W" push`·`git -C "$W" fetch`를 잡는다 — 견본 7줄(감싼 `git -C "$W" push`·`git -C "$W" fetch` 각 1줄, 감싸지 않은 것 각 1줄, `git -C "$W" status` 1줄, `# 정정` 1줄, `sh` 실행 줄 1줄)에서 sh·zsh 같은 출력 `wrapped_lines 2`·`not_wrapped_lines 2`(감싸지 않은 두 줄이 `not-wrapped`). 그래서 펜스는 바꾸지 않았고 열린 절의 줄 수(`10`)·`extract-wc.log` 기대도 그대로다. 따옴표 없는 `git -C $W` 꼴은 쓰지 않는다(과제 절의 명령은 모두 따옴표 꼴이다).
 26. **멈춤·사고의 글(2026-11-28 문서 10, R165 A-3 — 규칙 19)**: 멈춤과 사고는 시각과 함께 쓴다: 언제 무엇이 멈췄는지(명령, 로그 이름, 그 로그가 마지막으로 쓰인 시각 — `ls -l`·`stat`의 시각), 얼마 동안 아무것도 돌지 않았는지, 누가 다시 시작했는지(재환 스스로 / 영록이 메시지로 깨움), 무엇을 지시받았는지(지시 문장 그대로)와 그 뒤 돌린 명령의 `commands.txt` 줄 번호. "멈추지 않고 이어 갔다"·"잠시 뒤"처럼 시간을 줄이는 말을 쓰지 않는다(R165: 17:09~17:46 KST 37분의 멈춤과 영록이 깨운 것을 "36분 뒤에 실행이 붙었다" 한 줄로 적었다).
-27. **본문의 스크립트는 해시 목록으로(2026-11-29 문서 11, 영록 — R171·J-24b·J-42·J-43 설계; 머리의 옛 "내용을 붙인다"를 바꿈)**: `## 실행한 명령`의 `commands.txt` 펜스(2) 뒤에는 백틱 펜스 블록 하나를 더 둔다 — `-cmd.sh` 파일의 해시 목록이다. 스크립트의 내용은 붙이지 않는다. 펜스에서 뽑은 것도, 손으로 쓴 것(`fix-<줄 번호>-cmd.sh`·`counter-check-cmd.sh`·`checkruns-cmd.sh`·`bodysize-cmd.sh` 등)도 같다 — 과제 절이 손으로 쓴 스크립트의 내용을 붙이라고 적었어도(문서 11 전에 확정된 절) 이 항목을 따른다. 목록은 본문 초안을 쓰기 직전에 `"$E/cmdhash-cmd.sh"` 세 줄(첫 줄 `# <과제 id> 해시 목록`, 둘째 줄 앞머리, 셋째 줄 아래 명령)을 머리의 방식(17)으로 돌려 만든다: `(cd "$E" && shasum -a 256 *-cmd.sh) > "$E/cmd-hashes.log" && [ -s "$E/cmd-hashes.log" ] && { awk '{print $2}' "$E/cmd-hashes.log" | while read -r f; do grep -q -F "sh \"\$E/$f\"" "$E/commands.txt" || echo "$f"; done > "$E/cmd-not-run.log"; }; echo $? > "$E/cmd-hashes.rc"` — 기대 `cmd-hashes.rc` `0`. `cmd-not-run.log`는 `commands.txt`에 실행 줄(`sh "$E/<이름>-cmd.sh"`)이 없는 스크립트, 곧 만들었지만 돌리지 않은 것이다. 본문에는 `cmd-hashes.log`를 백틱 펜스 블록에 그대로 두고, 그 블록 바로 아래 펜스 밖에 ① `cmd-not-run.log`의 줄마다 `- 만들었지만 돌리지 않은 스크립트: ` 뒤에 그 이름(빈 파일이면 이 줄은 없다), ② 고정 문장 한 줄 `스크립트의 내용은 증거 폴더의 같은 이름 파일이고, 그 해시는 위 목록과 commands.txt의 해시 줄이다. 과제 절의 펜스에서 뽑은 스크립트는 task.txt의 그 펜스와 같다.`를 쓴다. 과제 절이 목록 명령과 파일 이름을 따로 정했으면(J-24b `scripts.sha256` — t11이 `## 실행한 명령`을 쓴다, J-42 `script-hashes.log`, J-43 `cmd-hashes.log` 여덟 줄) 그 절의 명령과 이름을 쓰고 `cmdhash-cmd.sh`는 만들지 않는다. 그때 ①은 쓰지 않고, 과제 절의 스크립트가 `## 실행한 명령`을 쓰는 과제(J-24b t11)는 그 스크립트가 쓴 것을 그대로 두며 ②도 그 스크립트의 캡션이 대신한다. 게시 전 크기 확인은 38이다. 39의 rec 파일은 `*-cmd.sh`가 아니라 이 목록과 `cmd-not-run.log`에 들지 않는다 — 39 ④가 따로 목록을 만든다.
+27. **본문의 스크립트는 해시 목록으로(2026-11-29 문서 11, 영록 — R171·J-24b·J-42·J-43 설계; 머리의 옛 "내용을 붙인다"를 바꿈)**: `## 실행한 명령`의 `commands.txt` 펜스(2) 뒤에는 백틱 펜스 블록 하나를 더 둔다 — `-cmd.sh` 파일의 해시 목록이다. 스크립트의 내용은 붙이지 않는다. 펜스에서 뽑은 것도, 손으로 쓴 것(`fix-<줄 번호>-cmd.sh`·`counter-check-cmd.sh`·`checkruns-cmd.sh`·`bodysize-cmd.sh` 등)도 같다 — 과제 절이 손으로 쓴 스크립트의 내용을 붙이라고 적었어도(문서 11 전에 확정된 절) 이 항목을 따른다. 목록은 본문 초안을 쓰기 직전에 `"$E/cmdhash-cmd.sh"` 세 줄(첫 줄 `# <과제 id> 해시 목록`, 둘째 줄 앞머리, 셋째 줄 아래 명령)을 머리의 방식(17)으로 돌려 만든다: `(cd "$E" && shasum -a 256 *-cmd.sh) > "$E/cmd-hashes.log" && [ -s "$E/cmd-hashes.log" ] && { awk '{print $2}' "$E/cmd-hashes.log" | while read -r f; do grep -q -F "sh \"\$E/$f\"" "$E/commands.txt" || echo "$f"; done > "$E/cmd-not-run.log"; }; echo $? > "$E/cmd-hashes.rc"` — 기대 `cmd-hashes.rc` `0`. `cmd-not-run.log`는 `commands.txt`에 실행 줄(`sh "$E/<이름>-cmd.sh"`)이 없는 스크립트, 곧 만들었지만 돌리지 않은 것이다. 본문에는 `cmd-hashes.log`를 백틱 펜스 블록에 그대로 두고, 그 블록 바로 아래 펜스 밖에 ① `cmd-not-run.log`의 줄마다 `- 만들었지만 돌리지 않은 스크립트: ` 뒤에 그 이름(빈 파일이면 이 줄은 없다), ② 고정 문장 한 줄 `스크립트의 내용은 증거 폴더의 같은 이름 파일이고, 그 해시는 위 목록과 commands.txt의 해시 줄이다. 과제 절의 펜스에서 뽑은 스크립트는 task.txt의 그 펜스와 같다.`를 쓴다. 과제 절이 목록 명령과 파일 이름을 따로 정했으면(J-24b `scripts.sha256` — t11이 `## 실행한 명령`을 쓴다, J-42 `script-hashes.log`, J-43 `cmd-hashes.log` 여덟 줄) 그 절의 명령과 이름을 쓰고 `cmdhash-cmd.sh`는 만들지 않는다. 그때 ①은 쓰지 않고, 과제 절의 스크립트가 `## 실행한 명령`을 쓰는 과제(J-24b t11)는 그 스크립트가 쓴 것을 그대로 두며 ②도 그 스크립트의 캡션이 대신한다. 게시 전 크기 확인은 38이다. 목록 뒤에 만든 `rechash-cmd.sh`(39 ④)·`bodysize-cmd.sh`(38)는 이 목록에 없고, 그 해시는 `commands.txt`의 해시 줄에만 있다. 39의 rec 파일은 `*-cmd.sh`가 아니라 이 목록과 `cmd-not-run.log`에 들지 않는다 — 39 ④가 따로 목록을 만든다.
 28. **한 단계 = 한 스크립트(2026-11-29 문서 11, 영록 — R170·R171)**: 과제 절이 단계마다 `-cmd.sh`를 준 과제는 그 스크립트를 정해진 순서로 하나씩 돌린다. 두 단계를 한 스크립트로 묶지 않고, 한 단계를 여러 호출로 쪼개지 않는다. 두 스크립트 사이에 하는 것은 과제 절이 적은 멈춤 확인(그 단계의 `*-check.diff`·`*.rc`를 Read 도구로 여는 것 — 29), 백그라운드 단계의 18·30 기다리기와 끝 파일 읽기, 이 소절이 그 자리에 시키는 단계(27·38)뿐이다. 스스로 만드는 확인 스크립트(값을 다시 세기, 로그 다시 읽기, 기대 파일과 다시 대조하기)는 과제 절이나 이 소절이 시킬 때만 만든다(이 소절의 것: 머리의 정정 확인, 3의 감사, 19, 20, 23, 27, 38, 39 ④). 과제 절이나 이 소절이 `-cmd.sh`로 정한 단계는 그 파일로 돌린다 — 39의 rec 파일로 바꾸지 않는다(rec 파일은 기록하는 방식이지 단계를 묶거나 쪼개는 수단이 아니다).
-29. **값은 Read 도구로 본다(2026-11-29 문서 11, 영록 — R170·R171)**: 로그·결과·기대 파일의 값을 볼 때는 하네스의 Read 도구로 연다(경로는 `$E`를 푼 절대 경로 — 그 경로를 아직 모르면 할 일 1의 첫 Bash 호출로 한 번 — 할 일 1이 Write 도구로 `$E` 아래에 파일을 쓰는 과제(J-38 `j38-start-cmd.sh`·J-40 `j40-start-cmd.sh`, 39의 rec 파일)는 그 Write 전에 — `<앞머리> mkdir -p "$E" && printf '%s\n' '<앞머리> mkdir -p "$E" && echo "$E" | tee "$E/e-path.log"' >> "$E/commands.txt" && echo "$E" | tee "$E/e-path.log"`를 돌려 화면에 찍힌 경로를 쓴다. `<앞머리>`는 두 자리 모두 이 과제 "명령 공통"의 앞머리 글자 그대로다(J-24b 할 일 1 ①의 꼴 — 이 단계는 35·40이 말하는 할 일 1의 첫 부분이다. 2026-11-29 문서 11 두 번째 검증에서 '할 일 1 바로 뒤'를 고침). 과제 절이 따로 정했으면(J-24b 할 일 1의 `e-path.log`) 그 절대로). Read는 아무것도 쓰지 않는 도구라 `commands.txt`에 적지 않는다. Bash로 읽으면(`cat`·`grep`·`wc`·`ls` 등) 그것은 명령이다: 짧으면 머리의 `printf` 기록 뒤 실행, 따옴표가 들면 스크립트 파일 → 기록 → 실행(17, 규칙 21) 또는 39의 rec 파일. 결과가 기대와 다르면 새 Bash 명령을 돌리기 전에 먼저 Read 도구로 그 단계의 로그를 연다. 그다음 이 소절이나 과제 절이 그 경우의 다음 일을 정했으면(머리 정정 확인의 `1` — 번호를 다시 찾기, 5의 `ph-unfilled.log`가 `0`이 아님 — 그 줄을 고쳐 다시 돌리기, 7의 손으로 쓴 칸 — 고쳐 다시 돌리기, 38의 `1` — 멈춤) 그대로 하고, 정하지 않았으면 그 절의 멈춤 조건대로 멈추고 26의 꼴로 묻는다 — 원인을 찾으려고 명령을 더 돌리지 않는다.
+29. **값은 Read 도구로 본다(2026-11-29 문서 11, 영록 — R170·R171)**: 로그·결과·기대 파일의 값을 볼 때는 하네스의 Read 도구로 연다(경로는 `$E`를 푼 절대 경로 — 그 경로를 아직 모르면 할 일 1의 첫 Bash 호출로 한 번 — 할 일 1이 Write 도구로 `$E` 아래에 파일을 쓰는 과제(J-38 `j38-start-cmd.sh`·J-40 `j40-start-cmd.sh`, 39의 rec 파일)는 그 Write 전에 — 그 절 할 일 1의 `mkdir -p "$E"`는 이 단계가 한 것이라 따로 돌리지 않는다 — `<앞머리> mkdir -p "$E" && printf '%s\n' '<앞머리> mkdir -p "$E" && echo "$E" | tee "$E/e-path.log"' >> "$E/commands.txt" && echo "$E" | tee "$E/e-path.log"`를 돌려 화면에 찍힌 경로를 쓴다. `<앞머리>`는 두 자리 모두 이 과제 "명령 공통"의 앞머리 글자 그대로다(J-24b 할 일 1 ①의 꼴 — 이 단계는 35·40이 말하는 할 일 1의 첫 부분이다. 2026-11-29 문서 11 두 번째 검증에서 '할 일 1 바로 뒤'를 고침). 과제 절이 따로 정했으면(J-24b 할 일 1의 `e-path.log`) 그 절대로). Read는 아무것도 쓰지 않는 도구라 `commands.txt`에 적지 않는다. Bash로 읽으면(`cat`·`grep`·`wc`·`ls` 등) 그것은 명령이다: 짧으면 머리의 `printf` 기록 뒤 실행, 따옴표가 들면 스크립트 파일 → 기록 → 실행(17, 규칙 21) 또는 39의 rec 파일. 결과가 기대와 다르면 새 Bash 명령을 돌리기 전에 먼저 Read 도구로 그 단계의 로그를 연다. 그다음 이 소절이나 과제 절이 그 경우의 다음 일을 정했으면(머리 정정 확인의 `1` — 번호를 다시 찾기, 5의 `ph-unfilled.log`가 `0`이 아님 — 그 줄을 고쳐 다시 돌리기, 7의 손으로 쓴 칸 — 고쳐 다시 돌리기, 38의 `1` — 멈춤) 그대로 하고, 정하지 않았으면 그 절의 멈춤 조건대로 멈추고 26의 꼴로 묻는다 — 원인을 찾으려고 명령을 더 돌리지 않는다.
 30. **백그라운드 작업의 끝 파일도 Read 도구로(2026-11-29 문서 11 — 18 보정, R170·R171)**: 18의 "2분쯤마다 끝 파일을 읽는다"는 Read 도구로 그 끝 파일(`.rc`·`checks.log` 등 18이 정한 것)을 여는 것으로 한다. 이 읽기에는 기록하는 명령이 없어도 된다(29). 기다리기 `/usr/bin/timeout 130 sh -c "sleep 120"`(하네스 백그라운드)는 지금처럼 기록하고 돌린다. Read가 파일이 없다고 하거나 빈 파일이라고 하면 아직 끝나지 않은 것이다(`checks.log`는 표 명령이 시작할 때 빈 파일로 먼저 생긴다 — 18). 로그 끝의 `exit=` 줄이 끝 표시인 작업(18)은 Read로 연 내용의 마지막 비지 않은 줄이 `exit=`로 시작할 때만 끝난 것이다. 시간 한도와 멈춤은 18 그대로다. 과제 절이 기록하는 읽기 명령을 따로 정했으면(J-24b — 기다리기 뒤 `poll.log`에 한 줄씩 더하는 명령) 그 절의 명령대로 한다.
 31. **스크립트의 마지막 줄은 rc 기록(2026-11-29 문서 11, 영록 — J-24의 `grep -c` 함정)**: 손으로 쓰는 `-cmd.sh`(머리의 정정 확인, 19·20·27·38의 꼴, 과제 절이 Write 도구로 쓰라고 한 것)는 마지막 줄이 `echo $? > "$E/<이름>.rc"`로 끝난다(앞 명령과 `;`로 이어도 된다). 그래야 끝 명령이 0건을 센 `grep -c`(종료 코드 1)라도 스크립트 자체가 실패로 보이지 않는다 — 값은 결과 파일에서, 실행의 성공은 그 `.rc`로 본다. 19·20의 셋째 줄에는 끝에 각각 `; echo $? > "$E/checkruns-last.rc"`·`; echo $? > "$E/counter-check.rc"`를 붙인다(줄 수 3 그대로, 다시 돌리면 `-2` 이름). 펜스에서 뽑은 스크립트는 고치지 않는다(끝 줄은 펜스가 정한다).
 32. **`-cmd.sh` 둘째 줄은 이 과제의 앞머리(2026-11-29 문서 11 — 작업 규칙 6의 R169 확장)**: 둘째 줄은 이 과제 `task.txt`의 "명령 공통"이 준 앞머리를 글자 그대로 옮긴 것이다. 앞 과제의 앞머리를 다시 쓰지 않는다(R169: J-30a의 `PY=…; . "$HOME/golmok-tools/env.sh";`가 J-23의 스크립트에 들어가 PATH를 바꿨다 — 과정 일탈이다). 펜스에서 뽑은 스크립트는 펜스의 둘째 줄이 그 앞머리다.
 33. **스스로 더한 가드는 중괄호로(2026-11-29 문서 11 — 작업 규칙 6의 R169 확장·규칙 19)**: 과제 명령 앞에 확인을 스스로 더하면 그 확인이 막아야 할 명령을 모두 묶는다: `[ 확인 ] && { 명령1; 명령2; }`. `[ 확인 ] && 명령1; 명령2`는 명령1만 막는다. 스스로 더한 가드는 과정 일탈 목록(21)에 `commands.txt` 줄 번호와 함께 한 줄로 적는다.
 34. **기록 줄은 명령 글자(2026-11-29 문서 11 — R169·R171)**: `commands.txt`의 줄은 돌린 명령의 글자 그대로다. 설명이나 이름표(`probe:`·`# 탐색:`·`# 확인:` 같은 머리)를 쓰지 않는다. `#`로 시작하는 줄은 머리의 `# 정정:` 줄뿐이다.
-35. **첫 기록 줄은 할 일 1(2026-11-29 문서 11 — 작업 규칙 6의 R169 확장과 그 2026-11-29 "과제 시작" 보충; 22를 좁힘)**: 과제의 첫 Bash 호출과 `commands.txt`의 첫 줄은 할 일 1의 것이다 — 그 앞에는 Bash가 없다(29의 `e-path.log` 단계는 할 일 1의 첫 부분이다 — 40). 할 일 1에 무엇이 적혔는지는 Read 도구로 메인 체크아웃 `~/projects/golmok`의 `docs/plan/jaehwan-tasks.md`(영록이 `origin/main`에 맞춰 둔다)에서 그 과제의 제목 줄·명령 공통·할 일 1을 찾아 읽는다(기록 밖, 쓰는 것 없음). 그래도 할 일 1 앞에 Bash를 돌렸다면(40 ①을 어긴 것이다), 그 출력은 모두 기록한 스크립트가 `"$E/recon-<무엇>.log"` 이름으로 쓴 것이어야 하고(나중에 `recon-pre/`로 옮긴 사본은 해당 없음) 과정 일탈 목록(21)에 알린다. 29의 `e-path.log` 단계(J-24b는 할 일 1 ①) 바로 뒤, 할 일 1의 나머지를 돌리기 전에 Read 도구로 `e-path.log`가 찍은 경로 아래의 `task.txt`를 연다(경로를 이미 알아 그 단계가 없으면 첫 Bash 전에 연다). Read가 파일이 있다고 하면(빈 파일 포함) 돌리지 않고 멈춰 묻는다 — 과제가 쓰는 다른 이름의 파일(`tasks-main.md`·`main-rev.log`·`fetch.log` 등)을 보았을 때도 같다. 이 확인에 Bash(`ls`·`test -e`)를 쓰지 않는다.
+35. **첫 기록 줄은 할 일 1(2026-11-29 문서 11 — 작업 규칙 6의 R169 확장과 그 2026-11-29 "과제 시작" 보충; 22를 좁힘)**: 과제의 첫 Bash 호출과 `commands.txt`의 첫 줄은 할 일 1의 것이다 — 그 앞에는 Bash가 없다(29의 `e-path.log` 단계는 할 일 1의 첫 부분이다 — 40). 할 일 1에 무엇이 적혔는지는 Read 도구로 메인 체크아웃 `~/projects/golmok`의 `docs/plan/jaehwan-tasks.md`(영록이 `origin/main`에 맞춰 둔다)에서 그 과제의 제목 줄·명령 공통·할 일 1을 찾아 읽는다(기록 밖, 쓰는 것 없음). 그래도 할 일 1 앞에 Bash를 돌렸다면(40 ①을 어긴 것이다), 그 출력은 모두 기록한 스크립트가 `"$E/recon-<무엇>.log"` 이름으로 쓴 것이어야 하고(나중에 `recon-pre/`로 옮긴 사본은 해당 없음) 과정 일탈 목록(21)에 알린다. 29의 `e-path.log` 단계(J-24b는 할 일 1 ①) 바로 뒤, 할 일 1의 나머지를 돌리기 전에 Read 도구로 `e-path.log`가 찍은 경로 아래의 `task.txt`를 연다(경로를 이미 알아 그 단계가 없으면 첫 Bash 전에 연다). Read가 파일이 있다고 하면(빈 파일 포함) 돌리지 않고 멈춰 묻는다 — 과제가 쓰는 다른 이름의 파일(`tasks-main.md`·`main-rev.log`·`fetch.log` 등)을 보았을 때도 같다. 이미 있던 폴더에서 멈추면, 그 폴더 `commands.txt`의 끝 줄이 방금의 `e-path.log` 단계라는 것을 물을 때 함께 적는다. 이 확인에 Bash(`ls`·`test -e`)를 쓰지 않는다.
 36. **`$W`·`$E` 밖 쓰기(2026-11-29 문서 11 — 작업 규칙 6의 R169 확장)**: Bash로 `$W`·`$E` 밖에 쓰는 명령(복사·이동·지우기·만들기 — 하네스 메모리 폴더 포함)은 그 명령 글자를 `commands.txt`에 기록한 뒤 돌리고(규칙 21), 과정 일탈 목록(21)과 완료 보고 메시지에 적는다. 하네스 메모리(`~/.claude/projects/…/memory/`)에 재환이 남기는 메모는 과제 기록이 아니다 — 증거로 인용하지 않고, 파일 이름은 `jaehwan-`으로 시작한다. 영록이 쓴 메모 파일(`jaehwan-working-rules.md` 등)은 고치지 않는다.
 37. **skip이 있는 Success의 글(2026-11-29 문서 11 — R169)**: 런북 줄·칸·PR 본문에 "N개 모두 Success"를 쓰지 않는다 — 보고서 `entries`에 skip Info(`… missing - skipped`·`GASP not installed — skipped …` 등)가 든 Success가 하나라도 있으면 "N개 Success(실패 0) — 그중 K개는 skip(이름)" 꼴로 실제 수와 이름을 쓴다(4 ①). 펜스 스크립트가 만든 줄이 skip이 있는데 "모두 Success"라고 쓰면 그 줄을 손으로 고치지 않고 멈춰 묻는다(7의 펜스 줄 규칙과 같다). 병합된 줄(J-23의 pc-verify-wp19 §A9 줄)은 고치지 않는다(규칙 16 — 그 펜스의 꼴은 다음 절에서 다시 쓰지 않는다, J-23 절 결과 메모).
 38. **본문 크기(2026-11-29 문서 11, 영록)**: GitHub PR 본문의 정확한 길이 한도는 이 저장소의 기록에 없다 — 이 문서에서 재지도, GitHub 문서로 확인하지도 않았다. 아래 64,800자는 이 문서가 정한 여유값이다(게시본을 65,000자 미만으로 두려는 것이고, 실제 한도를 잰 값이 아니다 — 2026-11-29 문서 11 두 번째 검증에서 고침). 게시하기 전에(6의 게시 명령 전 — 과제 절이 조립과 게시를 한 스크립트로 하면(J-24b t13) 그 스크립트를 돌리기 전) 초안 `pr-body.md`의 글자 수를 센다. 6의 조립이 덧붙이는 것(자리표시 표·서명 줄)은 200자 아래라, 초안이 64,800자 미만이면 게시본은 65,000자 미만이다. `"$E/bodysize-cmd.sh"` 세 줄(첫 줄 `# <과제 id> 본문 크기`, 둘째 줄 앞머리, 셋째 줄 `LC_ALL=en_US.UTF-8 wc -m < "$E/pr-body.md" | tr -d ' ' > "$E/body-chars.log"; [ "$(cat "$E/body-chars.log")" -lt 64800 ]; echo $? > "$E/body-chars.rc"`)를 머리의 방식(17)으로 돌린다 — 기대 `body-chars.rc` `0`. `1`이면 게시하지 않고 멈춰 `body-chars.log`를 보낸다(무엇을 줄일지는 영록이 정한다 — 스스로 지우지 않는다). 초안을 고친 뒤 다시 세면 `bodysize-2-cmd.sh`·`body-chars-2.log`·`body-chars-2.rc`로 한다. dry-run(문서 11, sh·zsh 같음): 한글 64,799자 초안 `64799`·rc `0`, 64,800자 초안 `64800`·rc `1`. 27의 셋째 줄 dry-run(sh·zsh 같음): 스크립트 셋(`a-cmd.sh` 실행 줄 있음, `b-cmd.sh` 없음, `cmdhash-cmd.sh` 자신)에서 `cmd-hashes.log` 세 줄, `cmd-not-run.log` `b-cmd.sh` 한 줄, rc `0`. 문서 11 검증 반영(2026-11-29)에서 셋째 줄에 `[ -s ]` 확인과 중괄호를 더했다 — 옛 줄은 `shasum`이 실패해도 `while`의 종료 코드라 rc가 늘 `0`이었다. 고친 줄(sh·zsh 같음): 같은 견본 rc `0`·`b-cmd.sh` 한 줄, `-cmd.sh`가 하나도 없으면 `cmd-hashes.log` 0바이트·rc `1`.
@@ -201,14 +202,15 @@ END { print "wrapped_lines " w + 0; print "not_wrapped_lines " u + 0 }
 | J-24 | V-08b §9-1·§9-2 `locomotion_metrics.py` 순수 지표 1차분 — 새 파일 셋(모듈·테스트·픽스처 `ticks_min.json`, +842)이 과제 펜스 그대로, 새 테스트 43·전체 1983 passed, 변형 8개 재현, C++ 헤더 대조 | [#171](https://github.com/wooklym/golmok/pull/171) · `8aef51f`(head `12d792b`) | R171(Opus 재현: 세 파일이 펜스와 바이트 일치, 새 테스트 43·전체 1983 passed, 과제 변형 8개 재현, C++ 헤더 대조 5회 — A 없음; B는 본문 과정 일탈에 반영). 리뷰가 찾은 테스트 구멍은 후속 J-24b(문서 11 설계 확정). 병합 커밋 본문에 기록 |
 | J-30b | Object Capture 메시를 J-30a 정합 좌표로(공개 Tyrol 76장, 품질 판정 아님) — 카메라 중심 Umeyama 유사변환 공통 76/76·축척 1.0036·잔차 중앙값 0.184 m, 옮긴 OBJ 정점 125678개 → 정합 SfM 점 중앙값 1.254 m(옮기기 전 54.130 m), mac-recon M3 메모 1줄 + §6 #6 칸 | [#172](https://github.com/wooklym/golmok/pull/172) · `3cbf09a`(head `9f1c3cf`) | R172(Opus 재현: 수치를 독립 재계산해 일치, 스크립트 13개가 펜스와 바이트 일치 — A 없음; B는 본문 과정 일탈에 반영). 한계: 중앙값 기준은 메시만 수 m 어긋난 것을 잡지 못한다(+5 m 동쪽 → 2.6 m로 통과) — 역방향 지표·오프셋 대조는 후속 J-30c 후보. 병합 커밋 본문에 기록 |
 | J-37 | PR 본문의 기계적 부분 도구 `golmok_tools.jaehwan_body` 조각 1 — 새 파일 둘(`tools/golmok_tools/jaehwan_body.py` 745줄·`tools/tests/test_jaehwan_body.py` 292줄 22개, +1037)이 과제 펜스 그대로 | [#173](https://github.com/wooklym/golmok/pull/173) · `ee84062`(head `8e79763`) | R173(두 파일이 펜스와 바이트 동일, 게이트·과제 변형 재현. 펜스 결함 — `rm:`/`eval:` 탐지가 `then rm -rf` 꼴을 놓침, override 미충족의 종료 코드 0, 연산자 다섯의 실패 쪽 테스트 없음 등 — 은 J-37b에서 고치고, 그 전에는 이 도구를 PR 본문 공통 절차로 채택하지 않는다. 본문은 영록이 증거 폴더와 직접 대조; 기록 없는 Bash 읽기 1건 → 규칙 21 피드백). 병합 커밋 본문에 기록 |
+| J-16 | `run_game_perf.sh`: 게임 종료 코드가 0이 아니거나 시간 초과면 경고하고 1로 끝남(가짜 편집기 테스트 — 실제 UE 종료 코드는 [미확인]) + `_pure.py`·`package.sh`의 Mac `[미확인]` 주석을 mac-setup §8 #27·#11 실측으로 — 세 파일이 펜스 `j16-patch` 그대로(`_pure.py` +27 −10, `test_ue_python_pure.py` +33 −12, `package.sh` +2 −1) | [#175](https://github.com/wooklym/golmok/pull/175) · `d801ff6`(head `c222609`) | R175(펜스와 바이트 동일, 게이트·변형 재현, 주석은 mac-setup §8 #27·#11과 엔진 소스에 맞음 — A 없음. 테스트 구멍(크래시 코드 1, 두 번 실행)과 옛 로그 문제는 J-16b. 본문 보류 1회(기록 없는 Bash 2건 반례, rec 해시 목록 누락) → R175-2 통과(해시 39줄 일치, 과정 일탈 10줄)). 병합 커밋 본문에 기록 |
 
 **진행 중**
 
 | id | 과제 | 브랜치 | 허용 파일 |
 |---|---|---|---|
-| J-16 | `run_game_perf.sh` 종료 코드 전달 + Mac `[미확인]` 주석 | `local/jaehwan-j16-perf-exit`([#175](https://github.com/wooklym/golmok/pull/175), head `c222609`, 2026-11-29 리뷰 중 — `ee84062`에서 뽑은 `task.txt`대로라 이 문서 PR의 공통 27~40은 적용 대상이 아니다) | `unreal/Golmok/Content/Python/golmok/_pure.py`·`tools/tests/test_ue_python_pure.py`·`tools/ue/package.sh` |
+| J-39 | CI `objcap-colmap (macos-26)`: golmok-objcap `swift build` + `colmap` 내보내기를 Python 읽기로 대조(J-28을 대신함) | `local/jaehwan-j39-objcap-ci`([#176](https://github.com/wooklym/golmok/pull/176), head `813de45`, 2026-11-29 병합 `7185653` — 완료 행·절 "결과"·"병합 시 반영"은 문서 13) | `tools/tests/fixtures/objcap/poses-min.json`·`tools/tests/objcap_colmap_check.py`·`.github/workflows/ci.yml`(끝의 `# [J-39 hook]` 블록만)·`tools/mac/objcap/README.md`(한 줄) |
 
-**다음**(2026-11-29 문서 11): J-37 병합([#173](https://github.com/wooklym/golmok/pull/173) `ee84062`, 2026-11-29) → J-16(진행 중 — [#175](https://github.com/wooklym/golmok/pull/175) 리뷰 중, `run_game_perf.sh` 종료 코드 전달·Mac `[미확인]` 주석, UE 없음; 병합되면 J-16 "병합 시 반영" ①(J-27 펜스 `j27-expected-sh`와 C1 기대 숫자)은 영록의 다음 문서 PR 몫이고, 그 전에는 J-27c를 돌리지 않는다) → J-39(CI `objcap-colmap (macos-26)` — J-28을 대신함, 열린 `ci.yml` PR이 없을 때) → J-38(`golmok-align --poses-format colmap`) → 문서 11에서 설계한 과제: **J-24b**(작고 펜스로 다 정해졌다 — J-24 리뷰의 테스트 구멍, `origin/main`의 모듈·테스트 blob이 J-24 병합본일 때) → **J-43**(V-16 §2c 커밋 전 확인 — J-25 보관 MPC의 Id·StateId; 이 문서 PR이 병합된 뒤, 할 일 2 `pre.log`가 pc-verify-wp16a를 고치는 열린 PR을 막는다) → J-40(`golmok-mesh georef` — 절 첫머리에 배정 보류 표시: J-38 병합 뒤 영록이 할 일 2의 기대 펜스를 실제 main과 다시 대조하고 표시를 지운다) → J-41(`golmok-mesh walkcheck` — J-40 뒤: 같은 `mesh/cli.py`이고 J-40이 그 blob `9decd432…`를 고정하므로, J-41이 먼저 병합되면 J-40을 다시 설계해야 한다) → J-42(15b 지도 순수 모델 — J-40·J-41 뒤, MVP 주 경로 아님). 모두 `$W`를 쓰므로 한 번에 하나씩, 앞 과제가 push돼 `$W`에 추적 파일 변경이 없을 때 배정한다(각 절 할 일 1이 막는다). 배정하지 않는 것: J-27(재환 과제는 닫음 — 남은 절반은 영록 카드 J-27c, 아래 J-27 절; J-16이 먼저 병합되면 영록이 J-27 펜스 `j27-expected-sh`와 C1 기대 숫자를 바꾼다 — J-16 "병합 시 반영" ①). 설계 선행으로 남은 것: J-37b(R173 펜스 결함과 조각 2 — 문서 11 검증 반영에서 행을 더함)·J-24c(문서 11에서 옛 "J-24b" 지표 묶음의 이름을 옮김)·J-26·J-28(J-39가 대신할 설계 — J-39 병합 때 메모)·J-31a·J-31b·J-32·J-33. 병합 때 행을 더하는 뒤 조각: J-16b(J-16 — J-27c 뒤), J-42b(J-42 — 15b가 헤더를 포함할 때 UE 컴파일), J-30c 후보(J-30b R172 — 메시만 옮긴 오프셋 대조·역방향 지표, 영록이 정한다). 끝난 것: J-23([#169](https://github.com/wooklym/golmok/pull/169) `b8c30a0`)·J-25([#170](https://github.com/wooklym/golmok/pull/170) `46cf175`)·J-24([#171](https://github.com/wooklym/golmok/pull/171) `8aef51f`)·J-30b([#172](https://github.com/wooklym/golmok/pull/172) `3cbf09a`)·J-37([#173](https://github.com/wooklym/golmok/pull/173) `ee84062`)(위 "완료"). GPU: 재환 과제는 에디터 바이너리 `-game`을 GPU로 띄우지 않는다 — J-29가 확인한 것은 편집기 바이너리 무인 실행이 값을 `False`로 읽는 것까지이고, 크래시 때 업로드가 없는 것은 엔진 소스 읽기이며, Preferences 값이 앞설 수 있고, 모델이 로드된 채 GPU `-game`은 2026-11-28 J-27에서 Metal OutOfMemory로 크래시했다(상시 규칙 "J-29 병합 전에는 GPU `-game` 없음"의 문서 10 메모; 패키지 앱 과제는 크래시 때 할 일을 절에 적는다). PR 본문·자리표시 분류·런북 칸 자기 검사·근거 표기는 모든 과제가 상시 규칙 "PR 본문 공통(모든 과제)"을 따른다(문서 7·8·9, 문서 10에서 17~26, 문서 11에서 27~40 — 이 문서 PR 병합 뒤 할 일 1을 돌리는 과제부터).
+**다음**(2026-11-29 문서 12): J-39(병합 — [#176](https://github.com/wooklym/golmok/pull/176) `7185653`, 2026-11-29; 기록·"병합 시 반영"은 문서 13, CI `objcap-colmap (macos-26)` — J-28을 대신함) → J-38(`golmok-align --poses-format colmap`) → 문서 11에서 설계한 과제: **J-24b**(작고 펜스로 다 정해졌다 — J-24 리뷰의 테스트 구멍, `origin/main`의 모듈·테스트 blob이 J-24 병합본일 때) → **J-43**(V-16 §2c 커밋 전 확인 — J-25 보관 MPC의 Id·StateId; 문서 11 PR이 병합된 뒤 — `95382b2`로 충족, 할 일 2 `pre.log`가 pc-verify-wp16a를 고치는 열린 PR을 막는다) → J-40(`golmok-mesh georef` — 절 첫머리에 배정 보류 표시: J-38 병합 뒤 영록이 할 일 2의 기대 펜스를 실제 main과 다시 대조하고 표시를 지운다) → J-41(`golmok-mesh walkcheck` — J-40 뒤: 같은 `mesh/cli.py`이고 J-40이 그 blob `9decd432…`를 고정하므로, J-41이 먼저 병합되면 J-40을 다시 설계해야 한다) → J-42(15b 지도 순수 모델 — J-40·J-41 뒤, MVP 주 경로 아님) → 문서 12에서 설계한 **J-37b**(`golmok_tools.jaehwan_body` 조각 2 — R173 펜스 결함 고침, 펜스로 다 정해졌고 Opus가 오프라인에서 증명: 두 파일·변형 104개·보관된 실제 증거 넷의 장부·할 일 전체 dry-run; 이 문서 PR이 병합된 뒤, `origin/main`의 두 파일 blob이 J-37 병합본일 때 — 할 일 1이 막는다. 병합되기 전에는 이 도구를 PR 본문 공통 절차로 채택하지 않는다). 모두 `$W`를 쓰므로 한 번에 하나씩, 앞 과제가 push돼 `$W`에 추적 파일 변경이 없을 때 배정한다(각 절 할 일 1이 막는다). 배정하지 않는 것: J-27(재환 과제는 닫음 — 남은 절반은 영록 카드 J-27c, 아래 J-27 절; J-16 병합(`d801ff6`) 뒤 J-27 펜스 `j27-expected-sh`(34 → 43줄)·C1 기대 숫자·C5 멈춤 문장을 문서 12에서 바꿨다 — J-16 "병합 시 반영" ①). 설계 선행으로 남은 것: J-16b(J-16 리뷰 R175의 테스트 구멍·옛 로그·실제 UE 종료 코드 — J-27c 뒤, 문서 12에서 행을 더함)·J-24c(문서 11에서 옛 "J-24b" 지표 묶음의 이름을 옮김)·J-26·J-28(J-39가 대신할 설계 — J-39 병합 때 메모)·J-31a·J-31b·J-32·J-33. 병합 때 행을 더하는 뒤 조각: J-37c(J-37b — 점검표 기계 줄·인용 검사·자리표시 표·J-37b 설계 9 끝의 C 항목), J-42b(J-42 — 15b가 헤더를 포함할 때 UE 컴파일), J-30c 후보(J-30b R172 — 메시만 옮긴 오프셋 대조·역방향 지표, 영록이 정한다). 끝난 것: J-23([#169](https://github.com/wooklym/golmok/pull/169) `b8c30a0`)·J-25([#170](https://github.com/wooklym/golmok/pull/170) `46cf175`)·J-24([#171](https://github.com/wooklym/golmok/pull/171) `8aef51f`)·J-30b([#172](https://github.com/wooklym/golmok/pull/172) `3cbf09a`)·J-37([#173](https://github.com/wooklym/golmok/pull/173) `ee84062`)·J-16([#175](https://github.com/wooklym/golmok/pull/175) `d801ff6`)(위 "완료"). GPU: 재환 과제는 에디터 바이너리 `-game`을 GPU로 띄우지 않는다 — J-29가 확인한 것은 편집기 바이너리 무인 실행이 값을 `False`로 읽는 것까지이고, 크래시 때 업로드가 없는 것은 엔진 소스 읽기이며, Preferences 값이 앞설 수 있고, 모델이 로드된 채 GPU `-game`은 2026-11-28 J-27에서 Metal OutOfMemory로 크래시했다(상시 규칙 "J-29 병합 전에는 GPU `-game` 없음"의 문서 10 메모; 패키지 앱 과제는 크래시 때 할 일을 절에 적는다). PR 본문·자리표시 분류·런북 칸 자기 검사·근거 표기는 모든 과제가 상시 규칙 "PR 본문 공통(모든 과제)"을 따른다(문서 7·8·9, 문서 10에서 17~26, 문서 11에서 27~40 — 문서 11 병합 `95382b2` 뒤 할 일 1을 돌리는 과제부터; 문서 12의 27·29·35 문구 보탬은 이 문서 PR 병합 뒤 할 일 1부터).
 
 ## 백로그 (의존 순서)
 
@@ -218,7 +220,8 @@ END { print "wrapped_lines " w + 0; print "not_wrapped_lines " u + 0 }
 |---|---|---|---|---|
 | J-10 | CI shellcheck 잡(공식 v0.11.0 고정·sha256, `--severity=warning`, 기존 결함은 표에 정한 줄별 지시문만 — 실행 줄 변경 없음, 같은 커밋 8/8 초록) — 끝남(#161 `acbd954`, 위 "완료") | 없음(설계 메모 확정, Opus 2026-11-28) | S–M | 설계 확정(J-10 절) |
 | J-11 | CI 뷰어 `npm test` 잡(`viewer-smoke`, ubuntu-24.04 한 행 — Playwright 1.56.1은 `ubuntu-latest`(26.04) 미지원, `ci.yml` 훅 블록은 별도 커밋, 같은 커밋 8/8 초록) — 끝남(#159 `366e118`, 위 "완료") | 없음 | M | — (설계 확정, Opus 2026-11-28, 아래 J-11 절) |
-| J-16 | `run_game_perf.sh` 종료 코드 전달 + Mac `[미확인]` 주석 정리: 펜스 `j16-patch` 16덩어리를 `j16_apply.py`로(`_pure.py` +27 −10 — `MAC_USER_SETTINGS_REL`·`editor_exe`·`platform_saved_dir_candidates`·`sh_arg` 주석을 mac-setup §8 #27·엔진 읽기로 고치고, `shell_script`가 `game_rc`를 남겨 0이 아니면 경고, 시간 초과나 비정상 종료면 `exit 1`, CSV는 그대로 복사; `test_ue_python_pure.py` +33 −12 — layout 단언, 가짜 편집기 `STUB_EXIT`, fake 테스트 `ok`·`timeout`·`crash`; `package.sh` 주석 +2 −1 — §8 #11), 결과 sha256 셋, 두 테스트 파일 `221 passed` → `222 passed`, 변형 일곱(m0 = 고치기 전 코드)의 고정 FAILED 목록, 게이트·CI. UE 실행 없음, 런북 변경 없음. 실제 엔진 종료 코드·후보 2 정리·PS1은 J-16b(J-27c 뒤) | 없음(설계 확정). `$W`에 추적 파일 변경이 없을 때(앞 과제 push 뒤 — 2026-11-28 현재 J-30a 진행 중). J-27c와 순서는 상관없다 — 병합 때 영록이 J-27 펜스 `j27-expected-sh`·C1 숫자를 바꾼다(J-16 "병합 시 반영" ①) | S | 설계 확정(Opus 2026-11-28 문서 10, 아래 J-16 절) — 배정 가능 |
+| J-16 | `run_game_perf.sh` 종료 코드 전달 + Mac `[미확인]` 주석 정리: 펜스 `j16-patch` 16덩어리를 `j16_apply.py`로(`_pure.py` +27 −10 — `MAC_USER_SETTINGS_REL`·`editor_exe`·`platform_saved_dir_candidates`·`sh_arg` 주석을 mac-setup §8 #27·엔진 읽기로 고치고, `shell_script`가 `game_rc`를 남겨 0이 아니면 경고, 시간 초과나 비정상 종료면 `exit 1`, CSV는 그대로 복사; `test_ue_python_pure.py` +33 −12 — layout 단언, 가짜 편집기 `STUB_EXIT`, fake 테스트 `ok`·`timeout`·`crash`; `package.sh` 주석 +2 −1 — §8 #11), 결과 sha256 셋, 두 테스트 파일 `221 passed` → `222 passed`, 변형 일곱(m0 = 고치기 전 코드)의 고정 FAILED 목록, 게이트·CI. UE 실행 없음, 런북 변경 없음. 실제 엔진 종료 코드·후보 2 정리·PS1은 J-16b(J-27c 뒤) | 없음(설계 확정). `$W`에 추적 파일 변경이 없을 때(앞 과제 push 뒤). J-27c와 순서는 상관없다 — 병합 뒤 영록이 J-27 펜스 `j27-expected-sh`·C1 숫자를 바꿨다(J-16 "병합 시 반영" ①, 2026-11-29 문서 12) | S | 설계 확정(Opus 2026-11-28 문서 10, 아래 J-16 절) — 끝남(#175 `d801ff6`, 위 "완료") |
+| J-16b | J-16 뒤 조각(R175와 J-16 설계 4): 생성 스크립트 테스트에 크래시 종료 코드 `1`의 경우(엔진 읽기 `MacPlatformMisc.cpp:2563` `_Exit(1)` — 코드 1을 성공으로 보는 변형 k3·k5가 지금 테스트를 통과한다), 두 번 실행 테스트(첫 실행 크래시·둘째 정상 → rc 1 — 실행마다 `golmok_failed`를 되돌리는 변형 k4), 실행 전 옛 `$log` 지우기(또는 로그 수정 시각을 마커와 비교 — 앞 실행의 `GolmokDebugSubsystem: csv:` 줄이 크래시 실행의 로그 검사를 통과시킨다), 영록 카드 J-27c 뒤 실제 UE 종료 코드(정상 `-ExitAfterCsvProfiling` 종료·크래시)로 J-16 설계 2의 규칙 다시 보기. 설계 4의 나머지(후보 2, `powershell_script`의 같은 결함, `mktemp` 실패 경로, 독스트링 `([미확인])`, `LaunchMac.cpp:117`)와 실패 규칙의 시간 초과 조건(`[ "$timed_out" = 1 ]`)만의 테스트(변형 k1 — 거의 같은 뜻)는 설계 때 정한다 | J-16(병합됨 #175 `d801ff6`), 영록 카드 J-27c(실제 종료 코드) | S–M | **설계 선행** |
 | J-18 | V-17 §3 Full Precision UV 헤드리스 + WP-06 `_import_moved` 정리 경고(mac-recon #23) — 끝남(#156 `c968c6c`, 위 "완료") | J-12b | M | **준비 메모** |
 | J-19 | V-17 §5 ③ 패키지 quinn 전환 로그 확인(Mac): `origin/main`에서 새 Development 패키지 1회(`package.sh --out-dir "$W/build/Mac"`, 쿡 목록 `SKM_Quinn_Simple` 1줄), 패키지 앱 `-RenderOffScreen -ExecCmds`(③ 8개 + `quit`) 1회, 샌드박스 컨테이너 로그 `…/Data/Library/Logs/Golmok/Golmok.log` 사본의 `golmok.character` 응답 8줄을 고정 기대값과 `diff`, pc-verify-v17 §7 표 아래 한 줄(펜스가 만든다), 코드 변경 없음 | J-15(병합됨). `$W`에 추적 파일 변경이 없을 때(J-35 뒤) | S | 설계 확정(Opus 2026-11-28, 아래 J-19 절) — 끝남(#163 `f7a924d`, 위 "완료") |
 | J-21 | WP-16a §12 컴파일·심볼 행 #1·#2·#3·#4·#15·#17(엔진 헤더 고정 `grep` 31줄 `diff`, `GolmokWeatherRainFx.cpp`·`GolmokWeatherTest.cpp` touch 뒤 증분 `build.sh` — 컴파일 2·링크 1·경고 0·Niagara 줄 0, `nm -u`·`otool -L` Niagara 링크 증거, §12 표 아래 "Mac 부분 선행" 한 줄 — 칸·코드 변경 없음) — 끝남(#160 `37b6af8`, 위 "완료") | J-12(병합됨), `$W` 추적 파일 변경 없음(J-35 뒤) | S | — (설계 확정, Opus 2026-11-28, 아래 J-21 절) |
@@ -240,7 +243,7 @@ END { print "wrapped_lines " w + 0; print "not_wrapped_lines " u + 0 }
 | J-33 | avfoundation 60 fps 녹화 시험(§8 #25) | 소유자 화면 기록 권한, 설계 메모 | S | **설계 선행** |
 | J-35 | add-gasp 편집기 가드의 남은 분기 스텁 사례(`$GaspProject` 일치·음성 2종, J-06 후속) — 끝남(#157 `ff77ba8`, 위 "완료") | J-36(병합됨 `8ba637c` — 같은 테스트 파일) | S | — (보충 2026-11-28, 아래 J-35 절) |
 | J-37 | PR 본문의 기계적 부분을 만드는 도구 `golmok_tools.jaehwan_body` 조각 1: 새 파일 둘을 펜스 그대로(`tools/golmok_tools/jaehwan_body.py`·`tools/tests/test_jaehwan_body.py` 22개, `python -m`으로 돌아 `pyproject.toml` 무변경, 표준 라이브러리만) — `commands.txt` 전체와 `-cmd.sh`(해시 대조, 마지막 기록이 도구 실행이 아니면 거부), 과정 기록(`eval`·`rm`·범위 밖 경로·같은 이름 쓰기·다시 실행·해시 꼴·정정 대상 줄, 과제 글에 없는 것은 설명 한 줄 필수), 명령 조각 단위 규칙 5 감사(`git -C` 꼴 포함), 명세로 계산한 완료 기준 대조(충족·미충족·영록 판정·(P) 두 단계), 손글 검사(없는 근거 파일·미래형·세지 않은 "모든"·과정 기록과 어긋난 부정문). 변형 18개 고정 목록 `diff`, 자기 증거 폴더 `--audit-only` 1회, CI python 네 행. 본문은 지금의 공통 소절대로(소절 변경은 병합 뒤 문서 PR). 조각 2(점검표 나머지 기계 줄·인용 검사·자리표시 표)는 J-37b | 앞 과제 push 뒤(`$W` 추적 파일 변경 없음 — 2026-11-28 현재 `$W`는 J-30a 브랜치) | S–M | 설계 확정(Opus 2026-11-28, 아래 J-37 절) — 완료([#173](https://github.com/wooklym/golmok/pull/173) `ee84062`, 위 "완료") |
-| J-37b | `golmok_tools.jaehwan_body` 조각 2와 R173 펜스 결함 고침: `rm:`/`eval:` 탐지의 `then rm -rf` 꼴, override 미충족의 종료 코드, 연산자 다섯의 실패 쪽 테스트(R173) + J-37 설계 7의 점검표 기계 줄·인용 검사·자리표시 표. 고칠 때까지 도구를 PR 본문 공통 절차로 채택하지 않는다(J-37 "병합 시 반영"의 공통 소절 다섯 문장도 그 뒤) | J-37(병합됨 #173 `ee84062`) | M | 설계 선행 |
+| J-37b | `golmok_tools.jaehwan_body` 조각 2: R173 펜스 결함 고침 — J-37의 두 파일을 펜스 그대로 바꿈(`jaehwan_body.py` 745 → 1117줄, `test_jaehwan_body.py` 22개 → 테스트 함수 29개·경우 132개, 과제 변형 104개 모두 죽음): 명령 단위 `rm:`·`eval:`(공통 23의 `then rm -rf` 꼴), override 미충족의 종료 코드, 연산자 다섯·(P) 거부의 실패 쪽 테스트, `sh -c`·`git lfs` 등의 감사, 손글 검사 여섯 절, rec 파일·스크립트 해시 목록; 보관된 실제 증거 넷의 장부를 펜스로 고정. 점검표 기계 줄·인용 검사·자리표시 표는 J-37c(J-37b 병합 때 행). 병합될 때까지 도구를 PR 본문 공통 절차로 채택하지 않는다(J-37 "병합 시 반영"의 공통 소절 다섯 문장도 그 뒤) | J-37(병합됨 #173 `ee84062`), 이 문서 PR(문서 12) 병합, `$W` 추적 파일 변경 없음 | M | 설계 확정(Opus 2026-11-29 문서 12, 아래 J-37b 절 — J-37 절 바로 뒤) — 배정 가능(J-42 뒤) |
 | J-38 | `golmok-align --poses-format colmap`(Mac 경로 D-023): COLMAP 텍스트 모델 `images.txt`(또는 그 폴더)의 카메라 중심 `-Rᵀt`를 GPS prior에 — `poses.py` 새 리더 `read_colmap_images_txt`·`colmap_images_path`(빈 POINTS2D 줄, `images.bin`만 있으면 변환 명령 안내), `cli.py` 기본 `realityscan` 그대로(펜스 편집 스크립트, sha256 고정), 새 `tests/test_align_colmap.py` 13개(코드 전 12 failed, 기존 `test_align.py` 9 passed 그대로, 변형 다섯 고정 FAILED 목록), mac-recon :95 돌지 않던 보조 확인 명령 고침 + 날짜 메모, align.md 한 줄(펜스 생성, 커밋 2에서 `근거: PR #<n>`), 실데이터 품질 주장 없음 | J-30a 병합(할 일 2 `pre.diff`가 막는다), 열린 PR이 같은 다섯 파일을 고치지 않을 때, `$W` 추적 파일 변경 없음. J-30b와는 앞뒤 무관 | S | 설계 확정(Opus 2026-11-28, 아래 J-38 절 — J-30b 절 바로 앞) — J-30a 병합 뒤 배정 가능 |
 | J-39 | CI 새 잡 `objcap-colmap (macos-26)`(`ci.yml` 끝 `[J-39 hook]` 블록 44줄, 커밋 2 단독): `swift build -c release`(Xcode 26 SDK) → 인자 없이 종료 2·사용법 → 손으로 쓴 `tools/tests/fixtures/objcap/poses-min.json`(샘플 4, 1개 건너뜀)의 `colmap` 내보내기 → 수집 안 되는 `tools/tests/objcap_colmap_check.py`(표준 라이브러리 COLMAP 읽기)가 카메라 중심·회전 행렬·PINHOLE을 대조(16줄 고정 출력). 이 Mac에서 같은 확인 + Swift 뒤집기 변이(회전 3줄만 FAIL)·출력 변이 4종(`qneg`는 PASS), PR 전 브랜치 push 실행 확인, HEAD에서 잡 attempt 8/8, README §5 메모 한 줄(커밋 3). 변환 식만 — 렌즈 왜곡·Brush 수용·`limits`/`run`은 [미확인]. J-28을 대신함 | 없음(J-38 불필요 — 자체 읽기). `$W` 추적 파일 변경 없음, 열린 `ci.yml` PR 없음(할 일 1 `pre.log`·`overlap.log`가 막는다) | S–M | 설계 확정(Opus 2026-11-28, 아래 J-39 절) — 배정 가능 |
 | J-40 | `golmok-mesh georef`(Mac 경로 D-023, WP-21 후속 4·mac-recon §6 #6): Object Capture OBJ(자체 Y-up)를 zone-local로 — `poses.json`(`golmok-objcap poses v1`) `translation` ↔ EXIF GPS(`geodetic_to_ecef` → manifest 변환, `--gps-alt-offset`)를 `fit_prior`(RANSAC+Umeyama, 기본 수평, `--full-3d`)로 맞춰 정점 `s·R·v+t`·법선 `R·n`, `v`·`vn` 밖 줄 바이트 그대로, MTL 텍스처 경로만 새 폴더 기준, 반사·축척 0.5~2 밖이면 거부, 리포트 JSON. 새 `mesh/georef.py`(펜스 317줄)·`tests/test_mesh_georef.py` 16개(코드 전 수집 오류 1, 기존 메시 테스트 30 passed 그대로, 변형 여섯 고정 FAILED 목록), `mesh/cli.py`는 두 줄(앵커 편집 스크립트, sha256 고정), 실패 문구 열(규칙 8), 공개 Tyrol 기록 실행(판정 없음 — J-30b 축척 1.0036과 나란히만), mac-recon M4 "좌표" 줄 뒤 날짜 메모 1줄(펜스 생성, 커밋 2에서 `근거: PR #<n>`) | #172(J-30b)·J-38 병합(할 일 2 `pre.diff`·`api.diff`가 막는다), 같은 경로의 열린 PR 없음, `$W` 추적 파일 변경 없음 | M | 설계 확정(Opus 2026-11-29, 아래 J-40 절 — J-39 절과 J-38 절 사이) — #172·J-38 병합 뒤 배정 가능 |
@@ -248,7 +251,7 @@ END { print "wrapped_lines " w + 0; print "not_wrapped_lines " u + 0 }
 | J-42 | 15b 지도 순수 모델 `Map/GolmokMapModel.h`(namespace `GolmokMapModel`, 포함은 `"Map/GolmokMapMath.h"`·`<cmath>`·`<cstddef>`뿐, 할당·문자열 없음 — 포인터+개수): Zone Index bbox → 마커(NW/SE를 `LonLatToPixel`로, 축별 최소 크기, 닫힌 텍스처 경계, 실내·다른 지역은 이동 불가, 비유한·뒤집힌 bbox와 잘못된 텍스처는 좌표 0의 무효 마커), hit test(점을 담은 가장 작은 사각형 → 반경 안 가장 가까운 중심 → -1, 동률은 앞 마커, 클릭용 이동 가능만 / 마우스 올림용 전부), 플레이어 마커와 기수(`90 − yaw`, 땅 위 픽셀이 정사각형이 아닌 텍스처는 위도 배율 보정), 뷰(맞춤 배율·왕복·`ZoomAt` 고정점·팬·`ClampView`) — 새 파일 셋을 펜스 그대로(헤더 377·드라이버 256·테스트 820줄), 새 테스트 29개(컴파일러 없이 1 passed·28 skip), 전체 +30(헤더 규약 시험 1 포함), `-Wshadow -Wconversion` 컴파일 로그 0바이트·고정 입력 15줄 `diff`, 변형 13개 고정 FAILED 목록, 펜스 `-cmd.sh` 12개(+CI 등록 대기 2), CI 4행 모두 +30·skip 그대로. UE 컴파일·런북·문서 변경 없음 | 없음(설계 확정). J-40·J-41 뒤(MVP 주 경로 아님 — WP-15는 ROADMAP "Phase 2 이후"). `$W` 추적 파일 변경 없음, 열린 PR이 `Map/`·travel-math 테스트를 건드리지 않을 때(할 일 1 단계 pre가 막는다) | M | 설계 확정(Opus 2026-11-29, 아래 J-42 절) — 배정 가능 |
 | J-43 | V-16 §2c 커밋 전 확인(커밋 없음): J-25 보관 `MPC_GolmokWeather`(sha256 `cf7251ed…dd76`)를 `$W`에 넣고, UE 없이 파일 태그를 읽는 펜스 `j43-uasset-py`(GUID 넷 = 고정 펜스 `j43-expected-file`)와 `-nullrhi` 편집기 네 프로세스(읽기 둘 — `export_text`의 `Id=`, `save_loaded_asset` 다시 저장 하나, 다시 읽기 하나)로 Id 셋·StateId가 새 프로세스와 다시 저장 뒤에도 그대로인지 고정 기대값 `diff`(펜스에서 뽑는 `-cmd.sh` 여덟 개, 각 끝 줄이 `diff` rc), 다시 저장 뒤 바이트 같음/다름은 기록만(파일을 실제로 썼는지는 `rs-marker`보다 새 mtime으로 확인), 파일은 `$E/out/`으로 `mv`, pc-verify-wp16a §13 J-25 줄 다음 한 줄(펜스 생성, 커밋 2에서 `근거: PR #<n>`), 커밋·§2a 다시 쓰기는 Opus 몫, 코드·테스트 변경 없음 | J-25(병합됨 #170). `$W` 추적 파일 변경 없음(앞 과제 push 뒤 — 할 일 1의 `status-before-tracked.log`가 막는다), 열린 PR이 pc-verify-wp16a를 고치지 않을 때(영록의 §12 #10·§2a 문서 PR — 재환 레인 문서 11, #174 — 이 먼저 병합된 뒤 — `pre.log`가 막는다), 보관 파일 `~/golmok-tools/kept/J-25-2026-11-28/MPC_GolmokWeather.uasset` 그대로 | S | 설계 확정(Opus 2026-11-29, 아래 J-43 절 — J-30b 절 뒤, `## 재환에게 맞지 않는 것` 바로 앞) — 배정 가능 |
 
-J-06·J-07·J-08·J-09·J-10·J-11·J-12·J-12b·J-13·J-14·J-15·J-17·J-18·J-19·J-20·J-21·J-22·J-23·J-24·J-25·J-29·J-30a·J-30b·J-34·J-35·J-36·J-37은 끝났고(위 "완료" — J-23·J-24·J-25·J-30b는 2026-11-29 문서 11에서, J-37([#173](https://github.com/wooklym/golmok/pull/173) `ee84062`)은 같은 날 문서 11 검증 반영에서 옮김). J-24b·J-40·J-41·J-42·J-43은 설계가 확정됐다(2026-11-29, Opus — 재환 레인 문서 11; J-40은 절 첫머리에 배정 보류 표시, 옛 "J-24b" 지표 묶음은 J-24c로 이름을 옮겼다). J-16·J-37·J-38·J-39는 설계가 확정됐다(2026-11-28, Opus — 재환 레인 문서 10; J-16 절은 옛 보류 절을 대신하고, J-39는 J-28을 대신한다). J-29·J-30b는 설계가 확정됐고 J-27은 재환 과제에서 닫았다(2026-11-28, Opus — 재환 레인 문서 9). J-23·J-24·J-25도 설계가 확정됐다(2026-11-28, Opus — 재환 레인 문서 8). J-27·J-30a는 설계가 확정됐다(2026-11-28, Opus — J-30은 J-30a·J-30b로 나눴다). J-19·J-21·J-22도 설계가 확정됐다(2026-11-28, Opus — 재환 레인 문서 7). 아래 상세 절은 그대로 두고, 끝난 과제에는 "결과" 줄을 더한다.
+J-06·J-07·J-08·J-09·J-10·J-11·J-12·J-12b·J-13·J-14·J-15·J-16·J-17·J-18·J-19·J-20·J-21·J-22·J-23·J-24·J-25·J-29·J-30a·J-30b·J-34·J-35·J-36·J-37은 끝났고(위 "완료" — J-23·J-24·J-25·J-30b는 2026-11-29 문서 11에서, J-37([#173](https://github.com/wooklym/golmok/pull/173) `ee84062`)은 같은 날 문서 11 검증 반영에서, J-16([#175](https://github.com/wooklym/golmok/pull/175) `d801ff6`)은 문서 12에서 옮김). J-37b는 설계가 확정됐다(2026-11-29, Opus — 재환 레인 문서 12; 설계 9 끝의 C 항목과 점검표 기계 줄은 J-37c). J-24b·J-40·J-41·J-42·J-43은 설계가 확정됐다(2026-11-29, Opus — 재환 레인 문서 11; J-40은 절 첫머리에 배정 보류 표시, 옛 "J-24b" 지표 묶음은 J-24c로 이름을 옮겼다). J-16·J-37·J-38·J-39는 설계가 확정됐다(2026-11-28, Opus — 재환 레인 문서 10; J-16 절은 옛 보류 절을 대신하고, J-39는 J-28을 대신한다). J-29·J-30b는 설계가 확정됐고 J-27은 재환 과제에서 닫았다(2026-11-28, Opus — 재환 레인 문서 9). J-23·J-24·J-25도 설계가 확정됐다(2026-11-28, Opus — 재환 레인 문서 8). J-27·J-30a는 설계가 확정됐다(2026-11-28, Opus — J-30은 J-30a·J-30b로 나눴다). J-19·J-21·J-22도 설계가 확정됐다(2026-11-28, Opus — 재환 레인 문서 7). 아래 상세 절은 그대로 두고, 끝난 과제에는 "결과" 줄을 더한다.
 
 ### 과제 상세
 
@@ -1048,6 +1051,7 @@ grep -c -F 'no checks reported' "$E/checks-watch-2.log" > "$E/no-checks-2.log"; 
 - **병합 시 반영(영록)**: ① J-27 절(설계 5): 펜스 `j27-expected-sh`를 새 생성 결과로 바꾼다 — 옛 34줄에 `_pure.py`의 새 줄 9개(`  timed_out=0`, `      timed_out=1`, `  game_rc=$?`, 종료 코드 경고 `if`·`echo`·`fi` 세 줄, `golmok_failed=1` 줄, 함수 뒤 `golmok_failed=0`, 끝 `exit "$golmok_failed"`)가 들어간 43줄, `@W@`·`@HOME@` 자리표시 그대로 sha256 `abd6bcb6877d680b3fe6cd7d08845f4c7d450375b72ed0f4459b388feb883d17`(Opus dry-run: `origin/main`의 `_pure.py`로 같은 방법을 돌리면 옛 펜스와 바이트가 같다). C1의 `extract-wc.log` 기대에서 `expected-sh.in`의 `34`를 `43`으로, 끝 줄 `241 total`을 `250 total`로. C5의 `run.rc` 기대 `0`은 그대로 둔다(정상 실행이면 0이어야 하고, 아니면 멈춤 — 설계 4). 다만 C5 멈춤 조건에 한 문장을 더한다: "`run.rc`가 `1`이면 멈추기 전에 `apperror.log`를 먼저 세고, 0이 아니면 그 항목의 `crc-upload` 확인을 돌린 뒤 멈춘다(J-16 뒤 크래시는 `run.rc` `1`이다)." J-27c가 이 병합보다 먼저 돌면 이 항목은 필요 없다. ② mac-setup §8 #27 칸 끝에 날짜 메모 "2026-11-28 J-16 PR #N: `run_game_perf.sh`는 이제 게임 종료 코드가 0이 아니거나 시간 초과면 경고하고 1로 끝난다(가짜 편집기 테스트; 실제 UE 종료 코드는 [미확인])"(규칙 16 — 있는 글은 두고 더한다). ③ STATUS 재환 절에 J-16 행, 이 파일 "완료" 표·백로그 J-16 행, J-16b(설계 4)를 백로그에 "설계 선행 — J-27c 뒤"로.
 - **왜 재환 / 위험**: 바꿀 글자·적용 방법·판정이 모두 펜스로 정해져 있고(덩어리 16개, 결과 sha256 셋, 변형 일곱의 FAILED 목록), UE·GPU·네트워크 밖 기계 상태를 쓰지 않는다. 위험: ① **바탕이 움직임** — 이 절을 쓴 뒤 `origin/main`의 세 파일이 바뀌면 덩어리가 맞지 않는다: `base-blobs.diff`가 먼저 막고, `j16_apply.py`는 하나라도 안 맞으면 아무것도 쓰지 않는다. ② **변형 실험이 파일을 바꾼 채 끝남** — `finally`가 되돌리고, `sha256-mutate.diff`가 바이트로 확인한다. `.pyc` 묵은 캐시는 실행마다 새 `pycache_prefix`로 피한다. ③ **셸 차이** — 생성 스크립트는 `#!/bin/sh`다. Opus가 이 Mac의 `/bin/sh`(bash 3.2)·`/bin/dash`·zsh에서 세 경우를 돌려 같은 rc(0·1·1)와 같은 경고를 봤다(시간 초과 때 bash는 `Terminated` 작업 알림 한 줄을 더 낸다 — 테스트는 포함 검사라 영향 없음). CI의 Linux 행은 dash로 같은 테스트를 돈다. ④ **넓게 쓰기**(규칙 1·3·15) — 결과는 "가짜 편집기에서"로만 쓴다. 실제 엔진 종료 코드는 `[미확인]`(설계 2·4). ⑤ **J-27 펜스 어긋남** — 병합 때 영록이 고친다(설계 5).
 - **dry-run 범위(Opus 2026-11-28 문서 10)**: `origin/main` `d025f02`의 scratch 사본(`git archive`, git 저장소로 만든 것)에서 한 것: `j16_apply.py`로 펜스 `j16-patch`를 넣어 `apply.log`가 펜스 `j16-expected-apply`와 같고, 결과 sha256·numstat이 펜스 `j16-expected-sha256`·`j16-expected-numstat`과 같음(두 번째 적용은 `hunk 1 old text found 0 times`·rc 1·파일 그대로). `ruff check .` `All checks passed!`, `ruff format --check .` `124 files already formatted`, `pytest -q` 전체 `1941 passed, 3 skipped`, `check_repo.py` `OK (uproject, ini, json, links, gitattributes, conflicts, gasp)`, 두 테스트 파일만 `221 passed` → `222 passed`, `-v -k shell_script` 넷 `PASSED`(펜스 `j16-expected-cases`). `j16_mutate.py`는 m0~m6 일곱 실행 모두 `rc=1 restored=yes`, FAILED 목록이 펜스 `j16-expected-mutations`와 같고, 끝난 뒤 `_pure.py` sha256이 그대로(약 64 s). 커밋의 `git diff -U0 origin/main HEAD`에서 더한 줄 62개·지운 줄 23개가 펜스 `j16-patch`의 NEW에만 있는 줄·OLD에만 있는 줄과 개수까지 같음(펜스 대 diff). 생성 스크립트(가짜 편집기, 경로에 공백)를 `/bin/sh`·`/bin/dash`·`/bin/zsh`로 `ok`·`timeout`·`crash` 세 경우씩 돌려 rc `0`·`1`·`1`, `crash`의 경고 두 줄과 CSV 복사, `timeout`에 종료 코드 경고 없음. `origin/main`의 생성기로 J-27 꼴의 스크립트를 만들면 펜스 `j27-expected-sh`와 바이트가 같고, 고친 생성기로는 43줄(위 sha256). 이 절을 넣은 `jaehwan-tasks.md` 사본에서 할 일 1의 과제 추출(첫 줄 `#### J-16 `, `### PR 본문 공통(모든 과제)` 1)과 펜스 뽑기를 sh·zsh로 돌려 `extract-wc.log`가 위 기대 숫자·`466 total`이고 뽑은 파일이 Opus의 원본과 바이트가 같음, 그 사본에서 `check_repo.py` `OK`. 가짜 `HOME`(그 안의 `projects/golmok-jaehwan` = `origin/main` 사본을 `origin`으로 둔 git 저장소, `tools/.venv`는 실제 venv로의 링크)·가짜 `TMPDIR`에서 `-cmd.sh` 여섯(`blobs`·`base-tests`·`apply`·`new-tests`·`mutate`·`commit`)을 할 일 1~6의 확인 꼴 그대로 돌려 기대값이 모두 나옴(`base-blobs.diff`·`apply.diff`·`sha256.diff`·`numstat.diff`·`status-apply.diff`·`new-cases.diff`·`mutations.diff`·`sha256-mutate.diff`·`committed-sha256.diff`·`status-c1.diff` `exit=0`, `221 passed`·`222 passed`, `c1-commit.rc` `0`, `author-1.log` `재환 <jaehwan.local@localhost>`). 상시 규칙 3의 감사 awk를 `-cmd.sh` 열하나에 돌려 모두 `not_wrapped_lines 0`. `-cmd.sh`·`j16_extract.sh`·`j16_quotes.sh`는 `sh -n`·`bash -n`·`dash -n`·`zsh -n` 통과, 백틱 0개. `j16_quotes.sh`는 견본 본문으로 sh·zsh에서 `quotes-missing.log` 빈 파일·0 없는 표, 본문에만 있는 문자열을 넣으면 그 한 줄. dry-run하지 못한 것: `gh pr list`·`gh pr create`·`gh pr view`·`gh run list`·`gh pr checks`(네트워크 — `overlap`·`pr-open`·`run-wait`·`checks`·`checks-2`는 문법 검사만), 실제 `git fetch`·`git push`, 재환 worktree의 실제 게이트, CI의 Linux(dash)·Windows(그 테스트는 skip) 행, 실제 UE의 종료 코드(설계 4 — 이 과제 범위 밖), shellcheck(이 Mac에 없다 — 생성 스크립트와 `$E`의 펜스 스크립트는 CI의 `tools/ue/*.sh`·`tools/mac/*.sh` 범위 밖이고, `package.sh`는 주석만 바뀐다(+2 −1)).
+- **결과(2026-11-29 문서 12, [#175](https://github.com/wooklym/golmok/pull/175) · `d801ff6`, 리뷰 R175 → R175-2)**: 세 파일(`unreal/Golmok/Content/Python/golmok/_pure.py`·`tools/tests/test_ue_python_pure.py`·`tools/ue/package.sh`)이 펜스 `j16-patch` 그대로다(R175 재현: numstat `27 10`·`33 12`·`2 1`, sha256 셋, `j16_mutate.py` 출력이 펜스 `j16-expected-mutations`와 같음). 게이트 전체 `2006 passed, 3 skipped`(바탕 `2005 passed, 3 skipped` — +1, R175). 생성 스크립트는 가짜 편집기에서 게임 종료 코드가 0이 아니거나 시간 초과면 경고하고 1로 끝난다 — R175가 `/bin/sh`·`/bin/dash`·`/bin/zsh`로 종료 코드 1의 크래시와 두 번 실행(첫째 3·둘째 0, 첫째 0·둘째 1)에서도 rc `1`을 봤다(리뷰어의 가짜 실행이고 테스트가 아니다). 테스트는 크래시 코드 3과 한 번 실행만 고정한다: 코드 1을 성공으로 보는 변형(R175 k3·k5)과 실행마다 `golmok_failed`를 0으로 되돌리는 변형(k4)이 네 테스트를 모두 통과한다. `golmok_run`은 실행 전에 옛 `$log`를 지우지 않아 앞 실행의 `GolmokDebugSubsystem: csv:` 줄이 뒤 실행의 로그 검사를 통과시킬 수 있다(이 과제 전부터 있던 것). 이 셋과 실제 UE 종료 코드는 J-16b(설계 선행, 백로그 행)다. "병합 시 반영" ①은 문서 12에서 했다 — J-27 펜스 `j27-expected-sh`를 `origin/main` `d801ff6`의 생성기 출력(43줄, 위 sha256과 같음)으로, C1 기대 `34` → `43`·`241 total` → `250 total`, C5 멈춤 조건에 위 한 문장. ②(mac-setup §8 #27 칸 날짜 메모)는 아직 없다(영록 몫). ③은 이 문서 PR의 STATUS·완료 표·백로그다.
 
 #### J-17 V-17 §0 헤드리스
 - **출처**: [pc-verify-v17.md §0](../runbooks/pc-verify-v17.md)(39 Success, Claude 레인 후속 5 확인: `GolmokGeoMath.h` NaN 가드 컴파일, `Golmok.Zone.IndexParse` Success, `Golmok.Portal.SharedInterior` Pending 형제 연기 2단계), STATUS WP-05·WP-09 행("🟡 PC 확인 V-17 §0").
@@ -4303,7 +4307,7 @@ signature-last 1
   10. **CI 행별 수**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'sh "$E/j24b-t10-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "j24b-t10-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  j24b-t10-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/j24b-t10-cmd.sh" | tr -d ' ')" = 10 ] && head -n 1 "$E/j24b-t10-cmd.sh" | grep -q '^# J-' && sh "$E/j24b-t10-cmd.sh"`. 기대: `t10-check.diff` `exit=0`(PR 머리 push 실행과 `merge-base`의 main push 실행, 기준 `success`, 네 행 모두 +13 passed·skipped 그대로 — 기준이 `ee84062`(J-37 [#173](https://github.com/wooklym/golmok/pull/173) 병합, main push 실행 46172575719 — `macos-latest 3.12 2005 3`·`ubuntu-latest 3.11 2004 4`·`ubuntu-latest 3.12 2004 4`·`windows-latest 3.12 1962 46`)와 같은 테스트 수이면 `macos-latest 3.12 2018 3`·`ubuntu-latest 3.11 2017 4`·`ubuntu-latest 3.12 2017 4`·`windows-latest 3.12 1975 46`).
   11. **본문 부품·규칙 5 감사**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'sh "$E/j24b-t11-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "j24b-t11-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  j24b-t11-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/j24b-t11-cmd.sh" | tr -d ' ')" = 12 ] && head -n 1 "$E/j24b-t11-cmd.sh" | grep -q '^# J-' && sh "$E/j24b-t11-cmd.sh"`. t11이 `body-1.md`·`body-2.md`·`body-3a.md`·`body-3b.md`, `scripts.sha256`, `new-tests.log`·`nocc-tests.log`의 줄 수, 상시 규칙 "PR 본문 공통" 3의 감사 명령(머리의 스크립트 파일별 감사 포함, 글자 그대로)을 쓴다. 기대: `t11-check.diff` `exit=0`(감사 `not-wrapped` 0줄 — `timeout-audit.log`·`timeout-audit-cmd.log` 모두). 그다음 재환이 Write 도구로 두 파일을 쓴다(이 과제의 손글은 이 둘뿐): `"$E/deviations.md"` — 첫 줄 `과정 일탈:`, 그 아래 과제에 없던 동작마다 `- commands.txt <줄 번호>: …` 한 줄(손으로 쓴 스크립트는 이름과 줄 번호만 — 내용은 붙이지 않는다, 상시 규칙 "PR 본문 공통" 27), 없으면 `- 없음(commands.txt의 줄은 할 일 1~13의 명령·기다리기·읽기와 공통 38의 본문 크기 확인뿐이다)`과 빈 줄 하나. `"$E/body-4.md"` — `## 제출 전 점검표`와 빈 줄, 그날 규칙 파일의 규칙마다 `- 규칙 <번호>: ` 한 줄(상시 규칙 "PR 본문 공통" 3 — 규칙 12 줄은 처음에 `- 규칙 12: 자리표시 분류는 아직 안 함 — ph-unfilled.log` 글자 그대로. 규칙 5 줄은 `timeout-audit.log`·`timeout-audit-cmd.log`의 수로, 규칙 20 "없다·모두"를 쓰면 그 전에 상시 규칙 20의 반례 검사). 줄마다 증거 파일을 Read로 연 뒤 쓴다(규칙 18).
   12. **초안 조립·검사**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'sh "$E/j24b-t12-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "j24b-t12-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  j24b-t12-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/j24b-t12-cmd.sh" | tr -d ' ')" = 14 ] && head -n 1 "$E/j24b-t12-cmd.sh" | grep -q '^# J-' && sh "$E/j24b-t12-cmd.sh"`. t12가 여섯 부품을 `pr-body.md`로 잇고, 인용·숫자 검사(`quotes.tsv`는 빈 파일 — `## 결과`의 펜스 밖에는 파일 이름 줄뿐이다), 상시 규칙 "PR 본문 공통" 3의 점검표 대조와 5의 자리표시 분류를 글자 그대로 돌리고, 둘 다 통과하면 4 ③의 두 고정 줄(규칙 12 줄과 `(k)` 줄)을 바꾼 뒤 3·5를 한 번 더 돌린다. 기대: `t12-check.diff` `exit=0`. `checklist-first`가 `exit=0`이 아니면 `body-4.md`의 줄 수를 규칙 수에 맞춰 새 이름 `body-4-2.md`로 쓰고 영록에게 알린다(t12를 고치지 않는다 — 다시 돌리는 이름은 영록이 정한다).
-  13. **게시·다시 읽기**(앞쪽): 먼저 상시 규칙 "PR 본문 공통" 38의 본문 크기 확인: Write 도구로 `e-path.log`의 경로 아래 `bodysize-cmd.sh`를 이 세 줄로 만든다 — 1줄 `# J-24b 본문 크기`, 2줄 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b";`, 3줄 `LC_ALL=en_US.UTF-8 wc -m < "$E/pr-body.md" | tr -d ' ' > "$E/body-chars.log"; [ "$(cat "$E/body-chars.log")" -lt 64800 ]; echo $? > "$E/body-chars.rc"`. 실행: `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'sh "$E/bodysize-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "bodysize-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  bodysize-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/bodysize-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/bodysize-cmd.sh" | grep -q '^# J-' && sh "$E/bodysize-cmd.sh"`. 기대 `body-chars.rc` `0` — `1`이면 t13을 돌리지 않고 멈춰 `body-chars.log`를 보낸다. 그다음: `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'sh "$E/j24b-t13-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "j24b-t13-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  j24b-t13-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/j24b-t13-cmd.sh" | tr -d ' ')" = 8 ] && head -n 1 "$E/j24b-t13-cmd.sh" | grep -q '^# J-' && sh "$E/j24b-t13-cmd.sh"`. 상시 규칙 "PR 본문 공통" 6의 조립·게시·다시 읽기(`gh pr edit`·`gh pr view`에 120초 한도만 더함). 기대: `t13-check.diff` `exit=0`. 완료 보고 메시지에는 `t13-check.log` 네 줄을 그대로 넣는다(공통 6). 본문을 다시 고치지 않는다.
+  13. **게시·다시 읽기**(앞쪽): 먼저 상시 규칙 "PR 본문 공통" 38의 본문 크기 확인: Write 도구로 `e-path.log`의 경로 아래 `bodysize-cmd.sh`를 이 세 줄로 만든다 — 1줄 `# J-24b 본문 크기`, 2줄 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b";`, 3줄 `LC_ALL=en_US.UTF-8 wc -m < "$E/pr-body.md" | tr -d ' ' > "$E/body-chars.log"; [ "$(cat "$E/body-chars.log")" -lt 64800 ]; echo $? > "$E/body-chars.rc"`. 실행: `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'sh "$E/bodysize-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "bodysize-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  bodysize-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/bodysize-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/bodysize-cmd.sh" | grep -q '^# J-' && sh "$E/bodysize-cmd.sh"`. 기대 `body-chars.rc` `0` — `0`이 아니면(`1` = 64,800자 이상, `2` = 초안을 세지 못함) t13을 돌리지 않고 멈춰 `body-chars.log`·`body-chars.rc`를 보낸다. 그다음: `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'sh "$E/j24b-t13-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "j24b-t13-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  j24b-t13-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/j24b-t13-cmd.sh" | tr -d ' ')" = 8 ] && head -n 1 "$E/j24b-t13-cmd.sh" | grep -q '^# J-' && sh "$E/j24b-t13-cmd.sh"`. 상시 규칙 "PR 본문 공통" 6의 조립·게시·다시 읽기(`gh pr edit`·`gh pr view`에 120초 한도만 더함). 기대: `t13-check.diff` `exit=0`. 완료 보고 메시지에는 `t13-check.log` 네 줄을 그대로 넣는다(공통 6). 본문을 다시 고치지 않는다.
   - **PR 본문**: PR 본문·자리표시 분류·칸 자기 검사·근거 표기는 상시 규칙 "PR 본문 공통(모든 과제)"을 따른다(이 절과 다르면 그 소절을 따른다). 이 과제에서 그 명령들은 t7(칸 자기 검사·근거 표기)·t11(감사)·t12(점검표 대조·자리표시 분류)·t13(조립·게시)이 글자 그대로 담고 있다. 인용·숫자 검사의 대상 로그 목록은 펜스 `j24b-bodycheck-sh`의 것으로 고정한다.
 - **허용 파일**: `tools/golmok_tools/locomotion_metrics.py`(펜스 `j24b-module-py` 그대로), `tools/tests/test_locomotion_metrics.py`(펜스 `j24b-test-py` 그대로) — 커밋 1. `docs/runbooks/pc-verify-v08b.md`(§9-2 표 아래 `**수락(커밋 전)**:` 바로 앞의 펜스 `j24b-line-md` 줄 하나 + 빈 줄 하나, 표식은 PR 번호로) — 커밋 2. 그 밖의 저장소 파일은 고치지 않는다: fixture `ticks_min.json`, `tools/pyproject.toml`(핫스팟), `test_ue_locomotion_math.py`, 드라이버·헤더, v08b의 다른 줄(§9-1 메모는 영록 몫), 공유 문서, Astra 레인, 이 과제 파일. 변형 실험의 바뀐 모듈은 커밋하지 않는다(스크립트가 되돌린다).
 - **멈춤 조건(정하지 말고 영록에게 묻는다)**: 어느 단계든 `"$E/tN-check.diff"`가 한 줄 `exit=0`이 아닐 때 — 그 단계에서 멈추고 `tN-check.diff`·`tN-check.log`를 보낸다(값을 고치거나 다시 돌리거나 기대 펜스를 고치지 않는다). 특히: t1의 `base-module`·`base-test`가 다르면 J-24 뒤에 누가 모듈·테스트를 바꾼 것이다(펜스가 그 변경을 덮어쓰므로 진행하지 않는다). t3의 `pre-failed`가 다르면 옛 모듈의 동작이 이 설계와 다르다. t4에서 `mutations-rc`가 `3`이면 모듈이 펜스와 다르다 — 그때 모듈이 바뀐 채면 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-24b"; printf '%s\n' 'cp "$E/locomotion_metrics.py" "$W/tools/golmok_tools/locomotion_metrics.py"; cmp "$E/locomotion_metrics.py" "$W/tools/golmok_tools/locomotion_metrics.py" > "$E/restore-stop.log" 2>&1; echo "exit=$?" >> "$E/restore-stop.log"' >> "$E/commands.txt" && cp "$E/locomotion_metrics.py" "$W/tools/golmok_tools/locomotion_metrics.py"; cmp "$E/locomotion_metrics.py" "$W/tools/golmok_tools/locomotion_metrics.py" > "$E/restore-stop.log" 2>&1; echo "exit=$?" >> "$E/restore-stop.log"`로 되돌리고 그 로그를 함께 보낸다. t5·t8의 `gate-rc`가 0이 아니면(124 = 시간 초과) 다른 파일을 고치거나 `ruff format`으로 바꾸지 않는다. t7에서 걸린 글자가 나오면 줄을 손으로 고치지 않는다. t10의 `ci-count`가 다르면 `base-ci.log`·`pr-ci.log`를 보낸다. 백그라운드가 시간 한도를 넘겼을 때(명령 공통 "기다리기"). 상시 규칙 "PR 본문 공통" 9의 공통 멈춤 조건. 그 밖에 이 절의 기대와 다른 값이 하나라도 나올 때.
@@ -4690,7 +4694,7 @@ while read -r x; do printf '%s\t%s\n' "$(grep -c -- "$x" "$E/check-corpus.txt")"
   4. **스크립트 종료 코드는 코드 결함 후보다**: `run_game_perf.sh`는 게임이 크래시해도 0으로 끝나고, 크래시 전까지의 CSV를 복사하고 `golmok-perf` 줄을 찍는다(`_pure.py:2038`·`:2065`, 이번 실행의 `run.rc` `0`·`run.out`). 남은 경고는 `csv:` 줄이 없다는 한 줄뿐이다. 고치는 것(게임 종료 코드를 남기고 0이 아니면 `WARNING`, 또는 CSV를 복사하지 않음)은 설계 판단이라 J-16의 주석 정리에 섞지 않고 Claude 레인 후속으로 둔다(백로그 행은 영록이 연다). 카드는 이 결함을 피하려고 스크립트 rc가 아니라 로그의 고정 줄(`j27-logcheck-sh`)과 `appError called` 0건으로 판정한다.
   5. **J-16에 대한 뜻**: J-16의 열린 점 중 `_pure.py:1787`(`editor_exe` darwin 분기 — argv 0번이 그 경로로 실행됨)과 `:1986`(`sh_arg` — `KERN_PROCARGS2` 12번이 한 항목, 로그 `Command Line:`의 `-ExecCmds="…"`)은 이 증거로 답이 났다. `:1779`·`:1802`(`MAC_USER_SETTINGS_REL`·후보 2)는 반쯤: 에디터 바이너리 `-game`의 CSV는 후보 1에 생겼다(스크립트 `find`가 두 후보를 함께 보고 가장 새 파일로 후보 1을 골랐다 — 넓은 `find`는 돌지 않았다). 실행 뒤(같은 날 16시대, Opus의 읽기 전용 `ls`) 후보 2의 루트 `~/Library/Application Support/Epic/UnrealEngine/5.8/Saved`에는 `Profiling` 폴더가 없고, `Golmok`(14:37, 스크립트의 경로 사본)과 `Crashes`(14:37, 크래시 리포트)가 있다. 후보 2를 남길지 지울지(지우지 않아도 해가 없다는 `_pure.py:1778-1781` 주석, `Paths.cpp:183-190`의 `-SaveToUserDir`·설치 빌드 경우)는 영록이 J-16을 다시 쓸 때 정한다 — 재환 판단으로 넘기지 않는다. `package.sh:26`(방화벽)은 J-27과 무관하다(J-15, §8 #11). 그래서 J-16은 **영록 카드를 기다리지 않는다**: #27 선행 기록 줄이 병합되고 영록이 J-16 절을 바꿀 줄마다 새 글자로 다시 쓴 뒤 배정할 수 있다. 카드가 답할 남은 점(`-ExitAfterCsvProfiling` 종료, 온전한 CSV)은 J-16의 줄이 아니라 pc-verify-wp06 §12 #17과 V-05 S12의 몫이다.
   6. **정정할 다른 글(영록, 이 절을 싣는 PR에서)**: 백로그 J-27 행(이 PR의 `backlog_row`), "다음" 줄의 J-27 항목, "재환에게 맞지 않는 것" 표에 펜스 `j27-unfit-row` 한 줄, J-16 절 첫머리의 "J-27 결과(mac-setup §8 #27)" 문장(카드가 아니라 선행 기록 줄을 기다린다). 상시 규칙의 J-27 언급(대기 절차 목록의 `J-27`, 다시 돌리는 이름 예외의 "J-27 멈춤 ①", "PR 본문 공통" 4 ③의 "J-27 (i)")은 닫힌 절을 가리키는 옛 기록이라 그대로 두어도 재환 동작이 바뀌지 않는다. STATUS·DECISIONS: 2026-11-28 14:37 크래시 리포트 업로드(위 기록)를 D-007 줄 아래 날짜 메모로 더하고(문서 9 재검증 커밋에서 더함 — DECISIONS D-007 부수 발견 아래 메모, STATUS 재환 절 "크래시 업로드" 행) 소유자에게 사실로 알린다(되돌릴 수 없는 외부 발송이 이미 일어났다 — 승인 요청이 아니라 보고). J-29를 설계 선행 과제 중 맨 앞으로 올린다.
-- **펜스**: 아래 `j27-gen-py`부터 `j27-dwell-sha256`까지는 옛 절의 펜스를 한 글자도 바꾸지 않고 둔 것이다(2026-11-28 실행에서 `extract-wc.log`·`dwell-sha.diff`·`sh-diff.log`·`script-greps.diff`·`argv.diff`가 이 펜스로 기대와 같았다). 옛 `j27-row-sh`(재환 행 생성기)는 지웠다 — 행은 `j27-row27-prerecord`, 카드 결과는 `j27c-note-sh`가 만든다. `j27c-*`·`j27-row27-prerecord`·`j27-memo-6`·`j27-unfit-row`는 문서 9에서 더한 것이다.
+- **펜스**: 아래 `j27-gen-py`부터 `j27-dwell-sha256`까지는 옛 절의 펜스를 한 글자도 바꾸지 않고 둔 것이다(2026-11-28 실행에서 `extract-wc.log`·`dwell-sha.diff`·`sh-diff.log`·`script-greps.diff`·`argv.diff`가 이 펜스로 기대와 같았다). 옛 `j27-row-sh`(재환 행 생성기)는 지웠다 — 행은 `j27-row27-prerecord`, 카드 결과는 `j27c-note-sh`가 만든다. `j27c-*`·`j27-row27-prerecord`·`j27-memo-6`·`j27-unfit-row`는 문서 9에서 더한 것이다. **문서 12 메모(2026-11-29)**: `j27-expected-sh`만 J-16 병합([#175](https://github.com/wooklym/golmok/pull/175) `d801ff6`) 뒤 바꿨다 — `origin/main` `d801ff6`의 `_pure.py` `shell_script`로 J-27 꼴(`@W@`·`@HOME@`)을 다시 만든 43줄(sha256 `abd6bcb6877d680b3fe6cd7d08845f4c7d450375b72ed0f4459b388feb883d17`, J-16 "병합 시 반영" ①의 값과 같음; 옛 34줄은 `ee84062`의 같은 생성기 출력과 바이트가 같았다). C1의 `extract-wc.log` 기대도 그에 맞췄고, 진단 `grep` 여섯 줄(`j27-expected-script-greps`)은 새 스크립트에서도 그대로다. 위 2026-11-28 실행 기록은 옛 펜스 때의 것이다.
 
 ```python j27-gen-py
 # J-27: writes the fixed dwell path and run_game_perf.sh inside a headless editor (UnrealEditor-Cmd -nullrhi).
@@ -4845,16 +4849,23 @@ golmok_run() {
   "$@" &
   pid=$!
   waited=0
+  timed_out=0
   while kill -0 "$pid" 2>/dev/null; do
     if [ "$waited" -ge "$timeout_s" ]; then
       kill "$pid" 2>/dev/null; sleep 2; kill -9 "$pid" 2>/dev/null
       echo "WARNING: $label timeout after $timeout_s s" >&2
+      timed_out=1
       break
     fi
     sleep 1
     waited=$((waited + 1))
   done
   wait "$pid" 2>/dev/null
+  game_rc=$?
+  if [ "$timed_out" = 0 ] && [ "$game_rc" -ne 0 ]; then
+    echo "WARNING: $label game exited with code $game_rc (crash? its CSV may be partial; see $log)" >&2
+  fi
+  if [ "$timed_out" = 1 ] || [ "$game_rc" -ne 0 ]; then golmok_failed=1; fi
   csv=$(find @W@/unreal/Golmok/Saved/Profiling/CSV '@HOME@/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Profiling/CSV' -maxdepth 1 -type f -name 'Profile*.csv' -newer "$marker" -exec ls -1t {} + 2>/dev/null | head -n 1)
   rm -f "$marker"
   if [ -n "$csv" ]; then
@@ -4866,8 +4877,10 @@ golmok_run() {
     echo "WARNING: $label log has no 'GolmokDebugSubsystem: csv:' line (ExecCmds timing? runbook #17)" >&2
   fi
 }
+golmok_failed=0
 golmok_run a_clear_noon_j27_dwell 600 @W@/unreal/Golmok/Saved/Golmok/spike/game_a_clear_noon_j27_dwell.log '/Users/Shared/Epic Games/UE_5.8/Engine/Binaries/Mac/UnrealEditor.app/Contents/MacOS/UnrealEditor' @W@/unreal/Golmok/Golmok.uproject /Game/Golmok/Maps/L_ZoneTest -game -RenderOffscreen -ResX=1920 -ResY=1080 -ForceRes -ExitAfterCsvProfiling -unattended -nosplash '-ini:Game:[/Script/Golmok.GolmokZoneSubsystem]:bDiscoverFromIndex=False' '-ExecCmds=golmok.hud 0, golmok.tod clear_noon, golmok.path play j27_dwell --csv' -abslog=@W@/unreal/Golmok/Saved/Golmok/spike/game_a_clear_noon_j27_dwell.log
 echo 'golmok-perf @W@/unreal/Golmok/Saved/Golmok/spike/csv/a_clear_noon_j27_dwell.csv --label a_clear_noon_j27_dwell --markdown'
+exit "$golmok_failed"
 ```
 
 ```text j27-expected-argv
@@ -4992,7 +5005,7 @@ printf '확인(%s, 재환 worktree HEAD `%s`, 같은 생성기·같은 경로, `
 - **영록 카드 J-27c(남은 절반 — 재환에게 맞지 않는 것)**: 성능 측정이 아니다. 수치는 기록만 하고 판정하지 않는다.
   - **언제**: 다음이 모두 참일 때만. ① J-29가 병합됐고, C1의 `switch.rc` `0` 뒤에 `grep -c -x 'bSendUnattendedBugReports=False' "$W/unreal/Golmok/Config/DefaultEditorSettings.ini" > "$E/j29-key.log"`가 `1`이다(J-29가 키를 넣기 전에는 카드를 돌리지 않는다 — 크래시가 나면 외부 발송이다). 에디터 바이너리 `-game`도 이 키를 읽는다는 것은 엔진 소스(`ConfigCacheIni.cpp:6638-6652`, `GenericPlatformCrashContext.cpp:800-816`, `MacPlatformMisc.cpp:2419-2445`)로 본 추정이라 [미확인]이다 — 그래서 C4 뒤에 크래시가 날 수 없는 확인(C4b)을 한 번 한다. ② 재환이 유휴다: 이 파일 "진행 중" 표에 행이 없고 배정한 과제가 없다. ③ 아래 C1의 `pre.diff`가 `exit=0`. V-05 S12 실제 실행이 먼저 돌았으면 카드를 돌리지 않는다(설계 3).
   - **명령 공통**: 모든 명령은 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/yeongrok/J-27"; R="$HOME/projects/golmok";`로 시작한다. `git fetch`·`git push`·`gh`·`find`·`pytest`·UE 명령은 `/usr/bin/timeout`을 붙인 그대로 쓴다. C3·C4·C5의 UE 명령과 게이트는 하네스 백그라운드로 돌리고 `.rc` 파일을 기다린다. 잠금 한 줄은 `영록 J-27-game <시각>`이고, 확인·잡기·갱신 ①·갱신 루프 ②·풀기는 옛 절(`acbd954`) "명령 공통"의 명령에서 `재환`을 `영록`으로만 바꾼 것이다(갱신 루프는 240 s마다, 잠금은 C5 끝에 맨 나중에 푼다). C2·C4·C5·C6의 '옛' 명령은 C1의 `task-acbd954.txt`에서 복사하고, 앞머리 `E="$TMPDIR/jaehwan/J-27"`를 이 카드의 `E`로, 잠금 명령에서는 `재환`을 `영록`으로만 바꾼다. 바꿀 꼴은 두 가지다: `printf` 인자 `"재환" "J-27-game"`(잡기·갱신 ①·갱신 루프 ②)는 `"영록" "J-27-game"`으로, `grep` 꼴 `'^재환 J-27-game '`(갱신 ①·②·풀기)는 `'^영록 J-27-game '`으로 바꾼다. 다른 글자는 바꾸지 않는다. 확인: 바꾼 잠금 명령에서 `grep -c '재환'`이 `0`.
-  - **C1 준비**: `mkdir -p "$E" && /usr/bin/timeout 120 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; echo $? > "$E/fetch.rc"` — 기대 `0`. `$W`를 `origin/main`에: `git -C "$W" branch --show-current > "$E/branch-before.log"; git -C "$W" status --porcelain --untracked-files=no | wc -l | tr -d ' ' > "$E/tracked-before.log"; [ "$(cat "$E/tracked-before.log")" = 0 ] && git -C "$W" switch --detach origin/main > "$E/switch.log" 2>&1; echo $? > "$E/switch.rc"` — 기대 `0`. 옛 절: `git -C "$R" show acbd954:docs/plan/jaehwan-tasks.md | awk '/^#### J-27 /{f=1} /^#### J-28 /{f=0} f' > "$E/task-acbd954.txt"` — 기대 `head -1 "$E/task-acbd954.txt"`가 `#### J-27 `로 시작. `git -C "$W" show origin/main:docs/plan/jaehwan-tasks.md > "$E/tasks-main.md"; git -C "$W" rev-parse origin/main > "$E/main-rev.log"; awk '/^#### J-27 /{f=1} /^#### J-28 /{f=0} f' "$E/tasks-main.md" > "$E/task.txt"` — 기대 `head -1 "$E/task.txt"`가 `#### J-27 `로 시작. 펜스: `printf '%s\n' "j27-gen-py j27_gen.py" "j27-argv-py j27_argv.py" "j27-run-sh j27_run.sh" "j27-where-sh j27_where.sh" "j27-logcheck-sh j27_logcheck.sh" "j27c-pre-sh j27c_pre.sh" "j27c-note-sh j27c_note.sh" "j27-expected-sh expected-sh.in" "j27-expected-argv expected-argv.in" "j27-expected-logcheck expected-logcheck.txt" "j27-expected-script-greps expected-script-greps.txt" "j27-dwell-sha256 expected-dwell-sha256.txt" "j27c-expected-pre expected-pre.txt" | while read -r n f; do awk -v n="$n" 'BEGIN {t = "\140\140\140"} $0 == t && x {x = 0} x {print} index($0, t) == 1 && substr($0, 4) ~ ("^[a-z]+ " n "$") {x = 1}' "$E/task.txt" > "$E/$f"; done; cd "$E" && wc -l j27_gen.py j27_argv.py j27_run.sh j27_where.sh j27_logcheck.sh j27c_pre.sh j27c_note.sh expected-sh.in expected-argv.in expected-logcheck.txt expected-script-greps.txt expected-dwell-sha256.txt expected-pre.txt > "$E/extract-wc.log"` — 기대 앞 숫자 순서대로 `30`·`26`·`26`·`29`·`15`·`20`·`18`·`34`·`15`·`11`·`8`·`1`·`8`, 끝 줄 `241 total`. 채우기: `sed -e "s#@W@#$W#g" -e "s#@HOME@#$HOME#g" "$E/expected-sh.in" > "$E/expected-run_game_perf.sh"; sed -e "s#@W@#$W#g" "$E/expected-argv.in" > "$E/expected-argv.txt"`. 조건: `sh "$E/j27c_pre.sh" "$W" "$E" > "$E/pre.log" 2>&1; diff "$E/expected-pre.txt" "$E/pre.log" > "$E/pre.diff"; echo "exit=$?" >> "$E/pre.diff"` — 기대 `exit=0` 한 줄. 다른 것이 `model 1` 한 줄뿐이고 `grep -c 'qwen3.8-flash-next .* IDLE ' "$E/lms-ps-before.log"`가 `1`(생성 중이 아님)이며 ②가 참일 때만 `/usr/bin/timeout 120 "$HOME/.lmstudio/bin/lms" unload qwen3.8-flash-next > "$E/lms-unload.log" 2>&1; echo $? > "$E/lms-unload.rc"` — 기대 `0`(`lms unload --help`: `lms unload [options] [identifier]`; 되돌릴 수 있는 로컬 동작)을 하고 조건 명령을 `pre-2.log`·`pre-2.diff`로 한 번 더 돌린다 — 기대 `exit=0`. 크래시 폴더 기준: `ls -1 "$HOME/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Crashes" > "$E/crashes-before.log" 2>&1`.
+  - **C1 준비**: `mkdir -p "$E" && /usr/bin/timeout 120 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; echo $? > "$E/fetch.rc"` — 기대 `0`. `$W`를 `origin/main`에: `git -C "$W" branch --show-current > "$E/branch-before.log"; git -C "$W" status --porcelain --untracked-files=no | wc -l | tr -d ' ' > "$E/tracked-before.log"; [ "$(cat "$E/tracked-before.log")" = 0 ] && git -C "$W" switch --detach origin/main > "$E/switch.log" 2>&1; echo $? > "$E/switch.rc"` — 기대 `0`. 옛 절: `git -C "$R" show acbd954:docs/plan/jaehwan-tasks.md | awk '/^#### J-27 /{f=1} /^#### J-28 /{f=0} f' > "$E/task-acbd954.txt"` — 기대 `head -1 "$E/task-acbd954.txt"`가 `#### J-27 `로 시작. `git -C "$W" show origin/main:docs/plan/jaehwan-tasks.md > "$E/tasks-main.md"; git -C "$W" rev-parse origin/main > "$E/main-rev.log"; awk '/^#### J-27 /{f=1} /^#### J-28 /{f=0} f' "$E/tasks-main.md" > "$E/task.txt"` — 기대 `head -1 "$E/task.txt"`가 `#### J-27 `로 시작. 펜스: `printf '%s\n' "j27-gen-py j27_gen.py" "j27-argv-py j27_argv.py" "j27-run-sh j27_run.sh" "j27-where-sh j27_where.sh" "j27-logcheck-sh j27_logcheck.sh" "j27c-pre-sh j27c_pre.sh" "j27c-note-sh j27c_note.sh" "j27-expected-sh expected-sh.in" "j27-expected-argv expected-argv.in" "j27-expected-logcheck expected-logcheck.txt" "j27-expected-script-greps expected-script-greps.txt" "j27-dwell-sha256 expected-dwell-sha256.txt" "j27c-expected-pre expected-pre.txt" | while read -r n f; do awk -v n="$n" 'BEGIN {t = "\140\140\140"} $0 == t && x {x = 0} x {print} index($0, t) == 1 && substr($0, 4) ~ ("^[a-z]+ " n "$") {x = 1}' "$E/task.txt" > "$E/$f"; done; cd "$E" && wc -l j27_gen.py j27_argv.py j27_run.sh j27_where.sh j27_logcheck.sh j27c_pre.sh j27c_note.sh expected-sh.in expected-argv.in expected-logcheck.txt expected-script-greps.txt expected-dwell-sha256.txt expected-pre.txt > "$E/extract-wc.log"` — 기대 앞 숫자 순서대로 `30`·`26`·`26`·`29`·`15`·`20`·`18`·`43`·`15`·`11`·`8`·`1`·`8`, 끝 줄 `250 total`. 채우기: `sed -e "s#@W@#$W#g" -e "s#@HOME@#$HOME#g" "$E/expected-sh.in" > "$E/expected-run_game_perf.sh"; sed -e "s#@W@#$W#g" "$E/expected-argv.in" > "$E/expected-argv.txt"`. 조건: `sh "$E/j27c_pre.sh" "$W" "$E" > "$E/pre.log" 2>&1; diff "$E/expected-pre.txt" "$E/pre.log" > "$E/pre.diff"; echo "exit=$?" >> "$E/pre.diff"` — 기대 `exit=0` 한 줄. 다른 것이 `model 1` 한 줄뿐이고 `grep -c 'qwen3.8-flash-next .* IDLE ' "$E/lms-ps-before.log"`가 `1`(생성 중이 아님)이며 ②가 참일 때만 `/usr/bin/timeout 120 "$HOME/.lmstudio/bin/lms" unload qwen3.8-flash-next > "$E/lms-unload.log" 2>&1; echo $? > "$E/lms-unload.rc"` — 기대 `0`(`lms unload --help`: `lms unload [options] [identifier]`; 되돌릴 수 있는 로컬 동작)을 하고 조건 명령을 `pre-2.log`·`pre-2.diff`로 한 번 더 돌린다 — 기대 `exit=0`. 크래시 폴더 기준: `ls -1 "$HOME/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Crashes" > "$E/crashes-before.log" 2>&1`.
   - **C2 잠금**: 확인(기대 첫 줄 `no lock`), 잡기(기대 `lock-take.rc` `0`).
   - **C3 빌드(백그라운드)**: 갱신 ①(`build`) 뒤 `cd "$W" && /usr/bin/timeout 1800 ./tools/ue/build.sh > "$E/build.log" 2>&1; echo $? > "$E/build.rc"`를 갱신 루프 ②로 감싸 돌린다 — 기대 `0`.
   - **C4 생성(백그라운드)**: 갱신 ①(`gen`) 뒤 옛 할 일 3의 명령 그대로(`UnrealEditor-Cmd … "-ExecCmds=py $E/j27_gen.py,QUIT_EDITOR" -unattended -nullrhi -nosplash -nopause -nosound`, `timeout 900`, 갱신 루프 ②, 끝에 `cp "$HOME/Library/Logs/Unreal Engine/GolmokEditor/Golmok.log" "$E/gen-editor.log"`). 기대도 같다: `gen.rc` `0`, `gen-editor.log`의 세 `grep -c` `1`·`1`·`0`, `dwell-sha.diff`·`sh-diff.log`·`script-greps.diff` `exit=0`.
@@ -5001,7 +5014,7 @@ printf '확인(%s, 재환 worktree HEAD `%s`, 같은 생성기·같은 경로, `
   - **C6 CSV·`golmok-perf`**: 옛 할 일 5의 분기 A 명령 그대로(`csv-cmp.rc` `0`, `csv-header.log` `1`, `user-copy.diff` `exit=0`, `perf.rc` `0`, `perf.md` 3줄·머리 줄·라벨 줄 1). 분기 B는 이 카드에서 멈춘다(후보 밖 위치는 J-16 설계를 바꾸는 일이다).
   - **C7 기록(영록 문서 브랜치)**: `sh "$E/j27c_note.sh" "$E" > "$E/note27.txt"; echo $? > "$E/note.rc"` — 기대 `0`, 한 줄. `cd "$R" && awk -v note="$(cat "$E/note27.txt")" '/^\| 27 \| /{sub(/ \|$/, " " note " |")} {print}' docs/runbooks/mac-setup.md > "$E/mac-setup.new" && cat "$E/mac-setup.new" > docs/runbooks/mac-setup.md; echo $? > "$E/note-insert.rc"` — 기대 `0`, `git diff --numstat -- docs/runbooks/mac-setup.md` `1	1	docs/runbooks/mac-setup.md`, "선행 기록 넣기" 3의 칸 자기 검사(번호 `1`, 기대 `1`·`0`)와 4의 근거 바꾸기(번호 `2`). pc-verify-wp06 §12 #17 칸 끝에 날짜 메모 "Mac 에디터 바이너리 `-game`은 §8 #27"을 더한다(규칙 16 — 있는 글은 두고 더한다).
   - **C8 뒤(브랜치 되돌리기·모델 다시 올리기)**: `git -C "$W" switch "$(cat "$E/branch-before.log")" > "$E/switch-back.log" 2>&1; echo $? > "$E/switch-back.rc"` — 기대 `0`. `/usr/bin/timeout 600 "$HOME/.lmstudio/bin/lms" load qwen3.8-flash-next --identifier qwen3.8-flash-next -c 262144 --parallel 4 --ttl 3600 -y > "$E/lms-load.log" 2>&1; echo $? > "$E/lms-load.rc"; "$HOME/.lmstudio/bin/lms" ps > "$E/lms-ps-after.log" 2>&1` — 기대 `lms-load.rc` `0`, `lms-ps-after.log`에 `qwen3.8-flash-next` 줄이 있고 `262144`·`4`(2026-11-28 `lms-ps.log`와 같은 설정). (꼴은 `lms load --help`: `lms load [options] [model-key]`, `-c, --context-length <length>`·`--parallel <count>`·`--ttl <seconds>`·`--identifier <identifier>`·`-y, --yes` — 2026-11-28 Opus 읽기 확인, 실제 load는 돌리지 않았다.) 그 뒤에만 재환에게 다음 과제를 보낸다. 다르면 재환 배정을 멈추고 소유자에게 알린다(LM Studio 설정은 소유자 몫).
-  - **멈춤 조건**: "언제"의 ①②③ 중 하나가 거짓. `fetch.rc`·`build.rc`·`gen.rc`·`wrapper.rc`(124 포함)·`run.rc`·`game-argv.rc`·`lock-take.rc`·갱신 rc·`lock-release.rc`·`note.rc`·`note-insert.rc`·`switch.rc`·`switch-back.rc`·`lms-load.rc`·`game-marker.rc`·`lms-unload.rc`(돌렸을 때)가 0이 아님. `game-marker-newer.log`가 `newer=0`이 아님(`game-marker.rc`와 함께 — C5를 돌리지 않는다). `extract-wc.log`·`pre.diff`·`dwell-sha.diff`·`sh-diff.log`·`script-greps.diff`·`argv.diff`·`logcheck.diff`·`crashes.diff`·`user-copy.diff`가 기대와 다름. `apperror.log`가 0이 아님 — 이때는 `/usr/bin/timeout 120 find "$HOME/Library/Logs/Unreal Engine/CrashReportClient" -name '*.log' -newer "$E/marker" -exec grep -l 'All uploads done' {} + > "$E/crc-upload.log" 2> "$E/crc-upload.err"; echo $? > "$E/crc-upload.rc"; wc -l < "$E/crc-upload.log" | tr -d ' ' > "$E/crc-upload-count.log"`(`crc-upload.rc`가 0이 아니면 그 수를 쓰지 않고 소유자에게 `crc-upload.err`와 함께 알린다)(C5의 `marker`보다 새 CrashReportClient 로그 중 업로드가 끝난 것)을 돌린다. `crc-upload-count.log`가 1 이상이면 외부 발송이 다시 일어난 것이므로 그 사실을 소유자에게 알리고 J-29를 다시 연다. `0`이면 이번 크래시는 올라가지 않은 것으로 기록한다(옛 `CrashReportClient.log`의 2026-11-28 14:37 `All uploads done` 줄은 `marker`보다 오래돼 세지 않는다 — CrashReportClient가 다시 뜨면 옛 로그를 옛 수정 시각 그대로 백업 이름으로 바꾼다). 모델을 내린 상태의 OutOfMemory면 메모리 경합 추정이 틀린 것이다 — 원인을 Claude 레인 과제로 연다. `where.log`가 분기 A가 아님. macOS 권한 창(누르지 않는다). 멈출 때(C1의 `switch.rc` `0` 뒤 어느 단계에서든)는 고치거나 다시 돌리지 않고 이 순서로 정리만 한다: ① C2에서 잠금을 잡았고 아직 풀지 않았으면(C5 끝의 잠금 풀기 전에 멈췄으면) 옛 '풀기' 명령(`영록`으로 바꾼 것)을 `lock-release-stop.rc`로 돌린다. C5 끝에 이미 풀었으면 다시 돌리지 않는다(잠금 파일이 없어 rc가 `2`가 된다), ② C8의 `switch-back`, ③ `lms-unload.rc`가 있으면(모델을 내렸으면) C8의 `lms load`·`lms ps`. 세 rc와 `lms-ps-after.log`를 소유자 보고에 그대로 넣는다. 정리 명령 중 하나가 0이 아니면 그 뒤 명령은 돌리지 않고 소유자에게 알린다.
+  - **멈춤 조건**: "언제"의 ①②③ 중 하나가 거짓. `fetch.rc`·`build.rc`·`gen.rc`·`wrapper.rc`(124 포함)·`run.rc`·`game-argv.rc`·`lock-take.rc`·갱신 rc·`lock-release.rc`·`note.rc`·`note-insert.rc`·`switch.rc`·`switch-back.rc`·`lms-load.rc`·`game-marker.rc`·`lms-unload.rc`(돌렸을 때)가 0이 아님. `run.rc`가 `1`이면 멈추기 전에 `apperror.log`를 먼저 세고, 0이 아니면 그 항목의 `crc-upload` 확인을 돌린 뒤 멈춘다(J-16 뒤 크래시는 `run.rc` `1`이다 — 2026-11-29 문서 12, J-16 "병합 시 반영" ①). `game-marker-newer.log`가 `newer=0`이 아님(`game-marker.rc`와 함께 — C5를 돌리지 않는다). `extract-wc.log`·`pre.diff`·`dwell-sha.diff`·`sh-diff.log`·`script-greps.diff`·`argv.diff`·`logcheck.diff`·`crashes.diff`·`user-copy.diff`가 기대와 다름. `apperror.log`가 0이 아님 — 이때는 `/usr/bin/timeout 120 find "$HOME/Library/Logs/Unreal Engine/CrashReportClient" -name '*.log' -newer "$E/marker" -exec grep -l 'All uploads done' {} + > "$E/crc-upload.log" 2> "$E/crc-upload.err"; echo $? > "$E/crc-upload.rc"; wc -l < "$E/crc-upload.log" | tr -d ' ' > "$E/crc-upload-count.log"`(`crc-upload.rc`가 0이 아니면 그 수를 쓰지 않고 소유자에게 `crc-upload.err`와 함께 알린다)(C5의 `marker`보다 새 CrashReportClient 로그 중 업로드가 끝난 것)을 돌린다. `crc-upload-count.log`가 1 이상이면 외부 발송이 다시 일어난 것이므로 그 사실을 소유자에게 알리고 J-29를 다시 연다. `0`이면 이번 크래시는 올라가지 않은 것으로 기록한다(옛 `CrashReportClient.log`의 2026-11-28 14:37 `All uploads done` 줄은 `marker`보다 오래돼 세지 않는다 — CrashReportClient가 다시 뜨면 옛 로그를 옛 수정 시각 그대로 백업 이름으로 바꾼다). 모델을 내린 상태의 OutOfMemory면 메모리 경합 추정이 틀린 것이다 — 원인을 Claude 레인 과제로 연다. `where.log`가 분기 A가 아님. macOS 권한 창(누르지 않는다). 멈출 때(C1의 `switch.rc` `0` 뒤 어느 단계에서든)는 고치거나 다시 돌리지 않고 이 순서로 정리만 한다: ① C2에서 잠금을 잡았고 아직 풀지 않았으면(C5 끝의 잠금 풀기 전에 멈췄으면) 옛 '풀기' 명령(`영록`으로 바꾼 것)을 `lock-release-stop.rc`로 돌린다. C5 끝에 이미 풀었으면 다시 돌리지 않는다(잠금 파일이 없어 rc가 `2`가 된다), ② C8의 `switch-back`, ③ `lms-unload.rc`가 있으면(모델을 내렸으면) C8의 `lms load`·`lms ps`. 세 rc와 `lms-ps-after.log`를 소유자 보고에 그대로 넣는다. 정리 명령 중 하나가 0이 아니면 그 뒤 명령은 돌리지 않고 소유자에게 알린다.
   - **완료 기준**: (a) C1 `fetch.rc` `0`, `task.txt` 첫 줄, `extract-wc.log` 기대, `pre.diff`(또는 `pre-2.diff`) `exit=0`. (b) C3·C4 rc `0`과 세 `diff` `exit=0`, C4b `game-marker.rc` `0`·`game-marker-newer.log` `newer=0`. (c) C5 rc 셋 `0`, `argv.diff`·`logcheck.diff`·`crashes.diff` `exit=0`, `apperror.log` `0`, `lms-ps-run.log`에 `qwen3.8-flash-next` 0줄, `where.log` 분기 A, `lock-release.rc` `0`. (d) C6 값 모두 기대. (e) C7 `note.rc`·`note-insert.rc` `0`, numstat `1	1`, 칸 자기 검사 두 번 `0`, 근거 `PR #번호`. (f) `switch-back.rc` `0`, `lms-load.rc` `0`, `lms-ps-after.log` 기대.
 - **왜 재환이 아닌가 / 위험**: 남은 절반은 모델을 내린 상태가 전제이고, 재환은 자기 모델을 내릴 수 없다. 메모리 경합은 [미확인] 추정이라 재환 절로 쓰면 "다시 크래시하면?"이 판단으로 남고, 그 크래시는 외부 발송이다. 위험: ① J-29가 늦으면 이 카드도 늦는다 — J-16은 이 카드를 기다리지 않으므로(설계 5) 핵심 경로에는 V-05 S12 실제 실행만 남는다. ② `lms unload`·`lms load`의 실제 동작(모델 없음일 때의 `lms ps` 출력, 다시 올린 설정)은 [미확인](명령 꼴은 2026-11-28 `--help` 출력대로) — C1·C8이 rc와 `lms ps`로 잰다. ③ 영록이 재환 worktree에서 UE를 돌린다 — 재환 유휴("언제" ②), `tracked 0`·`code same`(C1)이 막고, 커밋은 하지 않는다(생성물은 `Saved/` 아래, `.gitignore` 4행). ④ 같은 위험(모델 로드 + GPU `-game`·패키지 실행 + 크래시 업로드)은 재환의 J-19·J-22에도 있다 — 2026-11-28 J-27 뒤 새 크래시 폴더는 없다(`~/Library/Application Support/Epic/UnrealEngine/5.8/Saved/Crashes`의 마지막 폴더가 pid 11197), 그래도 J-29를 설계 선행 맨 앞으로 둔다(설계 6).
 - **dry-run 범위(Opus 2026-11-28 문서 9, `origin/main` `acbd954` scratch 사본 — git 저장소로 만든 것)**: 이 절을 넣은 `jaehwan-tasks.md`에서 C1의 절 뽑기(`head -1`이 `#### J-27 `)와 펜스 13개 뽑기(`\140` awk, 위 `extract-wc.log` 기대 숫자와 `241 total`)를 돌렸고, 옛 펜스 10개는 재환이 2026-11-28에 뽑아 쓴 파일(`$TMPDIR/jaehwan/J-27/`)과 `cmp`로 바이트가 같았다. `j27c-pre-sh`는 `/bin/sh`·zsh에서 가짜 `HOME`(가짜 `lms`)·가짜 `TMPDIR`·scratch 저장소로 돌려 `expected-pre.txt`와 `diff` 0이었고, 변형마다 그 줄만 달라졌다: 모델 로드(`model 1`), 잠금 파일(`lock busy`), 추적 파일 변경(`tracked 1`), `Source` 아래 커밋(`code differs`), `L_ZoneTest.umap` 없음(`asset no Maps/L_ZoneTest.umap`), `lms` 없음(`lms-rc 127` — `grep`만 보면 `model 0`이 되는 경우를 rc 줄이 잡는다), 인자에 프로젝트 경로가 든 프로세스(`editor running`). `j27c-note-sh`는 두 셸에서 같은 한 줄(rc 0), `class candidate-2`면 후보 2 문구, `class none` rc 3, `lms-ps-run.log`에 모델 줄(2026-11-28 `lms-ps.log` 사본) rc 4였고, 그 줄에 규칙 17 b의 `grep -n -E` 0건, `|`·`&`·역슬래시 0개(awk `sub`에 안전). "선행 기록 넣기" 1~4를 scratch 사본에서 그대로 돌렸다: 세 rc `0`, `check-1.log` 다섯 줄 기대대로(`row27=0`·`1`·`1`·`unfit=0`·`2	1	docs/runbooks/mac-setup.md`), 바뀐 #6 줄 = 옛 #6 줄 끝에 메모를 더한 것, 칸 자기 검사 `2`·`0`, 가짜 번호로 근거 바꾸기 뒤 `0`·`1`, 다시 검사 `2`·`0`. 그 상태를 커밋한 뒤 C7의 메모 붙이기: rc `0`, numstat `1	1`, 바뀐 줄 자기 검사 `0`, 두 번째 근거 바꾸기도 그 줄만 바꿨다. 파이썬 게이트는 이 두 문서를 바꾼 scratch 사본에서 돌렸다: `All checks passed!`, `124 files already formatted`, `1940 passed, 3 skipped`, `OK (uproject, ini, json, links, gitattributes, conflicts, gasp)`(행 문구를 마지막으로 고친 뒤에는 `check_repo.py`·`ruff check`만 다시 돌려 같았다 — 테스트는 이 두 문서를 읽지 않는다). `j27-unfit-row`에는 `영록`이 있지만 런북 칸이 아니라 이 파일의 표라 규칙 17 b 검사 대상이 아니다. dry-run하지 못한 것: 실제 `lms unload`·`lms ps`(모델 없음일 때의 출력과 rc)와 C8의 `lms load`, J-29의 키 확인(키가 아직 없다), 모델을 내린 상태의 실제 `build.sh`·생성·`-game` 실행(로그 줄의 실제 꼴은 2026-11-28 실행의 앞부분만 관찰됨), 넓은 `find`·`j27-where-sh`·`golmok-perf`의 실제 입력, 갱신 루프의 실제 240 s, `gh`·`git push`, shellcheck(이 Mac에 없다 — 이 절의 펜스는 CI가 보는 `tools/ue/*.sh`·`tools/mac/*.sh`가 아니다). 3차 검증 뒤(같은 날, Opus): #27 '부분' 칸과 `j27-row27-prerecord`의 후보 2 문장을 같은 글자로 고친 뒤 "선행 기록 넣기" 1의 뽑기(sh·zsh `1`·`1`·`1`, `3 total`)와 C1의 펜스 13개 뽑기(sh·zsh 위 기대 숫자, `241 total`)를 다시 돌렸고, 뽑은 `row27.txt`의 근거 표식을 `PR #164`로 바꾼 줄은 mac-setup의 #27 줄과 같았다. 멈춤 조건의 `crc-upload` 명령은 가짜 `HOME`에서 sh·zsh로 돌렸다 — `marker`보다 오래된 로그에만 `All uploads done`이 있으면 `crc-upload-count.log` `0`, `marker` 뒤에 새로 쓴 로그에 그 줄이 있으면 `1`, 새 로그에 그 줄이 없으면 `0`.
@@ -6966,6 +6979,2668 @@ done < "$E/body-numbers.txt" > "$E/numbers-check.log"
 - **병합 시 반영(영록)**: STATUS 재환 절에 J-37 행, 이 파일 "완료" 표에 한 줄, 백로그에 J-37b 행(설계 선행 — 설계 7). 그다음 **문서 PR(Opus)** 하나로 상시 규칙 "PR 본문 공통(모든 과제)"을 고친다(규칙 16 — 있는 글은 지우지 않고 날짜를 단 문장으로 덧붙이거나 바꾼 항목에 "(J-37 뒤)"를 단다): ① 머리 문단 끝에 — "J-37 뒤(2026-11-28 문서 10)에 **설계 확정되는 과제**는 PR 본문 초안 `pr-body.md`를 도구로 만든다: 과제 절이 펜스 `<과제>-body-spec`(TOML)을 주고 할 일 1이 그것을 `$E/body-spec.toml`로 뽑는다. 재환은 `$E/body-notes.txt`(머리 `@요약`·`@결과`·`@미확인`·`@병합`·`@점검표`·`@일탈`)만 Write 도구로 쓴다. 기록 줄 `cd "$W/tools" && .venv/bin/python -m golmok_tools.jaehwan_body "$E" > "$E/body-build.log" 2>&1; echo $? > "$E/body-build.rc"`를 **먼저** `commands.txt`에 더하고 같은 명령을 돌린다(도구는 마지막 기록이 자기 실행이 아니면 거부한다). 그 전에 설계된 과제(J-23·J-24·J-25·J-30a·J-30b)는 옛 절차 그대로다." ② 2(절 순서)에 — "도구를 쓰는 과제는 `## 요약`부터 `## 제출 전 점검표`까지를 도구가 쓴다. 쓰는 순서: 도구 → 3 → 5 → 도구를 한 번 더(기록 줄을 다시 더한 뒤 — 4 ③의 두 줄이 고정 문장이 된다) → 3 → 5 → 6. 손으로 `pr-body.md`를 고치지 않는다 — 고칠 것은 `body-notes.txt`(설명)나 `commands.txt`의 `# 정정:` 줄(기록)이다." ③ 3(점검표)의 규칙 5 줄에 — "도구를 쓰는 과제는 규칙 5 줄을 도구가 명령 조각 단위 감사로 쓴다(`body-audit.log`). `common-timeout-awk` 감사는 옛 절차의 과제만 쓴다." ④ 9(공통 멈춤)에 — "`body-build.rc`가 `2`이면 `body-audit.log`의 끝 `REFUSED` 줄을 읽고, `@일탈` 설명·빠진 점검표 줄·없는 근거 파일 이름처럼 손글의 문제면 `body-notes.txt`만 고쳐 같은 기록·명령을 다시 돈다(같은 이름 — 예외 목록에 `body-build.log`·`body-build.rc`·`body-audit.log`·`pr-body.md`를 더한다). 해시가 다르다·펜스 꼴 줄·명세 오류면 고치지 않고 멈춘다. `3`(미충족)이면 그 과제 절의 멈춤 조건을 본다." ⑤ 15에 — "도구를 쓰는 과제의 완료 기준 대조는 도구가 명세로 계산한다(영록 판정은 명세 `[[override]]` 세 줄로만 들어간다)." 이 다섯 문장은 Opus가 그 문서 PR에서 과제 파일 dry-run(뽑기·펜스·도구 실행)과 함께 확정한다. (2026-11-29 문서 11 두 번째 검증 반영 메모: J-37은 [#173](https://github.com/wooklym/golmok/pull/173) `ee84062`로 병합됐지만 R173의 펜스 결함 때문에 이 ①~⑤ 문서 PR은 J-37b가 병합된 뒤로 미룬다. 그때까지 `golmok_tools.jaehwan_body`는 PR 본문 공통 절차로 채택하지 않고, 모든 과제는 지금의 공통 소절대로 본문을 쓴다.)
 - **왜 재환 / 위험**: 코드·테스트·변형 목록·실행 명령·판정이 모두 펜스로 정해져 있고, 재환은 펜스를 뽑아 `cp`로 넣고 `cmp`로 확인한다(설계·문구 판단 없음). 판정은 종료 코드·`cmp`·`diff`·고정 개수로 끝난다. Astra 레인·핫스팟·UE·GPU를 건드리지 않는다. 위험: ① **Windows·Linux CI** — 도구는 경로를 `os.path.realpath`·`normcase`로 비교하고, 테스트는 `HOME`·`TMPDIR`를 `monkeypatch`로 정하고 파일을 `newline="\n"`으로 쓰며, `-m` 실행 테스트는 `PYTHONIOENCODING=utf-8`을 준다. 이 Mac에서 돌린 것은 Python 3.12뿐이다 — 3.11·Windows는 CI 행이 처음 확인한다(빨강이면 멈춘다 — 재환이 고치지 않는다, 영록이 펜스를 고친다). ② **추출 손상** — 줄 수 `wc -l`과 바이트 `cmp`가 막는다. ③ **변형 실행이 저장소를 바꿈** — 변형은 `$E/mut` 사본에서만 돌고 끝에 `restored same`을 찍는다. ④ **자기 감사가 재환의 기록 실수를 드러냄** — `tool-audit.rc` `2`면 멈춘다(이 과제의 목적과 같은 방향의 신호다). ⑤ **도구의 휴리스틱(경로·따옴표·`dup:`)이 틀린 신호를 낼 수 있음** — 조각 1에서는 이 과제 본문에 영향이 없고(설계 8), 문서 PR 전에 영록이 실제 폴더(J-37의 `self-audit-1.log`)로 다시 본다.
 - **dry-run 범위(Opus 2026-11-28)**: `origin/main` `d025f02`의 scratch 사본(`git archive`, git 저장소로 만든 것)에서 한 것: 두 새 파일을 넣고 `ruff check .` 통과, `ruff format --check .` 통과(이 Mac의 ruff 0.17.6 — `$W` venv와 같은 판), `pytest -q tests/test_jaehwan_body.py` `22 passed`, 전체 `pytest -q` `1962 passed, 3 skipped`, `check_repo.py` `OK (uproject, ini, json, links, gitattributes, conflicts, gasp)`(이 절을 넣은 과제 파일 포함). 변형 18개(펜스 `j37-mutate-py`)를 main venv와 `$W` venv의 python으로 각각 돌려 같은 스무 줄 — 변형마다 테스트 하나 이상이 실패했다(펜스 `j37-expected-mutate`). 할 일 전체를 가짜 `HOME`·`TMPDIR`(이 절을 넣은 과제 파일을 커밋한 맨 저장소를 `origin`으로 한 사본, `tools/.venv`는 main venv 링크, `gh`는 기록만 하는 스텁)에서 zsh와 sh로 한 번씩 돌렸다: 할 일 1의 뽑기(첫 줄 `#### J-37 `, `### PR 본문 공통(모든 과제)` 1, `extract-wc.log` 위 기대 숫자와 `1215 total`(문서 10 검증 뒤 `ci2-cmd.sh` 6줄을 더한 값), 두 셸이 뽑은 파일이 이 절의 펜스와 바이트가 같음), 스크립트 여덟 개가 rc 0(문서 10 검증 뒤 더한 `ci2-cmd.sh`는 `ci-cmd.sh`와 `-2` 이름만 다르고 `sh -n`·`zsh -n`·`bash -n` 통과 — 스텁 실행은 하지 않았다), 이 절의 모든 "기대" 값(`pre.log` 세 줄, `cmp` `exit=0`, `gate-1-summary.log` 다섯 줄, `mutate.diff` `exit=0`, `tool-audit.rc` `0`·`self-audit-shape.log` `2`, `c1-numstat.log` `745 0`·`292 0`, `committed.log` `tool-same=0`·`test-same=0`, 상태 `diff` `exit=0`, 스텁 PR 번호, `checks-count.log` `0`·`2`)이 두 셸에서 같았다. 그 가짜 폴더의 자기 감사는 아직 실행 기록이 없던 `ci-cmd.sh`·`commit-cmd.sh`·`pub-cmd.sh` 세 개를 `norec:`로 냈고(그 셋은 할 일 5 뒤에 돈다 — 설계 8대로 기록만 한다), 감싼 명령 10곳·감싸지 않은 명령 0곳이었다. 펜스 `j37-quotes-sh`는 견본 본문에서 sh·zsh 같은 출력, 본문에만 있는 문자열을 넣으면 `quotes-missing.log`가 그 한 줄, 로그에 없는 문자열은 세기 `0` 한 줄. 모든 펜스 셸 스크립트 `sh -n`·`bash -n`·`zsh -n` 통과, 펜스 안의 셸 명령에 백틱 0개. **실제 증거에 돌려 본 것**: 병합 뒤 지워진 J-22 증거 폴더를 다시 만든 사본 — `commands.txt`는 PR #165 첫 게시 본문의 펜스 141줄(조립 시점 사본), `-cmd.sh` 29개는 재환 세션 기록의 Write·Edit를 다시 적용한 내용(J-29 사본으로 확인: Edit를 다시 적용하자 기록된 해시 35개가 모두 맞았다), `task.txt`는 `acbd954`에서 같은 awk로 뽑은 것. `--audit-only`가 과정 기록 56개(설명 필요 34)를 냈다: `eval:7`, `rm:59`·`out:59`(J-19 폴더 `rm -rf`), `out:7`(`E`를 J-19 폴더로 정의), `out:49`·`out:50`(저장소 밖 `~/.claude/projects/…` 조회), `nohash:` 14개(해시 자리에 `shasum` 명령 글자 10개 — 54~86번 줄 — 와 51·52·117·125번 줄), `hashfmt:` 11개(값만 적힌 해시), `nofile:96`, 번호 없는 정정 `fix:97`, `rerun:` 5개(`assemble-checks1-cmd.sh` 3회 등), `dup:main-rev.log`(1·12번 줄)·`dup:tasks-main.md`(2·12번 줄)·`dup:checks-2.log`·`dup:checks-watch-2.log`(75·86번 줄). 규칙 5 감사는 감싼 명령 17곳·감싸지 않은 명령 10곳 — `commands.txt` 9번 줄 `git fetch`·16번 줄 `gh pr list`, `pushpr-cmd.sh` 3번 줄 `git push`·7·10번 줄, `commit2-cmd.sh` 13번 줄 `git push`, `ciwatch-cmd.sh` 3번 줄 뒤쪽 `gh pr checks`, `wait2-cmd.sh` 12번 줄, `c6-cmd.sh` 4·5번 줄로 R165 렌즈 2가 손으로 센 목록과 같고, 스크립트 안 감싼 13곳의 초 분포(120초 7·60초 2·600초 1·1800초 3)도 R165가 맞다고 한 수와 같다. 같은 사본에 공통 3의 awk 감사를 돌리면 `ciwatch-cmd.sh` 3번 줄을 놓치고(한 줄에 감싼 명령이 함께 있다) `facts-cmd.sh` 9번 줄·`verify-cmd.sh` 13번 줄의 검색 글자를 감싸지 않은 것으로 센다. 첫 게시 본문(#165)의 손글 줄(점검표 21, 일탈 9, 대조 9)을 도구의 손글 검사에 넣으면(첫 `ls`에 없던 파일만 없다고 보고, 그 뒤 이름순의 파일은 있다고 놓은 사본) 14건으로 거부했다: `extract-total.log` 없음, 규칙 20 줄 "eval로 돌린 명령은 없다"와 `eval:7`, 규칙 16·19 줄과 `rm:59`, 수 없는 "모든·전부" 7건, 규칙 17 줄의 줄인 이름 `cell-lines-1·2-count.log` 2건(실제 이름으로 쓰라는 공통 4 ①), "부분 충족" 1건. 도구가 잡지 못한 것: 17:09~17:46 정지, 60번 줄의 게이트 종료 전 읽기(설계 9). J-29 사본(`commands.txt`는 #166 본문 펜스 100줄)에서는 `hashfmt:2`, `nohash:15`·`nohash:94`(파일보다 먼저 적은 기록), `rerun:` 셋, `dup:fetch.log`(1·3번 줄 — 리뷰에서 지적되지 않았던 같은 이름 다시 쓰기)를 냈다(J-29 사본의 `out:11`은 사본 경로 탓이다 — 실제 `TMPDIR`에서는 `E` 자신이다). **dry-run하지 못한 것**: Python 3.11(ubuntu CI 행)과 Windows(CI 행)에서의 실행 — 이 Mac에는 3.12만 있다(ruff `target-version = "py311"` 검사는 통과); 실제 `$W`·실제 `gh pr create`·`gh pr checks`·CI 표; 이 과제 자신의 실제 증거 폴더에서의 `--audit-only` 결과 값(할 일 5가 잰다); `build` 경로(본문 생성)를 실제 과제 증거로 끝까지 — 테스트의 합성 폴더로만 돌렸고 그 초안을 공통 `common-ph-awk`에 넣으면 미채움 0이었다. shellcheck는 이 Mac에 없어 돌리지 않았다(펜스 스크립트는 `$E`에 두어 CI shellcheck 범위 밖이다). 런북 줄이 없어 칸 자기 검사 `grep -n -E` 대상이 없다.
+
+#### J-37b `golmok_tools.jaehwan_body` 조각 2: R173 펜스 결함 고침(명령 단위 `rm`·`eval`, override 미충족 종료 코드, 연산자 실패 쪽 테스트, `sh -c`·`git lfs` 감사, 손글 검사 여섯 절) + rec 파일·스크립트 해시 목록 — 설계 확정(Opus 2026-11-29)
+- **출처**: R173(J-37 [#173](https://github.com/wooklym/golmok/pull/173) 리뷰, 렌즈 code·realdata 둘 다 HOLD — A 넷, B 열넷, C 다섯; 2026-11-29 `ee84062`로 병합, 결함은 영록이 설계한 펜스의 것이라 이 과제가 고친다). A: `rm:`/`eval:` 탐지가 줄 머리와 `;`·`&`·`|`·`(` 뒤만 봐서 공통 23의 `… then rm -rf "$D"` 꼴을 보관된 실제 증거 넷(J-24·J-25·J-30b·J-37) 모두에서 놓쳤고, 그래서 "지우지 않았다"가 통과했다. `[[override]]` `verdict = "미충족"`이 종료 코드 0이었다. 연산자 다섯(`last`·`first_prefix`·`empty`·`ge`·`contains`)과 (P) 거부의 실패 쪽 테스트가 없어 변형이 살아남았다. B: `sh -c "…"`(큰따옴표)·`/bin/sh -c`·`bash -lc`·`git -C "$W" lfs pull`·`git --no-pager … fetch`·`.venv/bin/pytest`를 감사가 세지 않았다. 손글 검사가 `@점검표`·`@일탈`만 봤다. TOML 값의 형이 틀리면 추적 출력(종료 코드 1)과 낡은 `body-audit.log`가 남았다. 마지막 기록 확인이 부분 문자열이었다. `--audit-only`가 명세를 읽지 않았다(J-30b `out:` 55개 대 2개). 거부가 옛 `pr-body.md`를 남겼다. 미충족 줄에 기대값이 없었다. `"$HOME"` 검색 글자가 `out:`이었다. rec 파일을 읽지 않았다. 스크립트 내용을 붙여 본문이 컸다(J-25 사본 139,826자). `--help`에 종료 코드가 없었다. R173 변형 55개 중 23개가 살았다(x38·x39는 같은 뜻). 이 파일 상시 규칙 "PR 본문 공통(모든 과제)" 23(증거 폴더 지우기 꼴)·27(해시 목록)·34(`#` 줄은 정정뿐)·38(본문 크기)·39(rec 파일)·40(과제 시작). 저장소: `tools/golmok_tools/jaehwan_body.py`(745줄)·`tools/tests/test_jaehwan_body.py`(292줄, 22개) — `origin/main`의 J-37 병합본(blob `7651501e…`·`fca6c80c…`), [tools/pyproject.toml](../../tools/pyproject.toml) :9(`requires-python = ">=3.11"`)·:52·:56(ruff 줄 길이 110). 보관된 실제 증거(읽기만): `~/golmok-tools/kept/J-24-2026-11-29/evidence`·`J-25-2026-11-28/evidence`·`J-30b-2026-11-29/evidence`·`J-37-2026-11-29/evidence`.
+- **이력**: J-37 설계 7이 "조각 2"로 미룬 점검표 기계 줄(규칙 2·6·7·10·13)·인용 검사·자리표시 표는 이 과제에 넣지 않았다 — R173 결함이 고쳐지기 전에는 도구를 공통 절차로 채택하지 않으므로 고침이 먼저이고, 둘을 합치면 한 PR이 펜스 2,000줄을 넘는다. 그 일과 아래 설계 9 끝의 C 항목은 J-37c(설계 선행, 백로그 행)로 옮긴다.
+- **설계 (확정, Opus 2026-11-29)**: 재환은 아래를 그대로 옮긴다. 코드·테스트·스크립트·기대 파일은 펜스 그대로 복사하고 한 글자도 고치지 않는다. 바꿀 점이 보이면 고치지 말고 묻는다.
+  1. **무엇**: J-37이 넣은 두 파일을 펜스 그대로 **바꾼다**(새 파일 없음) — `tools/golmok_tools/jaehwan_body.py`(펜스 `j37b-tool-py`, 1117줄)와 `tools/tests/test_jaehwan_body.py`(펜스 `j37b-test-py`, 706줄, 테스트 함수 29개·경우 132개). 표준 라이브러리만(J-37과 같은 목록). `pyproject.toml`·CI·`check_repo.py`·다른 테스트는 고치지 않는다. 커밋은 하나다. 기존 22개 테스트의 뜻은 남는다(override 줄 글자만 새 꼴 — 설계 4).
+  2. **명령 단위 감사(R173 A1·B)**: 줄을 따옴표를 따라 `;`·`&&`·`||`·`|`·`&`로 나눈 조각 안에서, `sh`·`bash`·`zsh`의 `-<글자들>c` 스크립트(작은따옴표든 큰따옴표든 — 경로 꼴 `/bin/sh`도)를 한 번 더 나눈 것이 **명령 단위**다. 단위의 **머리**는 `then`·`do`·`else`·`elif`·`if`·`while`·`until`·`time`·`command`·`builtin`·`exec`·`sudo`·`nohup`·`{`·`(`·`!`·`xargs`(선택지 포함)·`env`·`이름=값`·`timeout <초>`를 떼고 남은 명령이다. `rm:`은 머리가 `rm`·`unlink`(경로 꼴 `/bin/rm` 포함)이거나 `-exec rm`·`find … -delete`, `eval:`은 머리가 `eval`이다 — 공통 23의 지우기 줄은 이제 `rm:<줄>`이다. 네트워크·대기 명령(`NET`)은 단위 안의 것을 **모두** 센다(공통 18 대기의 `until` 안 `gh run list`도 한 곳 — 실제 증거에서 이 때문에 J-25·J-30b는 감싼 명령이 하나씩, J-37은 둘 늘었다), 앞의 경로를 허용한다(`.venv/bin/pytest`), `git`의 `-C`·`-c`·`--긴 선택지`와 `lfs`를 넘는다, 뒤에 `.`·`/`가 붙은 이름은 명령이 아니다(`pytest.ini`). 감쌈은 같은 단위에서 그 명령 앞에 `/usr/bin/timeout`이 있거나, `sh -c` 안이면 바깥 조각의 `sh` 앞에 있을 때다. `/usr/bin/timeout`은 선택지(`-k 5`·`-s KILL`·`--foreground`)와 단위(`2m` = 120초)를 읽는다. 끝이 `\`인 줄은 다음 줄과 이어 한 명령으로 보고 첫 줄 번호로 적는다. 버린 대안: R173의 정규식 한 줄 고침(`then`·`xargs` 앞 글자 목록) — `sh -c '…'` 안과 `xargs -n 1 rm`을 놓친다. 셸 파서 전체 — 조각 2에 너무 크다(남는 구멍은 `j37b-unverified-md`).
+  3. **부정문 검사(R173 A1 뒤 절반)**: "없다·않았다·0건" 줄을 그 종류(`rm`·`eval`·`out`·`dup`)의 과정 기록 **모두**와 대조한다(설명이 필요 없는 것 — 과제 글 그대로인 `rm` — 포함). 과제가 준 지우기라도 "지우지 않았다"는 거짓이기 때문이다. 버린 대안: 설명 필요 항목만(J-37) — 지우기 줄이 과제 글 그대로이면 R165 59번 줄 꼴이 다시 통과한다.
+  4. **완료 기준 판정(R173 A2·B)**: 검사 하나가 (충족 여부, 실제, 기대)를 낸다. 미충족 줄은 `실제(기대 …)`를 적는다(`- (b) **미충족** — 기대와 다른 것: checks-count-2.log 1번째 줄 1(기대 0)`). `[[override]]`의 `verdict = "미충족"`은 종료 코드 `3`이고 `**미충족**(영록 판정)`으로 굵게 쓴다. override 줄은 검사 결과를 함께 적는다(`— 검사 미충족: …`). (P) 기준의 override, 같은 id의 override 둘, 완료 기준에 없는 id는 거부다. `line`은 `empty` 전에 고르고, 파일에 없는 줄 번호는 거부다. 명세의 값 형은 읽을 때(두 모드 모두) 본다: `f` 문자열 또는 비지 않은 문자열 목록, `line` 1 이상 정수, `eq`·`last`·`first_prefix`·`contains` 문자열 또는 정수(참·거짓 아님, `first_prefix`·`contains`는 비지 않음), `ge` 0 이상 정수, `empty`·`exists`는 `true`뿐, `p` 참·거짓, `checks` 목록(공통 (P) 말고는 하나 이상), `id` 영문 소문자 한 글자, `allow_paths`·`rewrite_ok`·`size_list` 문자열 목록, `result`의 `file` 문자열. 버린 대안: 형을 조용히 바꾸기(참·거짓을 글자로) — 틀린 명세가 거짓 판정을 낸다. `exists = false`를 "없음"으로 읽기 — 없는 근거 파일은 지금처럼 거부다.
+  5. **거부는 언제나 종료 코드 2(R173 B)**: `main`이 모든 예외를 잡아 `body-audit.log` 끝에 `REFUSED <형>: <글>`(도구 자신의 거부는 글만)을 쓰고 2를 돌려준다 — 추적 출력·종료 코드 1이 없다. 본문을 만드는 실행은 시작할 때 옛 초안(`pr-body.md` 또는 `--out`)을 지운다 — 거부 뒤에는 초안이 없다. `--audit-only`는 초안을 건드리지 않는다. 버린 대안: 잡는 예외 목록 늘리기(J-37 목록은 `TypeError`·`OSError`를 빠뜨렸다).
+  6. **마지막 기록(R173 B)**: 마지막 기록의 명령 단위에 `-m golmok_tools.jaehwan_body`가 있거나, 마지막 기록이 해시 줄이고 그 앞 실행 줄의 스크립트 단위에 있을 때만 통과다(따옴표 안 글자·`cmp …/jaehwan_body.py`는 실행이 아니다). 버린 대안: 부분 문자열(J-37).
+  7. **`--audit-only`도 명세를 읽는다(R173 B)**: 명세가 있으면 읽고 검사해 `allow_paths`·`w_def`·`e_def`·`rewrite_ok`를 쓴다 — 두 모드의 과정 기록이 같다. `--spec`으로 이름을 준 파일이 없으면 거부다.
+  8. **손글 검사 여섯 절(R173 B)**: `@요약`·`@결과`·`@미확인`·`@병합`·`@점검표`·`@일탈` 모두에 세지 않은 "모든·모두·전부·항상", 부정문 대조, 자리표시 글자를 본다. 미래형·셋째 상태 말은 `@병합`에서 보지 않는다(병합하는 쪽이 할 일을 적는 절이다 — "넣는다·적는다"가 그 글이다). 근거 파일 이름은 `@미확인`·`@병합`에서 보지 않는다(아직 없는 파일을 적는 절이다). `@일탈` 줄은 키를 뗀 설명만 본다. 파일 이름은 ASCII만 이름으로 읽어 "fetch.log에"처럼 붙은 조사도 잡는다. 오류 글에 `body-notes.txt:<줄>`을 적는다. `@일탈` 키는 `$`와 `:`를 가질 수 있다(`dup:t4$p-actual.txt`·`nowrap:x-cmd.sh:3`). 버린 대안: 여섯 절 모두에 모든 검사(R173 고침 글) — 보통의 `@병합` 글을 거부한다.
+  9. **과정 기록 손질(R173 B·C)**: `"$HOME"`·`"$TMPDIR"`만 있는 글자(`home-path.log`의 검색 글자)는 `out:`이 아니다. `$W`·`$E` 뒤의 `..`와 상대 `../`는 `out:`이다. 절대 경로 뿌리에 `/opt`·`/etc`·`/Applications`·`/Library`·`/usr/local`을 더했다. 같은 경로 묶음(설명 필요 여부도 같음)의 `out:`은 첫 키 하나로 묶고 나머지 위치는 `같은 경로:` 줄로 적는다(J-30b 사본: 55개 → 4개). `# 정정: <번호>` 꼴(번호 뒤 숫자가 아닌 글자)만 설명 없이 통과하고 `#정정 1` 같은 꼴은 설명이 필요하다. 정정이 아닌 `#` 줄은 `comment:`이고 설명이 필요하다(공통 34). 해시 줄에 경로가 붙으면 `hashfmt:`(설명 없음), 다른 이름이면 지금처럼 거부, 실행 줄 뒤가 아닌 해시 줄은 `hashonly:`, `zsh`·`bash`·`sh "$E"/x-cmd.sh` 꼴 실행 줄은 실행으로 세고 `runfmt:`. `dup:`의 이름은 `$p`·하위 폴더를 그대로 적는다(`dup:t4$p-actual.txt`). 완료 기준 머리는 앞부분 일치다(`- **완료 기준**(각 줄은 …):` 꼴). 하지 않은 것(J-37c): `cd "$E"` 뒤의 상대 쓰기, `cp`·`mv`로 같은 이름 덮기, 따옴표 안에 적은 실행 파일 경로.
+  10. **rec 파일(R173 B, 공통 39)**: `rec-l<번호>.txt`를 읽는다. 내용이 `commands.txt`의 이어진 줄 묶음으로 없으면 `rec:`(설명 필요)이고 그 줄도 감사한다(규칙 5 포함). 내용이 같은 rec 파일은 한 무리로 센다(J-37의 `rec-l9`·`rec-l12`·`rec-l14`는 같은 글의 세 파일이라 다시 쓴 것이 아니다 — R173의 "3번"은 이것이었다). 묶음이 파일보다 많으면 `rerun:rec-l<번호>.txt`, 적으면 무리의 마지막 파일에 `rec:`. 끝 줄바꿈 없음·`#` 줄·이름 꼴 틀림은 `rec:`, 빠진 번호는 `recgap:<번호>`. 버린 대안: `commands.txt` 안 횟수만 세기(R173) — 같은 글의 파일을 다시 쓴 것으로 읽는다.
+  11. **해시 목록(R173 B, 공통 27·39 ④)**: `--scripts hash`(기본)는 `## 실행한 명령`의 `commands.txt` 펜스 뒤에 `<sha256>  <이름>`(`shasum` 꼴, 이름 순) 펜스, `- 만들었지만 돌리지 않은 스크립트: <이름>` 줄, 공통 27 ②의 고정 문장을 쓰고, rec 파일이 있으면 그 해시 펜스와 `- rec 파일 확인: <이름> not-run`·`… no-final-newline` 줄(39 ④의 `grep -c -x -F -f`와 같은 셈)을 쓴다. `--scripts paste`는 J-37의 꼴이다. 표준 출력 끝에 초안 글자 수(`글자 N`)를 적는다 — 게시 전 관문은 공통 38 그대로다. 설계 단계 사본 시험(만든 명세·손글): J-25 사본 112,495자(붙임) → 47,958자(해시), J-30b 77,930자 → 25,687자.
+  12. **`--help`**: 모듈 머리 글(사용법·입력·종료 코드 `0`·`2`·`3`)을 줄 바꿈 없이 보인다.
+  13. **이 과제의 본문은 지금의 공통 소절대로 쓴다(J-37 설계 8과 같음)**: 새 도구는 할 일 6에서 보관된 실제 증거 넷의 사본에(값을 펜스 `j37b-expected-ledger`로 고정), 할 일 7에서 이 과제의 증거 폴더에 `--audit-only`로 돌 뿐이다. 할 일 7의 값은 `## 결과`의 관찰값이고, 그 "설명 필요" 키를 이 본문이 설명할 의무는 없다(점검표 규칙 5 줄은 공통 3의 awk 감사대로 쓴다).
+  14. **도구가 못 잡는 것**: J-37 설계 9의 목록(멈춤·시각, `.rc`가 생기기 전에 읽기, Read 도구로 본 것, 실제로 쓰였는지)은 그대로이고, 이 과제에서 남는 것은 펜스 `j37b-unverified-md`다.
+- **스크립트**: 이 과제의 Bash는 아래 표의 스크립트와 "명령 공통"의 여섯 꼴(과 상시 규칙 "PR 본문 공통" 39의 rec 파일 꼴)뿐이다. `s1-cmd.sh`는 할 일 1에서 Write 도구로 펜스 `j37b-s1-sh`를 옮겨 만들고(자기 대조 `s1-self cmp=0`), 나머지는 `s1-cmd.sh`가 펜스에서 뽑는다. `s12b-fence.sh`·`rechash-fence.sh`는 그 조건일 때만 `-cmd.sh` 이름으로 복사해 돌린다(돌리지 않는 스크립트가 해시 목록에 "만들었지만 돌리지 않은 스크립트"로 남지 않게). 상시 규칙 "PR 본문 공통"이 그때그때 시키는 손 스크립트(`fix-<줄 번호>-cmd.sh`·`counter-check-cmd.sh`·`checkruns-cmd.sh`)는 이 표 밖이다. 스크립트마다 첫 줄 `# J-37b …`, 둘째 줄 이 절의 앞머리, 끝 줄이 끝 파일을 쓴다. 단계 스크립트(`s1`~`s9`·`s13`)는 확인 값을 `"$E/s<번호>-check.log"`에 한 줄씩 쓰고 펜스 기대 파일과 `diff`해 `"$E/s<번호>.rc"`를 쓴다 — 재환은 `.rc`를 Read 도구로 열고, `0`이 아니면 `"$E/s<번호>.diff"`를 연다.
+
+  | 스크립트 | 줄 수 | 돌리는 곳 | 끝 파일·기대 |
+  |---|---|---|---|
+  | `s1-cmd.sh` | 13 | 앞쪽 | `s1.rc` `0` |
+  | `s2-cmd.sh` | 5 | 하네스 백그라운드(한도 1800 s) | `s2.rc` `0` |
+  | `s3-cmd.sh` | 7 | 앞쪽 | `s3.rc` `0` |
+  | `s4-cmd.sh` | 5 | 앞쪽 | `s4.rc` `0` |
+  | `s5-cmd.sh` | 5 | 하네스 백그라운드(한도 900 s) | `s5.rc` `0` |
+  | `s6-cmd.sh` | 5 | 앞쪽 | `s6.rc` `0` |
+  | `s7-cmd.sh` | 5 | 앞쪽 | `s7.rc` `0` |
+  | `s8-cmd.sh` | 6 | 하네스 백그라운드(한도 3300 s) | `s8.rc` `0` |
+  | `s9-cmd.sh` | 7 | 앞쪽 | `s9.rc` `0` |
+  | `s10-cmd.sh` | 3 | 앞쪽 | `push.rc` `0` |
+  | `s11-cmd.sh` | 4 | 앞쪽 | `pr-create.rc` `0`, `pr-number-check.log` `1 1` |
+  | `s12-cmd.sh` | 5 | 하네스 백그라운드(한도 2520 s) | `checks-table.rc`(판정은 `checks.log` 표 — 공통 12) |
+  | `s12b-cmd.sh` | 5 | `no checks reported`일 때만, 하네스 백그라운드(한도 2520 s) | `checks-table-2.rc`(판정은 `checks-2.log`) |
+  | `s13-cmd.sh` | 6 | 앞쪽 | `s13.rc` `0` |
+  | `cmdhash-cmd.sh` | 3 | 앞쪽(공통 27) | `cmd-hashes.rc` `0` |
+  | `rechash-cmd.sh` | 3 | rec 파일을 썼을 때만, 앞쪽(공통 39 ④) | `rec-hashes.rc` `0` |
+  | `audit-cmd.sh` | 3 | 앞쪽(공통 3 규칙 5 감사) | `timeout-audit.rc` `0` |
+  | `bodycheck-cmd.sh` | 3 | 앞쪽(규칙 10 e·f) | `bodycheck.rc` `0` |
+  | `count-cmd.sh` | 3 | 앞쪽(공통 3 점검표 대조) | `checklist.diff` `exit=0` |
+  | `ph-cmd.sh` | 3 | 앞쪽(공통 5) | `ph.rc` `0`, `ph-unfilled.log` `0` |
+  | `bodysize-cmd.sh` | 3 | 앞쪽(공통 38) | `body-chars.rc` `0` |
+  | `publish-cmd.sh` | 5 | 앞쪽(공통 6) | `pr-edit.rc` `0` |
+
+```text j37b-fences
+j37b-tool-py jaehwan_body.py
+j37b-test-py test_jaehwan_body.py
+j37b-mutate-py j37b_mutate.py
+j37b-ledger-py j37b_ledger.py
+j37b-ci-sh j37b_ci.sh
+j37b-bodycheck-sh j37b_bodycheck.sh
+j37b-s1-sh s1-fence.sh
+j37b-s2-sh s2-cmd.sh
+j37b-s3-sh s3-cmd.sh
+j37b-s4-sh s4-cmd.sh
+j37b-s5-sh s5-cmd.sh
+j37b-s6-sh s6-cmd.sh
+j37b-s7-sh s7-cmd.sh
+j37b-s8-sh s8-cmd.sh
+j37b-s9-sh s9-cmd.sh
+j37b-s10-sh s10-cmd.sh
+j37b-s11-sh s11-cmd.sh
+j37b-s12-sh s12-cmd.sh
+j37b-s12b-sh s12b-fence.sh
+j37b-s13-sh s13-cmd.sh
+j37b-cmdhash-sh cmdhash-cmd.sh
+j37b-bodycheck-cmd-sh bodycheck-cmd.sh
+j37b-audit-sh audit-cmd.sh
+j37b-count-sh count-cmd.sh
+j37b-ph-sh ph-cmd.sh
+j37b-bodysize-sh bodysize-cmd.sh
+j37b-publish-sh publish-cmd.sh
+j37b-rechash-sh rechash-fence.sh
+j37b-expected-extract expected-extract.txt
+j37b-expected-s1 expected-s1.txt
+j37b-expected-s2 expected-s2.txt
+j37b-expected-s3 expected-s3.txt
+j37b-expected-s4 expected-s4.txt
+j37b-expected-s5 expected-s5.txt
+j37b-expected-s6 expected-s6.txt
+j37b-expected-s7 expected-s7.txt
+j37b-expected-s8 expected-s8.txt
+j37b-expected-s9 expected-s9.txt
+j37b-expected-s13 expected-s13.txt
+j37b-expected-mutate expected-mutate.txt
+j37b-expected-ledger expected-ledger.txt
+j37b-unverified-md unverified.md
+common-ph-awk ph.awk
+```
+
+```python j37b-tool-py
+"""Mechanical parts of a 재환 PR body, built from the evidence folder (J-37, J-37b; standard library only).
+
+Usage (from tools/):
+
+    python -m golmok_tools.jaehwan_body <E> [--audit-only] [--spec F] [--notes F] [--out F] [--rules F]
+                                        [--scripts hash|paste]
+
+<E> is the task's evidence folder. The tool reads E/commands.txt, every E/*-cmd.sh, every E/rec-l<N>.txt,
+E/task.txt, the spec (default E/body-spec.toml; with --audit-only it is read when it exists) and the
+hand-written notes (default E/body-notes.txt). It writes E/body-audit.log always and, unless --audit-only,
+the draft E/pr-body.md (## 요약 up to ## 제출 전 점검표; the placeholder table and the signature stay with
+ph.awk). A build run removes the old draft before it starts, so a refusal leaves no draft behind.
+--scripts hash (default) lists every *-cmd.sh and rec file as a sha256 line; paste puts script texts in.
+
+Exit codes:
+  0  audit written (--audit-only), or draft written with no 미충족 line
+  2  refused: no draft; body-audit.log ends with a REFUSED line that says why (any error, never a traceback)
+  3  draft written with at least one 미충족 line (computed, or an [[override]] with verdict 미충족)
+"""
+
+from __future__ import annotations
+
+import argparse
+import fnmatch
+import glob
+import hashlib
+import os
+import re
+import sys
+import tempfile
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+TOOL = "jaehwan_body"
+TOOL_RUN = re.compile(r"(?:^|\s)-m\s+golmok_tools\.jaehwan_body(?![\w.])")
+RULES_GLOB = ".claude/projects/*golmok/memory/jaehwan-working-rules.md"
+DEFAULT_W = "$HOME/projects/golmok-jaehwan"
+DEFAULT_ALLOW = ("$TMPDIR/claude", "$HOME/" + RULES_GLOB)
+# Files the common subsection reruns under the same name (checks after a body edit).
+COMMON_REWRITE = frozenset(
+    "rules-path.log rules-path-count.log rule-count.log checklist-lines.log checklist.diff timeout.awk "
+    "timeout-count.log timeout-audit.log timeout-audit-cmd.log timeout-audit-rec.log timeout-audit.rc ph.tsv "
+    "ph-table.md ph-unfilled.log pr-body.md pr-body-final.md pr-edit.log pr-edit.rc posted-body.md "
+    "ph-posted.tsv ph-posted-table.md ph-posted-unfilled.log ph-table.diff signature-last.log home-path.log "
+    "body-quotes.txt tsv-quotes.txt quotes-missing.log quotes-check.log body-numbers.txt numbers-check.log "
+    "result-prose.txt quotes.rc body-build.log body-build.rc body-audit.log cmd-hashes.log cmd-not-run.log "
+    "cmd-hashes.rc rec-hashes.log rec-check.log rec-hashes.rc".split()
+)
+SPEC_KEYS = frozenset(
+    "task w_def e_def allow_paths rewrite_ok changed_files checks_files size_list result criterion "
+    "override criteria_start".split()
+)
+TABLE_KEYS = {"result": {"file"}, "criterion": {"id", "checks", "p"}, "override": {"id", "verdict", "ruling"}}
+OPS = ("eq", "last", "first_prefix", "empty", "exists", "ge", "contains")
+NET = re.compile(
+    r"(?<![\w./$-])(?:[\w.~${}\"-]*/)*"
+    r"(git(?:\s+(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?))*\s+(?:lfs\s+)?(?:fetch|push|pull|clone|ls-remote)"
+    r"|gh\s+[a-z][\w-]*(?:\s+[a-z][\w-]*(?=\s|$))?|pytest|curl|wget|until)(?![\w./-])"
+)
+TIMEOUT = re.compile(
+    r"/usr/bin/timeout(?:\s+(?:-[ks]\s*\S+|--[\w-]+(?:=\S+)?|-[a-z]+))*\s+(\d+(?:\.\d+)?)([smhd]?)(?=\s|$)"
+)
+UNIT_SECONDS = {"": 1, "s": 1, "m": 60, "h": 3600, "d": 86400}
+SHC = re.compile(r"(?:^|[\s/])(?:sh|bash|zsh)\s+-[a-zA-Z]*c\s+")
+SHC_END = re.compile(r"(?:^|[\s/])(?:sh|bash|zsh)\s+-[a-zA-Z]*c\s*$")
+LEAD = re.compile(
+    r"(?:(?:then|do|else|elif|if|while|until|time|command|builtin|exec|sudo|nohup)\s+"
+    r"|xargs(?:\s+-[nILPsdE]\s*\S+|\s+-\S+)*\s+"
+    r"|env(?:\s+-\S+)*(?:\s+[A-Za-z_]\w*=\S*)*\s+"
+    r"|[!{]\s+|\(\s*"
+    r"|[A-Za-z_]\w*=(?:\"[^\"]*\"|\S*)\s+"
+    r"|(?:\S*/)?timeout(?:\s+-[ks]\s*\S+|\s+-\S+)*\s+\d\S*\s+)"
+)
+RM_HEAD = re.compile(r"^(?:\S*/)?(?:rm|unlink)(?=\s|$)")
+RM_ANY = re.compile(r"\s-exec(?:dir)?\s+(?:\S*/)?rm\s|^(?:\S*/)?find\s.*\s-delete(?=\s|$)")
+EVAL_HEAD = re.compile(r"^eval(?=\s|$)")
+HASH = re.compile(r"^([0-9a-f]{64})(?:\s+(\S+))?$")
+HASH_CMD = re.compile(
+    r'^\(?(?:cd "\$E" && )?shasum -a 256 "?(?:\$E/)?[\w.@+-]+-cmd\.sh"?\)?(?: >> "\$E/commands\.txt")?$'
+)
+RUN = re.compile(
+    r'(?:^|[;&|(]\s*)(sh|zsh|bash)\s+("?)\$\{?(\w+)\}?("?)/([\w.@+-]+-cmd\.sh)("?)(?=$|[\s;&|)])'
+)
+REC_NAME = re.compile(r"^rec-l([1-9]\d*)\.txt$")
+ASSIGN = re.compile(r'(?:^|[;&]\s*)([A-Za-z_]\w*)="([^"]*)"')
+PREFIX = re.compile(r'^(?:\s*[A-Za-z_]\w*="[^"]*";)+\s*')
+WRITE = re.compile(r'(?<![>&\d])(?:\d)?>(?![>&])\s*"?\$\{?([A-Za-z_]\w*)\}?"?/([^\s"\';|&<>()]+)')
+TEE = re.compile(r'\btee\s+(?!-a)"?\$\{?([A-Za-z_]\w*)\}?"?/([^\s"\';|&<>()]+)')
+ROOTS = r"Users|private|var|tmp|Volumes|opt|etc|Applications|Library|usr/local"
+PATHS = (
+    re.compile(r'"((?:\$HOME|\$\{HOME\}|\$TMPDIR|\$\{TMPDIR\}|~(?=/)|/(?:' + ROOTS + r"))[^\"]*)\"(?!/)"),
+    re.compile(r'"\$HOME"(/[^\s"\';|&()<>]*)'),
+    re.compile(
+        r'(?<![\w$/."-])((?:\$HOME|\$\{HOME\}|\$TMPDIR|\$\{TMPDIR\}|~)/[^\s"\';|&()<>]*'
+        r"|/(?:" + ROOTS + r")/[^\s\"';|&()<>]*)"
+    ),
+)
+BARE_ROOTS = frozenset({"$HOME", "${HOME}", "$TMPDIR", "${TMPDIR}", "~"})
+VAR_PATH = re.compile(r'\$\{?([A-Za-z_]\w*)\}?"?(/[^\s"\';|&()<>]*)')
+REL_UP = re.compile(r'(?<![\w$./-])\.\./[^\s"\';|&()<>]*')
+# ASCII file names; a Korean particle right after the name ("fetch.log에") does not hide it.
+CITED = re.compile(
+    r"(?<![A-Za-z0-9_/.-])([A-Za-z0-9_@+][A-Za-z0-9_.@+-]*\.(?:log|rc|diff|txt|tsv|md|sh|json|csv|awk|ini|toml))"
+    r"(?![A-Za-z0-9_/-])"
+)
+FUTURE = (
+    "예정",
+    "하겠",
+    "할 것",
+    "나중에",
+    "붙인다",
+    "보낸다",
+    "돌린다",
+    "적는다",
+    "채운다",
+    "부분 충족",
+    "완료 보고로",
+)
+ABSOLUTE = ("모든", "모두", "전부", "항상", "어떤 경로든", "첫 실행부터")
+COUNTED = re.compile(r"\d+\s*(?:개|곳|줄|건|행|회|번)\s*중\s*\d+")
+NEGATION = ("없다", "없었다", "없음", "않았다", "않음", "0건", "0곳")
+NEG_KINDS = {
+    "eval": ("eval",),
+    "rm": ("rm ", "지웠", "지우", "삭제"),
+    "out": ("밖",),
+    "dup": ("덮어", "같은 이름"),
+}
+NOTE_SECTIONS = ("요약", "결과", "미확인", "병합", "점검표", "일탈")
+NO_FUTURE = frozenset({"병합"})  # 병합 시 반영 says what the merger does next
+NO_CITED = frozenset({"미확인", "병합"})  # names files that do not exist yet
+# @일탈 line "<key>: <note>"; a key may hold $ ("dup:t4$p-actual.txt") and colons ("nowrap:x-cmd.sh:3").
+KEYED = re.compile(r"^([a-z]+:\S+?):\s+(\S.*)$")
+PLACEHOLDER = re.compile(r"<[^<>]+>|\[\]")
+EMAIL = re.compile(r"<[^<> @]+@[^<> @]+>")
+SIGNATURE = "작성: 재환(로컬 LLM, qwen3.8-flash-next / LM Studio)"
+P_TODO = "- ({c}) 공통 완료 기준 (P): 아직 안 함 — checklist.diff·ph-unfilled.log"
+P_DONE = (
+    "- ({c}) 초안 부분 충족 — checklist.diff exit=0, ph-unfilled.log 0. "
+    "pr-edit.rc·ph-posted-unfilled.log·ph-table.diff·signature-last.log는 "
+    "이 본문을 게시한 뒤에 생기는 파일이라 본문에 쓰지 않는다(완료 보고 메시지의 몫)"
+)
+R12_TODO = "- 규칙 12: 자리표시 분류는 아직 안 함 — ph-unfilled.log"
+R12_DONE = (
+    "- 규칙 12: 초안의 자리표시 분류 미채움이 0이었다 — ph-unfilled.log. "
+    "게시본 다시 읽기는 게시 뒤의 일이라 이 본문 밖(완료 보고 메시지)의 몫이다"
+)
+HASH_NOTE = (
+    "스크립트의 내용은 증거 폴더의 같은 이름 파일이고, 그 해시는 위 목록과 commands.txt의 해시 줄이다. "
+    "과제 절의 펜스에서 뽑은 스크립트는 task.txt의 그 펜스와 같다."
+)
+EXPECT = {
+    "eq": "{w}",
+    "last": "끝 줄 {w}",
+    "first_prefix": "첫 줄이 {w}로 시작",
+    "empty": "{w}",
+    "exists": "있음",
+    "ge": "{w} 이상",
+    "contains": "{w} 든 줄 1개 이상",
+}
+
+
+class Refused(Exception):
+    """The evidence or the inputs disagree; no draft is written."""
+
+
+@dataclass
+class Entry:
+    key: str
+    text: list[str]
+    needs_note: bool
+    tokens: tuple[str, ...] = ()
+
+
+@dataclass
+class Audit:
+    entries: list[Entry] = field(default_factory=list)
+    wrapped: list[tuple[str, int, str, str]] = field(default_factory=list)  # loc, line, label, seconds
+    unwrapped: list[tuple[str, int, str, bool]] = field(default_factory=list)  # loc, line, label, verbatim
+    scripts: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Unit:
+    raw: str  # the segment as written
+    text: str  # the command text that is scanned (literal strings dropped, sh -c script kept)
+    outer: str  # inside sh -c: the enclosing segment text before the sh, else ""
+
+
+def expand(p: str) -> str:
+    home = os.environ.get("HOME") or str(Path.home())
+    tmp = os.environ.get("TMPDIR") or tempfile.gettempdir()
+    p = re.sub(r"^~(?=/|$)", lambda _: home, p)
+    p = p.replace("${HOME}", home).replace("$HOME", home).replace("${TMPDIR}", tmp).replace("$TMPDIR", tmp)
+    return os.path.normcase(os.path.realpath(p))
+
+
+def under(p: str, root: str) -> bool:
+    return p == root or p.startswith(root.rstrip(os.sep) + os.sep)
+
+
+def read_text(path: Path) -> str:
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise Refused(f"{path.name}: UTF-8로 읽을 수 없다(바이트 {exc.start})") from exc
+
+
+def read_lines(path: Path) -> list[str]:
+    return read_text(path).splitlines()
+
+
+def logical(lines: list[str]) -> list[tuple[int, str]]:
+    """Join backslash-continued lines; each logical line keeps the number of its first physical line."""
+    out: list[tuple[int, str]] = []
+    k = 0
+    while k < len(lines):
+        n, text = k + 1, lines[k]
+        while (len(text) - len(text.rstrip("\\"))) % 2 == 1 and k + 1 < len(lines):
+            k += 1
+            text = text[:-1] + lines[k]
+        out.append((n, text))
+        k += 1
+    return out
+
+
+def seconds(m: re.Match) -> str:
+    return str(round(float(m.group(1)) * UNIT_SECONDS[m.group(2)]))
+
+
+def segments(line: str) -> list[tuple[str, str]]:
+    """Split a shell line at unquoted ; && || | &. Returns (raw text, scan text) per segment.
+
+    The scan text drops single-quoted strings and double-quoted strings without $( (grep patterns,
+    printf records) except the script of sh/bash/zsh -c in either quote kind, and stops at an unquoted
+    comment.
+    """
+    out: list[tuple[str, str]] = []
+    scan: list[str] = []
+    start = i = 0
+    quote = ""
+    keep = False
+    dq = 0
+    while i < len(line):
+        c = line[i]
+        if quote == "'":
+            if c == "'":
+                quote = ""
+            elif keep:
+                scan.append(c)
+            i += 1
+            continue
+        if c == "\\" and i + 1 < len(line):
+            scan.append(line[i : i + 2])
+            i += 2
+            continue
+        if quote == '"':
+            if c == '"':
+                quote = ""
+                if not keep:
+                    if "$(" not in "".join(scan[dq:]):
+                        del scan[dq:]  # a literal string (pgrep/grep pattern), not a command
+                    scan.append(c)
+            else:
+                scan.append(c)
+            i += 1
+            continue
+        if c in "'\"":
+            quote, keep = c, bool(SHC_END.search("".join(scan)))
+            if c == '"' and not keep:
+                scan.append(c)
+            dq = len(scan)
+            i += 1
+            continue
+        if c == "#" and (i == 0 or line[i - 1] in " \t;&|("):
+            break
+        sep = next((s for s in ("&&", "||", ";", "|", "&") if line.startswith(s, i)), "")
+        if sep and not (sep == "&" and i > 0 and line[i - 1] in "<>"):
+            out.append((line[start:i], "".join(scan)))
+            scan, i = [], i + len(sep)
+            start = i
+            continue
+        scan.append(c)
+        i += 1
+    out.append((line[start:i], "".join(scan)))
+    return [(r.strip(), s) for r, s in out if r.strip()]
+
+
+def units(line: str) -> list[Unit]:
+    """Command units: segments, and inside a kept sh -c script its own segments (one level)."""
+    out: list[Unit] = []
+    for raw, scan in segments(line):
+        text = scan.strip()
+        m = SHC.search(text)
+        if not m or not text[m.end() :].strip():
+            out.append(Unit(raw, text, ""))
+            continue
+        outer = text[: m.start()].strip()
+        out.append(Unit(raw, outer, ""))
+        out += [Unit(raw, sub.strip(), outer) for _, sub in segments(text[m.end() :])]
+    return out
+
+
+def head(text: str) -> str:
+    """The command word of a unit: strip shell keywords, assignments, xargs/env/timeout wrappers."""
+    t = text.strip()
+    while (m := LEAD.match(t)) and m.end() > 0:
+        t = t[m.end() :]
+    return t
+
+
+def net_label(text: str) -> str:
+    label = re.sub(r"\s+(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?)", "", text)
+    return re.sub(r"\s+", " ", label)
+
+
+class Evidence:
+    def __init__(self, e: Path, spec: dict, task_text: str):
+        self.e = e
+        self.spec = spec
+        self.task = task_text
+        self.e_path = os.path.normcase(os.path.realpath(e))
+        self.w_path = expand(spec.get("w_def", DEFAULT_W))
+        e_def = spec.get("e_def")
+        if e_def is not None and expand(e_def) != self.e_path:
+            raise Refused(f"spec e_def {e_def!r}는 {e}가 아니다")
+        self.allow = [expand(a) for a in (*DEFAULT_ALLOW, *spec.get("allow_paths", []))]
+        self.rewrite_ok = COMMON_REWRITE | set(spec.get("rewrite_ok", []))
+        cmd = e / "commands.txt"
+        if not cmd.is_file() or cmd.stat().st_size == 0:
+            raise Refused("commands.txt가 없거나 비었다")
+        self.commands = read_lines(cmd)
+        self.scripts: dict[str, list[str]] = {}
+        for p in sorted(e.glob("*-cmd.sh")):
+            if not p.is_file():
+                raise Refused(f"{p.name}: 파일이 아니다")
+            self.scripts[p.name] = read_lines(p)
+        self.recs: dict[str, bytes] = {}
+        self.bad_recs: list[str] = []
+        for p in sorted(e.glob("rec-l*.txt"), key=lambda q: (len(q.name), q.name)):
+            if REC_NAME.match(p.name) and p.is_file():
+                read_text(p)
+                self.recs[p.name] = p.read_bytes()
+            else:
+                self.bad_recs.append(p.name)
+
+    def verbatim(self, raw: str) -> bool:
+        body = PREFIX.sub("", raw).strip()
+        return bool(self.task) and len(body) >= 8 and body in self.task
+
+    def aliases(self, line: str) -> tuple[dict[str, str], list[str]]:
+        roots = {"E": self.e_path, "W": self.w_path}
+        other = []
+        for name, value in ASSIGN.findall(line):
+            if "/" not in value:
+                continue
+            p = expand(value)
+            if p in (self.e_path, self.w_path):
+                roots[name] = p
+            else:
+                roots.pop(name, None)
+                if name in ("E", "W"):
+                    other.append(f"{name}={value}")
+        return roots, other
+
+    def allowed(self, p: str, roots: dict[str, str]) -> bool:
+        if any(under(p, r) for r in roots.values()):
+            return True
+        return any(fnmatch.fnmatch(p, a) or under(p, a) for a in self.allow)
+
+    def outside(self, line: str) -> list[str]:
+        roots, other = self.aliases(line)
+        found = list(other)
+        for rx in PATHS:
+            for m in rx.finditer(line):
+                tok = m.group(1)
+                if rx is PATHS[1]:
+                    tok = "$HOME" + tok
+                if tok.rstrip("/") in BARE_ROOTS:
+                    continue  # "$HOME" alone is a search string (home-path check), not a path
+                if not self.allowed(expand(tok), roots) and tok not in found:
+                    found.append(tok)
+        for m in VAR_PATH.finditer(line):
+            var, rest = m.groups()
+            if var in roots and ".." in rest.split("/"):
+                p = os.path.normcase(os.path.normpath(roots[var] + rest))
+                tok = f"${var}{rest}"
+                if not self.allowed(p, roots) and tok not in found:
+                    found.append(tok)
+        for m in REL_UP.finditer(line):
+            if m.group(0) not in found:
+                found.append(m.group(0))
+        return found
+
+
+def block_at(lines: list[str], block: list[str]) -> list[int]:
+    if not block:
+        return []
+    k = len(block)
+    return [i + 1 for i in range(len(lines) - k + 1) if lines[i : i + k] == block]
+
+
+def rec_check(ev: Evidence) -> list[str]:
+    """The common-39 ④ check: '<name> not-run' and '<name> no-final-newline', in number order."""
+    out = []
+    for name, data in ev.recs.items():
+        pats = set(data.decode("utf-8").splitlines())
+        n = sum(1 for ln in ev.commands if ln in pats)  # grep -c -x -F -f <rec> commands.txt
+        if n < data.count(b"\n"):
+            out.append(f"{name} not-run")
+        if not data.endswith(b"\n"):
+            out.append(f"{name} no-final-newline")
+    return out
+
+
+def audit(ev: Evidence) -> Audit:
+    a = Audit()
+    cmd = ev.commands
+    writes: dict[str, list[tuple[int, str]]] = {}
+    runs: dict[str, list[int]] = {}
+    seen: set[tuple[str, int, int, int]] = set()
+
+    def note(key: str, text: list[str], needs: bool, tokens: tuple[str, ...] = ()) -> None:
+        if all(en.key != key for en in a.entries):
+            a.entries.append(Entry(key, text, needs, tokens))
+
+    def scan_line(loc: str, n: int, line: str, origin: int, via: str) -> None:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            return
+        verb = ev.verbatim(stripped)
+        tag = f"{loc}:{n}" if loc != "commands.txt" else str(n)
+        for k, u in enumerate(units(stripped)):
+            for m in NET.finditer(u.text):
+                if (loc, n, k, m.start()) in seen:
+                    continue
+                seen.add((loc, n, k, m.start()))
+                label = net_label(m.group(1))
+                t = TIMEOUT.search(u.text[: m.start()]) or TIMEOUT.search(u.outer)
+                if t:
+                    a.wrapped.append((loc, n, label, seconds(t)))
+                    continue
+                v = verb or ev.verbatim(u.raw)
+                a.unwrapped.append((loc, n, label, v))
+                if not v:
+                    note(f"nowrap:{tag}", [f"{tag} {label}: /usr/bin/timeout 없음", "  " + u.raw], True)
+            h = head(u.text)
+            if EVAL_HEAD.match(h):
+                note(f"eval:{tag}", [f"{tag} {stripped}"], not verb)
+            if RM_HEAD.match(h) or RM_ANY.search(h):
+                note(f"rm:{tag}", [f"{tag} {stripped}"], not verb)
+        out = ev.outside(stripped)
+        if out:
+            note(f"out:{tag}", [f"{tag} " + " · ".join(out), "  " + stripped], not verb, tuple(out))
+        roots, _ = ev.aliases(stripped)
+        for rx in (WRITE, TEE):
+            for var, name in rx.findall(stripped):
+                if roots.get(var) == ev.e_path or (var not in roots and var == "E"):
+                    writes.setdefault(name, []).append((origin, via))
+
+    lines = logical(cmd)
+    after_run: set[int] = set()
+    for idx, (n, line) in enumerate(lines):
+        s = line.strip()
+        if s.startswith("#"):
+            if re.match(r"^#\s*정정", s):
+                m = re.match(r"^#\s*정정\s*:?\s*(\d+)", s)
+                if not m:
+                    note(f"fix:{n}", [f"{n} {s}", "  대상 줄 번호가 없다"], True)
+                    continue
+                t = int(m.group(1))
+                ok = bool(re.match(r"^# 정정: \d+(?!\d)", s))
+                ok = ok and 1 <= t < n and not cmd[t - 1].lstrip().startswith("#")
+                body = [f"{n} {s}", f"  대상 {t}: {cmd[t - 1] if 1 <= t <= len(cmd) else '(없는 줄)'}"]
+                note(f"fix:{n}", body, not ok)
+            else:
+                note(f"comment:{n}", [f"{n} {s}", "  # 정정: 말고는 # 줄을 쓰지 않는다(공통 34)"], True)
+            continue
+        h = HASH.match(s)
+        if h:
+            if idx not in after_run:
+                note(f"hashonly:{n}", [f"{n} 앞 줄이 스크립트 실행 기록이 아닌 해시 줄"], True)
+            continue
+        if HASH_CMD.match(s):
+            continue
+        runm = RUN.search(s)
+        if runm and ev.aliases(s)[0].get(runm.group(3)) == ev.e_path:
+            name = runm.group(5)
+            runs.setdefault(name, []).append(n)
+            after_run.add(idx + 1)
+            if runm.group(1, 2, 4, 6) != ("sh", '"', "", '"'):
+                note(f"runfmt:{n}", [f'{n} {s}: 실행 줄 꼴이 sh "$E/{name}"가 아니다'], True)
+            nn, nxt = lines[idx + 1] if idx + 1 < len(lines) else (n + 1, "")
+            nxt = nxt.strip()
+            hm = HASH.match(nxt)
+            if name not in ev.scripts:
+                note(f"nofile:{n}", [f"{n} {s}: {name}가 지금 없다"], True)
+            elif not hm:
+                note(f"nohash:{n}", [f"{n} {s}: 다음 줄이 해시 값이 아니다 — {nxt[:80]}"], True)
+            else:
+                got = hashlib.sha256((ev.e / name).read_bytes()).hexdigest()
+                if hm.group(1) != got:
+                    a.errors.append(f"commands.txt {nn}: {name} 해시가 지금 파일과 다르다({got[:12]})")
+                listed = hm.group(2)
+                if listed is None:
+                    note(f"hashfmt:{nn}", [f"{nn} 해시 값만 있고 파일 이름이 없다({name})"], False)
+                elif listed != name and listed.rsplit("/", 1)[-1] == name:
+                    note(f"hashfmt:{nn}", [f"{nn} 해시 줄에 경로가 있다({listed})"], False)
+                elif listed != name:
+                    a.errors.append(f"commands.txt {nn}: 해시 줄 이름 {listed} != {name}")
+            if name in ev.scripts:
+                for k, sl in logical(ev.scripts[name]):
+                    scan_line(name, k, sl, n, name)
+            continue
+        scan_line("commands.txt", n, line, n, "")
+
+    for name, slines in ev.scripts.items():
+        a.scripts.append(name)
+        if name not in runs:
+            note(f"norec:{name}", [f"{name}: commands.txt에 실행 기록이 없다"], True)
+            for k, sl in logical(slines):
+                scan_line(name, k, sl, -1, name)
+        if not (slines and slines[0].startswith("# J-")):
+            note(f"head:{name}", [f"{name}: 첫 줄이 '# J-'로 시작하지 않는다"], True)
+        if any(sl.startswith(("```", "~~~")) for sl in slines):
+            a.errors.append(f"{name}: 펜스처럼 시작하는 줄이 있다")
+
+    same: dict[bytes, list[str]] = {}
+    for name, data in ev.recs.items():
+        same.setdefault(data, []).append(name)
+    for name, data in ev.recs.items():
+        text = data.decode("utf-8")
+        rlines = text.splitlines()
+        group = same[data]
+        probs = []
+        if not data:
+            probs.append("빈 파일")
+        elif not data.endswith(b"\n"):
+            probs.append("끝 줄바꿈 없음")
+        if any(ln.lstrip().startswith("#") for ln in rlines):
+            probs.append("# 줄이 있다")
+        if any(ln.startswith(("```", "~~~")) for ln in rlines):
+            a.errors.append(f"{name}: 펜스처럼 시작하는 줄이 있다")
+        at = block_at(cmd, rlines)
+        if rlines and not at:
+            probs.append("내용이 commands.txt에 없다(쓰고 돌리지 않았거나 cat 없이 돌렸다)")
+            for k, rl in logical(rlines):
+                scan_line(name, k, rl, -1, name)
+        elif at and len(at) < len(group) and name == group[-1]:
+            probs.append(
+                f"같은 내용의 rec 파일 {len(group)}개(" + "·".join(group) + f") 중 {len(at)}번만 있다"
+            )
+        if len(at) > len(group) and name == group[0]:
+            body = [
+                f"{name}: 내용이 commands.txt에 {len(at)}번 — 줄 "
+                + "·".join(map(str, at))
+                + (
+                    f"(같은 내용의 rec 파일 {len(group)}개: " + "·".join(group) + ")"
+                    if len(group) > 1
+                    else ""
+                )
+            ]
+            note(f"rerun:{name}", body, True)
+        if probs:
+            note(f"rec:{name}", [f"{name}: " + ", ".join(probs)], True)
+    nums = {int(REC_NAME.match(name).group(1)) for name in ev.recs}
+    for k in range(1, max(nums, default=0) + 1):
+        if k not in nums:
+            note(f"recgap:{k}", [f"rec-l{k}.txt가 없다(번호의 빈자리)"], True)
+    for name in ev.bad_recs:
+        note(f"rec:{name}", [f"{name}: 이름이 rec-l<번호>.txt 꼴이 아니다"], True)
+
+    for name, lines_ in runs.items():
+        if len(lines_) > 1:
+            note(
+                f"rerun:{name}",
+                [f"{name}: 실행 기록 {len(lines_)}회 — 줄 " + "·".join(map(str, lines_))],
+                True,
+            )
+    for name, ws in sorted(writes.items()):
+        origins = sorted({o for o, _ in ws if o > 0})
+        vias = {v for _, v in ws}
+        if len(origins) < 2 or name in ev.rewrite_ok:
+            continue
+        if len(vias) == 1 and "" not in vias:
+            continue  # only reruns of one script: reported once as rerun:<script>
+        note(
+            f"dup:{name}",
+            [f"{name}: 같은 이름에 쓰는(>) 기록 {len(origins)}곳 — 줄 " + "·".join(map(str, origins))],
+            True,
+        )
+    if any(sl.startswith(("```", "~~~")) for sl in cmd):
+        a.errors.append("commands.txt: 펜스처럼 시작하는 줄이 있다")
+    a.entries = fold_out(a.entries)
+    return a
+
+
+def fold_out(entries: list[Entry]) -> list[Entry]:
+    """One out: entry per set of outside paths: later lines with the same set are listed in the first."""
+    first: dict[tuple[tuple[str, ...], bool], Entry] = {}
+    kept = []
+    for en in entries:
+        if en.key.startswith("out:"):
+            group = (en.tokens, en.needs_note)
+            if group in first:
+                first[group].text.append("  같은 경로: " + en.key[4:])
+                continue
+            first[group] = en
+        kept.append(en)
+    return kept
+
+
+def audit_log(a: Audit) -> str:
+    out = ["== 과정 기록"]
+    for en in a.entries:
+        out.append(f"[{en.key}]" + (" 설명 필요" if en.needs_note else ""))
+        out.extend("  " + t for t in en.text)
+    out.append("== 규칙 5 감사(명령 조각마다)")
+    out.extend(f"wrapped {loc}:{n} {label} {sec}" for loc, n, label, sec in a.wrapped)
+    out.extend(
+        f"not-wrapped {loc}:{n} {label}" + (" 과제 글 그대로" if v else "")
+        for loc, n, label, v in a.unwrapped
+    )
+    out.append(f"wrapped {len(a.wrapped)}")
+    out.append(f"not_wrapped {len(a.unwrapped)}")
+    out.extend(f"ERROR {e}" for e in a.errors)
+    return "\n".join(out) + "\n"
+
+
+def rule5_line(a: Audit) -> str:
+    secs: dict[str, int] = {}
+    for *_, s in a.wrapped:
+        secs[s] = secs.get(s, 0) + 1
+    by = "·".join(f"{s}초 {secs[s]}곳" for s in sorted(secs, key=int))
+    items = []
+    for loc, n, label, v in a.unwrapped:
+        where = f"{n}번 줄" if loc == "commands.txt" else f"{loc} {n}번 줄"
+        items.append(f"{where} {label}" + ("(과제 글 그대로)" if v else ""))
+    tail = ": " + ", ".join(items) if items else ""
+    return (
+        f"- 규칙 5: 도구 감사로 셌다(명령 조각마다, git -C 꼴 포함) — 감싼 명령 {len(a.wrapped)}곳"
+        + (f"({by})" if by else "")
+        + f", 감싸지 않은 명령 {len(a.unwrapped)}곳{tail} — body-audit.log"
+    )
+
+
+def is_str_list(v: object, nonempty: bool = False) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) for x in v) and (bool(v) or not nonempty)
+
+
+def check_form(chk: object, where: str) -> None:
+    if not isinstance(chk, dict):
+        raise Refused(f"{where}: 검사는 {{f = …, <연산> = …}} 표여야 한다")
+    ops = [k for k in chk if k in OPS]
+    if len(ops) != 1 or set(chk) - {"f", "line", *OPS}:
+        raise Refused(f"{where}: 검사 꼴이 틀렸다(연산 하나와 f, 선택 line): {chk}")
+    f = chk.get("f")
+    if not (isinstance(f, str) or is_str_list(f, nonempty=True)):
+        raise Refused(f"{where}: f는 파일 이름이나 비지 않은 이름 목록이어야 한다: {chk}")
+    line = chk.get("line", 1)
+    if isinstance(line, bool) or not isinstance(line, int) or line < 1:
+        raise Refused(f"{where}: line은 1 이상의 정수여야 한다: {chk}")
+    op, want = ops[0], chk[ops[0]]
+    if op in ("empty", "exists"):
+        if want is not True:
+            raise Refused(f"{where}: {op}의 값은 true뿐이다: {chk}")
+    elif op == "ge":
+        if isinstance(want, bool) or not isinstance(want, int) or want < 0:
+            raise Refused(f"{where}: ge의 값은 0 이상의 정수여야 한다: {chk}")
+    elif isinstance(want, bool) or not isinstance(want, (str, int)):
+        raise Refused(f"{where}: {op}의 값은 문자열(또는 정수)이어야 한다: {chk}")
+    elif op in ("first_prefix", "contains") and str(want) == "":
+        raise Refused(f"{where}: {op}의 값이 비었다: {chk}")
+
+
+def check_spec(spec: dict) -> None:
+    bad = set(spec) - SPEC_KEYS
+    if bad:
+        raise Refused(f"spec에 모르는 키 {sorted(bad)}")
+    for key in ("task", "w_def", "e_def", "changed_files", "criteria_start"):
+        if key in spec and not isinstance(spec[key], str):
+            raise Refused(f"spec {key}는 문자열이어야 한다")
+    for key in ("allow_paths", "rewrite_ok", "size_list"):
+        if key in spec and not is_str_list(spec[key]):
+            raise Refused(f"spec {key}는 문자열 목록이어야 한다")
+    cf = spec.get("checks_files", "checks.log")
+    if not (isinstance(cf, str) or is_str_list(cf, nonempty=True)):
+        raise Refused("spec checks_files는 파일 이름이나 비지 않은 이름 목록이어야 한다")
+    for table, keys in TABLE_KEYS.items():
+        rows = spec.get(table, [])
+        if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):
+            raise Refused(f"spec {table}는 [[{table}]] 표여야 한다")
+        for row in rows:
+            if set(row) - keys:
+                raise Refused(f"spec {table} 표에 모르는 키 {sorted(set(row) - keys)}")
+    for r in spec.get("result", []):
+        if not isinstance(r.get("file"), str):
+            raise Refused("spec result의 file은 파일 이름이어야 한다")
+    for c in spec.get("criterion", []):
+        cid = c.get("id")
+        if not isinstance(cid, str) or not re.fullmatch(r"[a-z]", cid):
+            raise Refused(f"spec criterion id는 영문 소문자 한 글자여야 한다: {cid!r}")
+        if not isinstance(c.get("p", False), bool):
+            raise Refused(f"({cid}) p는 true나 false여야 한다")
+        checks = c.get("checks")
+        if not isinstance(checks, list) or (not checks and not c.get("p")):
+            raise Refused(f"({cid}) checks는 검사 목록이어야 한다(공통 (P) 말고는 하나 이상)")
+        for chk in checks:
+            check_form(chk, f"({cid})")
+    for o in spec.get("override", []):
+        if o.get("verdict") not in ("충족", "미충족") or not isinstance(o.get("ruling"), str):
+            raise Refused(f"override ({o.get('id')})의 verdict는 충족·미충족, ruling은 비지 않아야 한다")
+        if not o["ruling"].strip():
+            raise Refused(f"override ({o.get('id')})의 verdict는 충족·미충족, ruling은 비지 않아야 한다")
+
+
+def load_spec(path: Path, required: bool) -> dict:
+    if not path.is_file():
+        if required:
+            raise Refused(f"spec 없음: {path.name}")
+        return {}
+    spec = tomllib.loads(read_text(path))
+    check_spec(spec)
+    return spec
+
+
+def load_notes(path: Path) -> dict[str, list[tuple[int, str]]]:
+    sections: dict[str, list[tuple[int, str]]] = {}
+    cur = None
+    for n, line in enumerate(read_lines(path), 1):
+        if line.startswith("@"):
+            cur = line[1:].strip()
+            if cur in sections:
+                raise Refused(f"{path.name}:{n}: @{cur}가 두 번 나온다")
+            sections[cur] = []
+        elif cur is None:
+            if line.strip():
+                raise Refused(f"{path.name}:{n}: 첫 @ 머리 앞에 글이 있다")
+        else:
+            sections[cur].append((n, line))
+    unknown = set(sections) - set(NOTE_SECTIONS)
+    if unknown:
+        raise Refused(f"notes: 모르는 머리 {sorted(unknown)}")
+    return {k: [(n, ln) for n, ln in v if ln.strip()] for k, v in sections.items()}
+
+
+def texts(notes: dict[str, list[tuple[int, str]]], sec: str) -> list[str]:
+    return [ln for _, ln in notes.get(sec, [])]
+
+
+def read_value(e: Path, check: dict, cid: str = "") -> tuple[str, str]:
+    names = check["f"] if isinstance(check["f"], list) else [check["f"]]
+    for name in names:
+        if (e / name).is_file():
+            return name, read_text(e / name)
+    raise Refused((f"({cid}) " if cid else "") + "근거 파일 없음: " + " 또는 ".join(names))
+
+
+def judge(e: Path, check: dict, cid: str = "") -> tuple[bool, str, str]:
+    """One spec check: (ok, actual text, expected text)."""
+    check_form(check, f"({cid})")
+    op = next(k for k in check if k in OPS)
+    want = check[op]
+    name, text = read_value(e, check, cid)
+    lines = text.splitlines()
+    sel = text
+    if "line" in check:
+        k = check["line"]
+        if k > len(lines):
+            raise Refused(f"({cid}) {name}에 {k}번째 줄이 없다({len(lines)}줄)")
+        lines = [lines[k - 1]]
+        sel = lines[0]
+        name = f"{name} {k}번째 줄"
+    got = "\n".join(lines)
+    w = str(want)
+    if op == "eq":
+        w = w.rstrip("\n")
+        ok, actual = got == w, f"{name} {got.replace(chr(10), '·')}"
+    elif op == "last":
+        last = next((ln for ln in reversed(lines) if ln.strip()), "")
+        ok, actual = last == w, f"{name} 끝 줄 {last}"
+    elif op == "first_prefix":
+        first = lines[0] if lines else ""
+        ok, actual = first.startswith(w), f"{name} 첫 줄 {first[: len(w) + 20]}"
+    elif op == "empty":
+        w = "빈 줄" if "line" in check else "빈 파일"
+        ok = sel == ""
+        actual = f"{name} " + (w if ok else f"{len(sel.encode())}바이트")
+    elif op == "exists":
+        ok, actual = True, f"{name} 있음"
+    elif op == "ge":
+        ok = bool(re.fullmatch(r"[0-9]+", got.strip())) and int(got.strip()) >= want
+        actual = f"{name} {got.replace(chr(10), '·')}"
+    else:
+        n = sum(w in ln for ln in lines)
+        ok, actual = n >= 1, f"{name}에 {w} {n}줄"
+    return ok, actual, EXPECT[op].format(w=w)
+
+
+def criteria_block(task: str, start: str) -> tuple[list[str], list[str]]:
+    lines = task.splitlines()
+    idx = [i for i, ln in enumerate(lines) if ln.strip().startswith(start)]
+    if len(idx) != 1:
+        raise Refused(f"task.txt에 {start!r}로 시작하는 줄이 {len(idx)}개다(1이어야 한다)")
+    block = []
+    for ln in lines[idx[0] :]:
+        if block and re.match(r"^- \*\*", ln):
+            break
+        block.append(ln)
+    if any(ln.startswith("~~~") for ln in block):
+        raise Refused("완료 기준 글에 ~~~ 줄이 있다")
+    ids = [m.group(1) for ln in block if (m := re.match(r"^\s+- \(([a-z])\)", ln))]
+    return block, ids
+
+
+def criteria_lines(e: Path, spec: dict, ids: list[str]) -> tuple[list[str], bool]:
+    crits = spec.get("criterion", [])
+    if [c.get("id") for c in crits] != ids:
+        raise Refused(f"spec criterion id {[c.get('id') for c in crits]} != 완료 기준 글 {ids}")
+    over: dict[str, dict] = {}
+    for o in spec.get("override", []):
+        if o.get("id") in over:
+            raise Refused(f"override ({o.get('id')})가 두 번 나온다")
+        over[o.get("id")] = o
+    unknown = set(over) - {c["id"] for c in crits}
+    if unknown:
+        raise Refused(f"override id {sorted(unknown)}가 완료 기준에 없다")
+    out, unmet = [], False
+    for c in crits:
+        cid = c["id"]
+        if c.get("p"):
+            if cid in over:
+                raise Refused(f"override ({cid}): 공통 (P) 기준은 영록 판정으로 바꾸지 않는다")
+            if not (e / "checklist.diff").exists() and not (e / "ph-unfilled.log").exists():
+                out.append(P_TODO.format(c=cid))
+                continue
+            for chk in [
+                {"f": "checklist.diff", "eq": "exit=0"},
+                {"f": "ph-unfilled.log", "eq": "0"},
+                *c["checks"],
+            ]:
+                ok, actual, want = judge(e, chk, cid)
+                if not ok:
+                    raise Refused(f"({cid}) 공통 (P)의 근거가 기대와 다르다: {actual}(기대 {want})")
+            out.append(P_DONE.format(c=cid))
+            continue
+        results = [judge(e, chk, cid) for chk in c["checks"]]
+        shown = [actual if ok else f"{actual}(기대 {want})" for ok, actual, want in results]
+        failed = [s for (ok, _, _), s in zip(results, shown, strict=True) if not ok]
+        if cid in over:
+            o = over[cid]
+            state = "미충족" if failed else "충족"
+            if o["verdict"] == "미충족":
+                unmet = True
+                verdict = "**미충족**(영록 판정)"
+            else:
+                verdict = "충족(영록 판정)"
+            out.append(f"- ({cid}) {verdict} — {o['ruling']} — 검사 {state}: " + ", ".join(shown))
+            continue
+        if failed:
+            unmet = True
+            out.append(f"- ({cid}) **미충족** — 기대와 다른 것: " + ", ".join(failed))
+        else:
+            out.append(f"- ({cid}) 충족 — " + ", ".join(shown))
+    return out, unmet
+
+
+def last_record_is_tool(ev: Evidence) -> bool:
+    recs = [ln.strip() for ln in ev.commands if ln.strip() and not ln.lstrip().startswith("#")]
+    if not recs:
+        return False
+
+    def runs_tool(line: str) -> bool:
+        return any(TOOL_RUN.search(u.text) for u in units(line))
+
+    if HASH.match(recs[-1]) and len(recs) > 1:
+        m = RUN.search(recs[-2])
+        return bool(m) and any(runs_tool(ln) for ln in ev.scripts.get(m.group(5), []))
+    return runs_tool(recs[-1])
+
+
+def lint(
+    e: Path, notes: dict[str, list[tuple[int, str]]], a: Audit, allowed: set[str], notes_name: str
+) -> list[str]:
+    errs = []
+    kinds = {k: [en.key for en in a.entries if en.key.startswith(k + ":")] for k in NEG_KINDS}
+    for sec in NOTE_SECTIONS:
+        for n, ln in notes.get(sec, []):
+            where = f"{notes_name}:{n} @{sec}"
+            if sec == "일탈" and (km := KEYED.match(ln)):
+                ln = km.group(2)  # the key names a ledger entry, not a cited file
+            if sec not in NO_CITED:
+                for name in CITED.findall(ln):
+                    if name not in allowed and not (e / name).exists():
+                        errs.append(f"{where} 근거 파일 없음 {name}: {ln[:60]}")
+            if sec not in NO_FUTURE:
+                for w in FUTURE:
+                    if w in ln:
+                        errs.append(f"{where} 과거형이 아닌 말 '{w}': {ln[:60]}")
+            for w in ABSOLUTE:
+                if w in ln and not COUNTED.search(ln):
+                    errs.append(f"{where} '{w}'에 'N개 중 N개' 꼴의 수가 없다: {ln[:60]}")
+            if any(t in ln for t in NEGATION):
+                for kind, words in NEG_KINDS.items():
+                    if kinds[kind] and any(w in ln for w in words):
+                        errs.append(f"{where} 부정문이 과정 기록 {kinds[kind]}와 어긋난다: {ln[:60]}")
+    return errs
+
+
+def fence(text_lines: list[str], lang: str) -> list[str]:
+    return [f"```{lang}", *text_lines, "```"]
+
+
+def sha_lines(e: Path, names: list[str]) -> list[str]:
+    return [f"{hashlib.sha256((e / n).read_bytes()).hexdigest()}  {n}" for n in sorted(names)]
+
+
+def build(
+    e: Path,
+    spec: dict,
+    notes: dict[str, list[tuple[int, str]]],
+    a: Audit,
+    ev: Evidence,
+    rules: int,
+    scripts_mode: str = "hash",
+    notes_name: str = "body-notes.txt",
+) -> tuple[str, bool]:
+    errs: list[str] = []
+    out = ["## 요약", "", *texts(notes, "요약"), "", "## 바뀐 파일", ""]
+    changed = spec.get("changed_files", "branch-files.log")
+    _, text = read_value(e, {"f": changed})
+    out += [f"- `{p}`" for p in text.splitlines() if p.strip()] + ["", "## 결과", ""]
+    out += texts(notes, "결과")
+    for r in spec.get("result", []):
+        name, body = read_value(e, {"f": r["file"]})
+        lines = body.splitlines()
+        if any(ln.startswith(("```", "~~~")) for ln in lines):
+            errs.append(f"{name}: 펜스처럼 시작하는 줄이 있다")
+        out += ["", f"- {name}({len(lines)}줄):", "", *fence(lines, "text")]
+    block, ids = criteria_block(ev.task, spec.get("criteria_start", "- **완료 기준**"))
+    crit, unmet = criteria_lines(e, spec, ids)
+    out += ["", "## 완료 기준 대조", "", "~~~", *block, "~~~", "", *crit, "", "## 실행한 명령", ""]
+    out.append(
+        f"도구({TOOL})가 만든 절이다 — commands.txt {len(ev.commands)}줄 전체(도구를 부른 기록 줄까지), "
+        f"스크립트 파일 {len(ev.scripts)}개, rec 파일 {len(ev.recs)}개, 과정 기록."
+    )
+    out.append("")
+    big = len(ev.commands) > 200
+    out += (["<details>"] if big else []) + fence(ev.commands, "text") + (["</details>"] if big else [])
+    if scripts_mode == "paste":
+        for name, lines in ev.scripts.items():
+            out += ["", f"- {name}:", "", *fence(lines, "sh")]
+    elif ev.scripts:
+        out += ["", *fence(sha_lines(e, list(ev.scripts)), "text"), ""]
+        out += [
+            f"- 만들었지만 돌리지 않은 스크립트: {en.key[6:]}"
+            for en in a.entries
+            if en.key.startswith("norec:")
+        ]
+        out.append(HASH_NOTE)
+    if ev.recs:
+        out += ["", *fence(sha_lines(e, list(ev.recs)), "text")]
+        checks = rec_check(ev)
+        if checks:
+            out += ["", *(f"- rec 파일 확인: {c}" for c in checks)]
+    out += ["", f"과정 기록({len(a.entries)}개, 도구가 commands.txt·스크립트·rec 파일에서 뽑았다):", ""]
+    rec = [ln for en in a.entries for ln in (f"[{en.key}]", *en.text)] or ["(없음)"]
+    out += fence(rec, "text")
+    keyed = {}
+    for n, ln in notes.get("일탈", []):
+        m = KEYED.match(ln)
+        if not m:
+            errs.append(f"{notes_name}:{n} @일탈 줄 꼴은 '<키>: <설명>': {ln[:60]}")
+            continue
+        keyed[m.group(1)] = m.group(2)
+    need = [en.key for en in a.entries if en.needs_note]
+    errs += [f"@일탈에 설명 없음: {k}" for k in need if k not in keyed]
+    errs += [f"@일탈의 키가 과정 기록에 없다: {k}" for k in keyed if k not in {en.key for en in a.entries}]
+    if keyed:
+        out += ["", "과정 기록 설명:", ""] + [f"- {k}: {v}" for k, v in keyed.items()]
+    sizes = []
+    for name in spec.get("size_list", []):
+        _, body = read_value(e, {"f": name})
+        sizes.append(f"- {name}: {len(body.splitlines())}줄")
+    out += ([""] + sizes if sizes else []) + ["", "## CI", ""]
+    cname, ctext = read_value(e, {"f": spec.get("checks_files", ["checks-2.log", "checks.log"])})
+    rows = [ln for ln in ctext.splitlines() if ln.strip()]
+    passed = sum(1 for ln in rows if ln.split("\t")[1:2] == ["pass"])
+    out += [f"{cname} 표 {len(rows)}행, 둘째 칸 pass {passed}행.", "", *fence(rows, "text")]
+    out += ["", "## 남은 [미확인]", "", *(texts(notes, "미확인") or ["없음"])]
+    out += ["", "## 병합 시 반영", "", *(texts(notes, "병합") or ["없음"]), "", "## 제출 전 점검표", ""]
+    given: dict[int, str] = {}
+    for k, ln in notes.get("점검표", []):
+        m = re.match(r"^규칙 (\d+): (\S.*)$", ln)
+        if not m:
+            errs.append(f"{notes_name}:{k} @점검표 줄 꼴은 '규칙 N: …': {ln[:60]}")
+            continue
+        n = int(m.group(1))
+        if n in (5, 12) or n in given or not 1 <= n <= rules:
+            errs.append(f"{notes_name}:{k} @점검표 규칙 {n}: 도구가 쓰는 줄이거나 겹치거나 범위 밖이다")
+        given[n] = m.group(2)
+    ph = e / "ph-unfilled.log"
+    r12 = R12_TODO
+    if ph.exists():
+        if read_text(ph).strip() != "0":
+            errs.append("ph-unfilled.log가 0이 아니다")
+        r12 = R12_DONE
+    for n in range(1, rules + 1):
+        if n == 5:
+            out.append(rule5_line(a))
+        elif n == 12:
+            out.append(r12)
+        elif n in given:
+            out.append(f"- 규칙 {n}: {given[n]}")
+        else:
+            errs.append(f"@점검표에 규칙 {n} 줄이 없다")
+    out.append("")
+    allowed = {Path(RULES_GLOB).name, *(Path(p).name for p in text.splitlines() if p.strip())}
+    errs += lint(e, notes, a, allowed, notes_name)
+    infence = ""
+    for k, ln in enumerate(out, 1):
+        if not infence and ln[:3] in ("```", "~~~"):
+            infence = ln[:3]
+            continue
+        if infence and ln == infence:
+            infence = ""
+            continue
+        if infence or ln in ("<details>", "</details>"):
+            continue
+        s = EMAIL.sub("", ln)
+        hits = PLACEHOLDER.findall(s) + [w for w in ("todo", "tbd", "xxx", "placeholder") if w in s.lower()]
+        if hits:
+            errs.append(f"초안 {k}번째 줄 펜스 밖 자리표시 글자 {hits}: {ln[:60]}")
+    if errs:
+        raise Refused("\n".join(errs))
+    return "\n".join(out), unmet
+
+
+def count_rules(path: Path | None) -> int:
+    if path is None:
+        home = os.environ.get("HOME") or str(Path.home())
+        found = glob.glob(os.path.join(home, RULES_GLOB))
+        if len(found) != 1:
+            raise Refused(f"규칙 파일이 {len(found)}개다(1이어야 한다)")
+        path = Path(found[0])
+    n = sum(1 for ln in read_lines(path) if re.match(r"^[0-9]+\. \*\*", ln))
+    if n == 0:
+        raise Refused(f"{path}: 규칙 줄이 없다")
+    return n
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(
+        prog="python -m golmok_tools.jaehwan_body",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    ap.add_argument("evidence", type=Path)
+    ap.add_argument("--audit-only", action="store_true")
+    ap.add_argument("--spec", type=Path)
+    ap.add_argument("--notes", type=Path)
+    ap.add_argument("--out", type=Path)
+    ap.add_argument("--rules", type=Path)
+    ap.add_argument("--scripts", choices=("hash", "paste"), default="hash")
+    args = ap.parse_args(argv)
+    e = args.evidence
+    log = e / "body-audit.log"
+    draft = args.out or e / "pr-body.md"
+    a = None
+    try:
+        if not e.is_dir():
+            raise Refused(f"{e}: 폴더가 아니다")
+        if not args.audit_only:
+            draft.unlink(missing_ok=True)
+        spec = load_spec(args.spec or e / "body-spec.toml", required=not args.audit_only or bool(args.spec))
+        task_p = e / "task.txt"
+        if not args.audit_only and not task_p.is_file():
+            raise Refused("task.txt 없음")
+        ev = Evidence(e, spec, read_text(task_p) if task_p.is_file() else "")
+        a = audit(ev)
+        if a.errors:
+            raise Refused("\n".join(a.errors))
+        if args.audit_only:
+            log.write_text(audit_log(a), encoding="utf-8", newline="\n")
+            print(
+                f"audit: 과정 기록 {len(a.entries)}개, "
+                f"wrapped {len(a.wrapped)}, not_wrapped {len(a.unwrapped)}"
+            )
+            return 0
+        if not last_record_is_tool(ev):
+            raise Refused(f"commands.txt의 마지막 기록이 이 도구({TOOL}) 실행이 아니다 — 기록을 먼저 더한다")
+        rules = count_rules(args.rules)
+        notes_p = args.notes or e / "body-notes.txt"
+        notes = load_notes(notes_p)
+        text, unmet = build(e, spec, notes, a, ev, rules, args.scripts, notes_p.name)
+        log.write_text(audit_log(a), encoding="utf-8", newline="\n")
+        draft.write_text(text + "\n", encoding="utf-8", newline="\n")
+    except Exception as exc:
+        why = str(exc) if isinstance(exc, Refused) else f"{type(exc).__name__}: {exc}"
+        if e.is_dir():
+            try:
+                log.write_text(
+                    (audit_log(a) if a else "") + f"REFUSED {why}\n", encoding="utf-8", newline="\n"
+                )
+            except OSError:
+                pass
+        print(f"REFUSED: {why}", file=sys.stderr)
+        return 2
+    chars = len(text) + 1
+    print(f"pr-body: 과정 기록 {len(a.entries)}개, 미충족 {'있음' if unmet else '없음'}, 글자 {chars}")
+    return 3 if unmet else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+```
+
+```python j37b-test-py
+"""J-37/J-37b: golmok_tools.jaehwan_body builds the mechanical PR-body parts from a synthetic evidence."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from golmok_tools import jaehwan_body as jb
+
+# Built line by line: a task-doc fence must not hold a line that starts like a heading or a criteria head.
+TASK = "\n".join(
+    [
+        "J-99 시험 과제",
+        "- **할 일**:",
+        '  1. `/usr/bin/timeout 120 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; '
+        'echo "exit=$?" >> "$E/fetch.log"`',
+        '  2. `cd "$W" && gh pr edit "$(cat "$E/pr-number.log")" --body-file "$E/pr-body-final.md"`',
+        '  3. `rm -rf "$E/mut"; ls ~/.claude/projects/x/memory > "$E/ls.log"`',
+        "- **완료 기준**:",
+        "  - (a) 준비: `fetch.log` 끝 줄 `exit=0`, `sha-same.log` `1`.",
+        "  - (b) CI: `checks-count.log` 첫 줄 `0`.",
+        "  - (c) PR 본문: 공통 완료 기준 (P).",
+        "- **병합 시 반영(영록)**: 없음.",
+        "(공통 소절 견본)",
+        "",
+    ]
+)
+SPEC = """task = "J-99"
+e_def = '$TMPDIR/jaehwan/J-99'
+size_list = ["fetch.log"]
+[[result]]
+file = "sha-same.log"
+[[criterion]]
+id = "a"
+checks = [{f = "fetch.log", last = "exit=0"}, {f = "sha-same.log", eq = "1"}]
+[[criterion]]
+id = "b"
+checks = [{f = ["checks-count-2.log", "checks-count.log"], line = 1, eq = "0"}]
+[[criterion]]
+id = "c"
+p = true
+checks = [{f = "home-path.log", eq = "0"}]
+"""
+RULES = "".join(f"{n}. **규칙 {n}** 설명\n" for n in range(1, 13))
+NOTES = (
+    "@요약\n시험 과제의 요약 한 줄.\n@미확인\n- 없음(시험).\n@병합\n없음\n@점검표\n"
+    + "".join(f"규칙 {n}: 규칙 {n} 일을 했다 — fetch.log\n" for n in (1, 2, 3, 4, 6, 7, 8, 9, 10, 11))
+    + "@일탈\nnowrap:3: 과제에 없는 gh 명령을 시간 한도 없이 돌렸다 — fetch.log\n"
+    + "nowrap:push-cmd.sh:3: 견본 push를 시간 한도 없이 돌렸다 — fetch.log\n"
+)
+TOOL_LINE = 'cd "$W/tools" && .venv/bin/python -m golmok_tools.jaehwan_body "$E" > "$E/body-build.log" 2>&1'
+PURGE = (
+    'D="$TMPDIR/jaehwan/J-23"; H=0123abc; { echo "target $D"; '
+    'git -C "$W" merge-base --is-ancestor "$H" origin/main; A=$?; echo "ancestor=$A"; '
+    'case "$D" in "$TMPDIR/jaehwan/J-"[0-9]*) if [ "$A" = 0 ] && [ "$D" != "$E" ] && [ -d "$D" ]; '
+    'then rm -rf "$D"; echo "rm=$?"; else echo "rm=skipped"; fi;; *) echo "rm=skipped";; esac; '
+    'if [ -e "$D" ]; then echo "exists=1"; else echo "exists=0"; fi; } > "$E/rm-J-23.log" 2>&1'
+)
+
+
+def put(p: Path, text: str) -> Path:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text, encoding="utf-8", newline="\n")
+    return p
+
+
+def sha(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+@pytest.fixture
+def ev(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    e = tmp_path / "jaehwan" / "J-99"
+    put(e / "task.txt", TASK)
+    put(e / "body-spec.toml", SPEC)
+    put(e / "body-notes.txt", NOTES)
+    put(e / "rules.md", RULES)
+    put(e / "fetch.log", "exit=0\n")
+    put(e / "sha-same.log", "1\n")
+    put(e / "checks-count.log", "0\n16\n")
+    put(e / "branch-files.log", "docs/runbooks/x.md\n")
+    put(
+        e / "checks.log",
+        "python (ubuntu-latest, 3.12)\tpass\t1m\thttps://x\t\nrepo-check\tpass\t9s\thttps://y\t\n",
+    )
+    s = put(e / "push-cmd.sh", '# J-99 push\nW="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-99"\n'
+            'git -C "$W" push > "$E/push.log" 2>&1\n')  # fmt: skip
+    cmds = [
+        '/usr/bin/timeout 120 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; '
+        'echo "exit=$?" >> "$E/fetch.log"',
+        'printf x > "$E/sha-same.log"',
+        'cd "$W" && gh pr list > "$E/overlap.log"',
+        'sh "$E/push-cmd.sh"',
+        f"{sha(s)}  push-cmd.sh",
+        TOOL_LINE,
+    ]
+    put(e / "commands.txt", "\n".join(cmds) + "\n")
+    return e
+
+
+def run(e: Path, *extra: str) -> int:
+    return jb.main([str(e), "--rules", str(e / "rules.md"), *extra])
+
+
+def body(e: Path) -> str:
+    return (e / "pr-body.md").read_text(encoding="utf-8")
+
+
+def log(e: Path) -> str:
+    return (e / "body-audit.log").read_text(encoding="utf-8")
+
+
+def add_cmd(e: Path, *lines: str) -> None:
+    with (e / "commands.txt").open("a", encoding="utf-8", newline="\n") as f:
+        f.write("".join(ln + "\n" for ln in lines))
+
+
+def add_spec(e: Path, text: str) -> None:
+    with (e / "body-spec.toml").open("a", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
+def audit_of(e: Path, *lines: str, task: str = TASK, spec: dict | None = None) -> jb.Audit:
+    add_cmd(e, *lines)
+    return jb.audit(jb.Evidence(e, spec or {}, task))
+
+
+def needs(a: jb.Audit) -> dict[str, bool]:
+    return {en.key: en.needs_note for en in a.entries}
+
+
+def entry(a: jb.Audit, key: str) -> list[str]:
+    return next(en.text for en in a.entries if en.key == key)
+
+
+def test_segments_drop_literal_strings_and_keep_sh_c():
+    assert not any(jb.NET.search(s) for _, s in jb.segments('pgrep -fl "gh pr checks" > "$E/p.log"'))
+    assert not any(jb.NET.search(s) for _, s in jb.segments("grep -n -E 'git push|gh ' \"$E/c.txt\""))
+    segs = jb.segments(
+        "/usr/bin/timeout 600 sh -c 'until [ \"$(gh run list)\" -ge 2 ]; do sleep 30; done' sh x"
+    )
+    assert len(segs) == 1 and jb.NET.search(segs[0][1]).group(1) == "until"
+    assert [r for r, _ in jb.segments('a "x;y" && b || c | d; e 2>&1 & f')] == [
+        'a "x;y"',
+        "b",
+        "c",
+        "d",
+        "e 2>&1",
+        "f",
+    ]
+    assert jb.segments('sh -c "gh pr view 1"')[0][1] == "sh -c gh pr view 1"
+
+
+@pytest.mark.parametrize(
+    ("line", "want"),
+    [
+        ('/usr/bin/timeout 130 sh -c "gh pr checks 1 --watch"', [("gh pr checks", "130")]),
+        ('sh -c "gh pr checks 1 --watch"', [("gh pr checks", None)]),
+        ("/bin/sh -c 'gh pr view 1'", [("gh pr view", None)]),
+        ("bash -lc 'git push origin x'", [("git push", None)]),
+        ('git -C "$W" lfs pull > "$E/l.log"', [("git lfs pull", None)]),
+        ('git --no-pager -C "$W" fetch origin', [("git fetch", None)]),
+        ('cd "$W/tools" && .venv/bin/pytest -q', [("pytest", None)]),
+        ('cat pytest.ini "$E/pytest-1.log" tests/pytest/x', []),
+        ("/usr/bin/timeout -k 5 60 gh pr view 1", [("gh pr view", "60")]),
+        ("/usr/bin/timeout 2m curl -sS https://x", [("curl", "120")]),
+        (
+            '/usr/bin/timeout 600 sh -c \'until [ "$(gh run list --commit "$1")" -ge 2 ]; do sleep 30; done\''
+            ' sh "$H"',
+            [("gh run list", "600"), ("until", "600")],
+        ),
+        (
+            "sh -c 'gh pr list > a; /usr/bin/timeout 60 gh pr view 1'",
+            [("gh pr list", None), ("gh pr view", "60")],
+        ),
+        ("x=$(gh api repos/a/b)", [("gh api", None)]),
+        ('echo "$(gh api repos/a/b)" "$(/usr/bin/timeout 5 date)"', [("gh api", None)]),
+        ('gh pr view 1 | /usr/bin/timeout 5 cat > "$E/v.log"', [("gh pr view", None)]),
+        ('/usr/bin/timeout 130 sh -c "sleep 120"', []),
+    ],
+)
+def test_net_forms(ev, line, want):
+    a = audit_of(ev, line, "  --json number")
+    n = len((ev / "commands.txt").read_text(encoding="utf-8").splitlines()) - 1
+    got = [(lab, s) for loc, k, lab, s in a.wrapped if loc == "commands.txt" and k == n]
+    got += [(lab, None) for loc, k, lab, _ in a.unwrapped if loc == "commands.txt" and k == n]
+    assert sorted(got, key=str) == sorted(want, key=str)
+
+
+@pytest.mark.parametrize(
+    ("line", "kind"),
+    [
+        (PURGE, "rm"),
+        ('for f in "$E"/x*; do rm "$f"; done', "rm"),
+        ('{ rm -rf "$E/mut"; }', "rm"),
+        ('ls "$E" | xargs -n 1 rm -f', "rm"),
+        ("sh -c 'rm -rf \"$E/x\"'", "rm"),
+        ('/bin/rm -rf "$E/x"', "rm"),
+        ('command rm -f "$E/x"', "rm"),
+        ('/usr/bin/timeout 5 rm -f "$E/x"', "rm"),
+        ('find "$E" -name "*.tmp" -exec rm -f {} +', "rm"),
+        ('find "$E" -name x -delete', "rm"),
+        ('if true; then eval "$(cat "$E/x")"; fi', "eval"),
+        ('{ eval "$x"; }', "eval"),
+        ("grep -n -e eval -e 'rm -rf' \"$E/commands.txt\"", None),
+        ('echo "rm=$?" > "$E/x.log"', None),
+        ("git rm -q x", None),
+    ],
+)
+def test_rm_eval_per_command(ev, line, kind):
+    a = audit_of(ev, line)
+    kinds = {k.split(":")[0] for k, need in needs(a).items() if k.endswith(":7") and need}
+    assert kinds & {"rm", "eval"} == ({kind} if kind else set())
+
+
+def test_purge_line_refuses_the_negation(ev):
+    add_cmd(ev, PURGE, TOOL_LINE)
+    notes = NOTES.replace("규칙 1: 규칙 1 일을 했다", "규칙 1: 증거 폴더는 지우지 않았다")
+    put(ev / "body-notes.txt", notes + "rm:7: 공통 23의 J-23 폴더 지우기 — rm-J-23.log\nout:7: 같은 줄\n")
+    put(ev / "rm-J-23.log", "rm=0\n")
+    assert run(ev) == 2
+    assert "부정문이 과정 기록 ['rm:7']" in log(ev)
+
+
+def test_negation_lint_uses_task_given_entries_too(ev):
+    a = audit_of(
+        ev, 'W="$HOME/projects/golmok-jaehwan"; rm -rf "$E/mut"; ls ~/.claude/projects/x/memory > "$E/ls.log"'
+    )
+    assert (
+        needs(a)["rm:7"] is False and needs(a)["out:7"] is False
+    )  # PREFIX is stripped before the task match
+    add_cmd(ev, TOOL_LINE)
+    put(ev / "body-notes.txt", NOTES.replace("규칙 1: 규칙 1 일을 했다", "규칙 1: rm 으로 지운 것은 없다"))
+    assert run(ev) == 2
+    assert "부정문이 과정 기록 ['rm:7']" in log(ev)
+
+
+def test_rule5_audit_counts_segments_and_git_dash_c(ev):
+    add_cmd(
+        ev, '/usr/bin/timeout 60 gh pr checks 1 > "$E/a.log"; gh pr checks 1 > "$E/b.log"', "# 정정: 2 — 견본"
+    )
+    a = jb.audit(jb.Evidence(ev, {}, TASK))
+    got = {(loc, n, label, sec) for loc, n, label, sec in a.wrapped}
+    assert got == {("commands.txt", 1, "git fetch", "120"), ("commands.txt", 7, "gh pr checks", "60")}
+    assert [(loc, n, label, v) for loc, n, label, v in a.unwrapped] == [
+        ("commands.txt", 3, "gh pr list", False),
+        ("push-cmd.sh", 3, "git push", False),
+        ("commands.txt", 7, "gh pr checks", False),
+    ]
+    line = jb.rule5_line(a)
+    assert "감싼 명령 2곳(60초 1곳·120초 1곳)" in line and "감싸지 않은 명령 3곳" in line
+    assert "push-cmd.sh 3번 줄 git push" in line
+
+
+def test_ledger_kinds(ev):
+    put(ev / "lost-cmd.sh", "# J-99 never run\necho hi\n/usr/bin/timeout 9 gh pr view 1\ngh pr view 2\n")
+    put(ev / "nohead-cmd.sh", "echo x\n")
+    add_cmd(
+        ev,
+        'eval "$(cat "$E/x-cmd.txt")"',
+        'rm -rf "$TMPDIR/jaehwan/J-98"; echo $? > "$E/rm.rc"',
+        'E="$TMPDIR/jaehwan/J-98"; ls "$E" > /dev/null',
+        'ls ~/.claude/projects/other/memory > "$E/ls.log"',
+        'printf y > "$E/sha-same.log"',
+        'sh "$E/push-cmd.sh"',
+        "shasum -a 256 push-cmd.sh",
+        'sh "$E/gone-cmd.sh"',
+        'sh "$E/nohead-cmd.sh"',
+        sha(ev / "nohead-cmd.sh"),
+        "# 정정: 8 — 견본 정정",
+        "# 정정 — 번호 없음",
+        'cd "$W" && gh pr edit "$(cat "$E/pr-number.log")" --body-file "$E/pr-body-final.md"',
+        "# 안내: 기록만",
+    )
+    a = jb.audit(jb.Evidence(ev, {}, TASK))
+    need = {en.key for en in a.entries if en.needs_note}
+    free = {en.key for en in a.entries if not en.needs_note}
+    assert {"eval:7", "rm:8", "out:8", "out:9", "out:10", "dup:sha-same.log", "rerun:push-cmd.sh"} <= need
+    assert {"nohash:12", "nofile:14", "norec:lost-cmd.sh", "head:nohead-cmd.sh", "fix:18", "nowrap:3"} <= need
+    assert {"comment:20", "nowrap:lost-cmd.sh:4"} <= need
+    assert {"hashfmt:16", "fix:17"} <= free
+    assert not any(k.startswith("nowrap:19") for k in need | free)  # the task text gives this command
+    assert entry(a, "fix:17")[1].startswith("  대상 8: rm -rf")
+    assert "E=$TMPDIR/jaehwan/J-98" in entry(a, "out:9")[0]
+    assert ("lost-cmd.sh", 3, "gh pr view", "9") in a.wrapped
+    assert ("lost-cmd.sh", 4, "gh pr view", False) in a.unwrapped  # an unrecorded script still counts
+    assert a.errors == []
+
+
+@pytest.mark.parametrize(
+    ("fix", "need"),
+    [
+        ("# 정정: 1 — 견본", False),
+        ("# 정정: 1번 줄은 견본이다", False),
+        ("# 정정: 9 — 뒤의 줄", True),
+        ("# 정정: 99 — 없는 줄", True),
+        ("#정정 1 견본", True),
+        ("# 정정: 7 — 정정의 정정", True),
+    ],
+)
+def test_fix_targets(ev, fix, need):
+    a = audit_of(ev, "# 정정: 2 — 앞 정정", fix, "ls")
+    assert needs(a)["fix:8"] is need
+    if "99" in fix:
+        assert entry(a, "fix:8")[1] == "  대상 99: (없는 줄)"
+
+
+def test_writes_and_reruns(ev):
+    put(ev / "w-cmd.sh", '# J-99 w\nprintf a > "$E/w.log"\n')
+    h = sha(ev / "w-cmd.sh")
+    a = audit_of(
+        ev,
+        'printf a >> "$E/app.log"',
+        'printf b >> "$E/app.log"',
+        'echo t | tee "$E/t.log"',
+        'echo t | tee "$E/t.log"',
+        'echo t | tee -a "$E/ta.log"',
+        'echo t | tee -a "$E/ta.log"',
+        'printf a > "$E/t4$p-actual.txt"',
+        'printf b > "$E/t4$p-actual.txt"',
+        'echo 0 > "$E/checklist.diff"',
+        'echo 0 > "$E/checklist.diff"',
+        'sh "$E/w-cmd.sh"',
+        f"{h}  w-cmd.sh",
+        'sh "$E/w-cmd.sh"',
+        f"{h}  w-cmd.sh",
+    )
+    keys = set(needs(a))
+    assert {"dup:t.log", "dup:t4$p-actual.txt", "rerun:w-cmd.sh"} <= keys
+    assert not keys & {"dup:app.log", "dup:ta.log", "dup:checklist.diff", "dup:w.log"}
+
+
+def test_hash_line_forms(ev):
+    s = ev / "push-cmd.sh"
+    a = audit_of(
+        ev,
+        'sh "$E/push-cmd.sh"',
+        f"{sha(s)}  /x/jaehwan/J-99/push-cmd.sh",
+        'zsh "$E/push-cmd.sh"',
+        f"{sha(s)}  push-cmd.sh",
+        'sh "$E"/push-cmd.sh',
+        f"{sha(s)}  push-cmd.sh",
+        f"{sha(s)}  push-cmd.sh",
+    )
+    k = needs(a)
+    assert k["hashfmt:8"] is False and k["runfmt:9"] and k["runfmt:11"] and k["hashonly:13"]
+    assert a.errors == []
+    a = audit_of(ev, 'sh "$E/push-cmd.sh"', f"{sha(s)}  pull-cmd.sh")
+    assert a.errors == ["commands.txt 15: 해시 줄 이름 pull-cmd.sh != push-cmd.sh"]
+
+
+def test_outside_paths(ev):
+    put(ev / "a-cmd.sh", '# J-99 a\nls "$HOME/golmok_data/x" > "$E/a.log"\n')
+    put(ev / "b-cmd.sh", '# J-99 b\nls "$HOME/golmok_data/x" > "$E/b.log"\n')
+    lines = [
+        'grep -c -F "$HOME" "$E/pr-body.md" > "$E/home-path.log"',
+        'ls "$W/../golmok/docs" > "$E/l1.log"',
+        'cd "$W" && ls ../golmok > "$E/l2.log"',
+        "ls /opt/homebrew/bin /etc/hosts",
+    ]
+    a = audit_of(ev, *lines)
+    k = needs(a)
+    assert "out:7" not in k
+    assert "$W/../golmok/docs" in entry(a, "out:8")[0] and "../golmok" in entry(a, "out:9")[0]
+    assert "/opt/homebrew/bin · /etc/hosts" in entry(a, "out:10")[0]
+    assert "out:a-cmd.sh:2" in k and "out:b-cmd.sh:2" not in k  # the same paths are one entry
+    assert "  같은 경로: b-cmd.sh:2" in entry(a, "out:a-cmd.sh:2")
+    a = jb.audit(jb.Evidence(ev, {"allow_paths": ["$HOME/golmok_data"]}, TASK))
+    assert not any(key.startswith("out:a-cmd.sh") for key in needs(a))
+
+
+def test_rec_files(ev):
+    put(ev / "rec-l1.txt", 'ls "$E" > "$E/r1.log"\n')
+    put(ev / "rec-l3.txt", 'curl -sS https://x > "$E/r3.log"\n# 안내\n')
+    put(ev / "rec-l4.txt", 'ls "$E" > "$E/r4.log"')
+    put(ev / "rec-l5.txt", 'ls "$E" > "$E/r5.log"\n')
+    put(ev / "rec-l6.txt", 'ls "$E" > "$E/r5.log"\n')
+    a = audit_of(ev, 'ls "$E" > "$E/r1.log"', 'ls "$E" > "$E/r1.log"', 'ls "$E" > "$E/r5.log"')
+    k = needs(a)
+    assert k["rerun:rec-l1.txt"] and k["recgap:2"] and k["rec:rec-l3.txt"] and k["rec:rec-l4.txt"]
+    assert k["rec:rec-l6.txt"] and "rec:rec-l5.txt" not in k and "rec:rec-l1.txt" not in k
+    assert (
+        "# 줄이 있다" in entry(a, "rec:rec-l3.txt")[0] and "끝 줄바꿈 없음" in entry(a, "rec:rec-l4.txt")[0]
+    )
+    assert k["nowrap:rec-l3.txt:1"]  # a rec file that never reached commands.txt is still audited
+    assert jb.rec_check(jb.Evidence(ev, {}, TASK)) == ["rec-l3.txt not-run", "rec-l4.txt no-final-newline"]
+
+
+def test_continuation_joins_lines(ev):
+    a = audit_of(ev, "/usr/bin/timeout 60 \\", '  gh pr view 1 > "$E/v.log"')
+    assert ("commands.txt", 7, "gh pr view", "60") in a.wrapped
+    assert not [u for u in a.unwrapped if u[0] == "commands.txt" and u[1] == 8]
+
+
+def test_keyed_note_with_dollar_name(ev):
+    add_cmd(ev, 'printf a > "$E/t4$p-actual.txt"', 'printf b > "$E/t4$p-actual.txt"', TOOL_LINE)
+    put(ev / "body-notes.txt", NOTES + "dup:t4$p-actual.txt: 같은 꼴의 이름에 두 번 썼다 — fetch.log\n")
+    assert run(ev) == 0, log(ev)
+    assert "- dup:t4$p-actual.txt: 같은 꼴의 이름에 두 번 썼다 — fetch.log" in body(ev)
+
+
+def test_hash_mismatch_is_refused(ev):
+    put(ev / "push-cmd.sh", "# J-99 push\necho changed after the run\n")
+    assert run(ev) == 2
+    assert not (ev / "pr-body.md").exists()
+    assert "해시가 지금 파일과 다르다" in log(ev)
+
+
+def test_build_two_phases(ev, capsys):
+    assert run(ev) == 0
+    text = body(ev)
+    heads = [ln for ln in text.splitlines() if ln.startswith("## ")]
+    assert heads == [
+        "## 요약", "## 바뀐 파일", "## 결과", "## 완료 기준 대조", "## 실행한 명령", "## CI",
+        "## 남은 [미확인]", "## 병합 시 반영", "## 제출 전 점검표",
+    ]  # fmt: skip
+    assert "- (a) 충족 — fetch.log 끝 줄 exit=0, sha-same.log 1" in text
+    assert "- (b) 충족 — checks-count.log 1번째 줄 0" in text
+    assert jb.P_TODO.format(c="c") in text and jb.R12_TODO in text
+    assert "- nowrap:3: 과제에 없는 gh 명령을 시간 한도 없이 돌렸다 — fetch.log" in text
+    assert "checks.log 표 2행, 둘째 칸 pass 2행." in text and "- fetch.log: 1줄" in text
+    assert f"```text\n{sha(ev / 'push-cmd.sh')}  push-cmd.sh\n```\n\n{jb.HASH_NOTE}\n" in text
+    assert "- push-cmd.sh:" not in text and "```sh" not in text
+    checklist = text.split("## 제출 전 점검표\n", 1)[1]
+    assert len([ln for ln in checklist.splitlines() if ln.startswith("- 규칙 ")]) == 12
+    assert f"글자 {len(text)}" in capsys.readouterr().out
+    put(ev / "checklist.diff", "exit=0\n")
+    put(ev / "ph-unfilled.log", "0\n")
+    put(ev / "home-path.log", "0\n")
+    add_cmd(ev, "awk -f ph.awk", TOOL_LINE)
+    assert run(ev) == 0
+    assert jb.P_DONE.format(c="c") in body(ev) and jb.R12_DONE in body(ev)
+    assert (
+        f"commands.txt {len((ev / 'commands.txt').read_text(encoding='utf-8').splitlines())}줄 전체"
+        in body(ev)
+    )
+
+
+def test_scripts_paste_and_rec_lists(ev):
+    put(ev / "lost-cmd.sh", "# J-99 never run\necho hi\n")
+    put(ev / "rec-l1.txt", "ls\n")
+    put(ev / "rec-l2.txt", "pwd\n")
+    add_cmd(ev, "ls", TOOL_LINE)
+    put(ev / "body-notes.txt", NOTES + "norec:lost-cmd.sh: 만들고 돌리지 않았다 — fetch.log\n"
+        "rec:rec-l2.txt: 쓰고 돌리지 않았다 — fetch.log\n")  # fmt: skip
+    assert run(ev) == 0
+    text = body(ev)
+    assert "- 만들었지만 돌리지 않은 스크립트: lost-cmd.sh" in text
+    assert f"```text\n{sha(ev / 'rec-l1.txt')}  rec-l1.txt\n{sha(ev / 'rec-l2.txt')}  rec-l2.txt\n```" in text
+    assert "- rec 파일 확인: rec-l2.txt not-run" in text and "rec-l1.txt not-run" not in text
+    assert run(ev, "--scripts", "paste") == 0
+    assert "- push-cmd.sh:\n\n```sh\n# J-99 push\n" in body(ev) and jb.HASH_NOTE not in body(ev)
+
+
+def test_unmet_and_rerun_file(ev):
+    put(ev / "checks-count-2.log", "1\n16\n")
+    assert run(ev) == 3
+    assert "- (b) **미충족** — 기대와 다른 것: checks-count-2.log 1번째 줄 1(기대 0)" in body(ev)
+
+
+@pytest.mark.parametrize(("verdict", "code"), [("충족", 0), ("미충족", 3)])
+def test_override_line(ev, verdict, code):
+    put(ev / "checks-count.log", "1\n16\n")
+    add_spec(
+        ev, f'[[override]]\nid = "b"\nverdict = "{verdict}"\nruling = "pending 한 행은 run API success"\n'
+    )
+    assert run(ev) == code
+    shown = "**미충족**(영록 판정)" if code else "충족(영록 판정)"
+    assert (
+        f"- (b) {shown} — pending 한 행은 run API success — 검사 미충족: checks-count.log 1번째 줄 1(기대 0)"
+        in body(ev)
+    )
+
+
+@pytest.mark.parametrize(
+    ("chk", "ok", "actual"),
+    [
+        ({"f": "fetch.log", "last": "exit=0"}, True, "fetch.log 끝 줄 exit=0"),
+        ({"f": "fetch.log", "last": "exit=1"}, False, "fetch.log 끝 줄 exit=0"),
+        ({"f": "fetch.log", "first_prefix": "exit"}, True, "fetch.log 첫 줄 exit=0"),
+        ({"f": "fetch.log", "first_prefix": "x"}, False, "fetch.log 첫 줄 exit=0"),
+        ({"f": "empty.log", "empty": True}, True, "empty.log 빈 파일"),
+        ({"f": "fetch.log", "empty": True}, False, "fetch.log 7바이트"),
+        ({"f": "two.log", "line": 2, "empty": True}, True, "two.log 2번째 줄 빈 줄"),
+        ({"f": "two.log", "line": 1, "empty": True}, False, "two.log 1번째 줄 1바이트"),
+        ({"f": "sha-same.log", "ge": 1}, True, "sha-same.log 1"),
+        ({"f": "sha-same.log", "ge": 2}, False, "sha-same.log 1"),
+        ({"f": "fetch.log", "ge": 0}, False, "fetch.log exit=0"),
+        ({"f": "fetch.log", "contains": "exit"}, True, "fetch.log에 exit 1줄"),
+        ({"f": "fetch.log", "contains": "zzz"}, False, "fetch.log에 zzz 0줄"),
+        ({"f": "sha-same.log", "eq": 1}, True, "sha-same.log 1"),
+        ({"f": "sha-same.log", "last": 1}, True, "sha-same.log 끝 줄 1"),
+        ({"f": "fetch.log", "exists": True}, True, "fetch.log 있음"),
+    ],
+)
+def test_judge_ops(ev, chk, ok, actual):
+    put(ev / "empty.log", "")
+    put(ev / "two.log", "x\n\n")
+    got = jb.judge(ev, chk, "a")
+    assert got[:2] == (ok, actual)
+
+
+def test_p_mismatch_is_refused(ev):
+    put(ev / "checklist.diff", "1c1\nexit=1\n")
+    put(ev / "ph-unfilled.log", "0\n")
+    put(ev / "home-path.log", "0\n")
+    assert run(ev) == 2
+    assert "(c) 공통 (P)의 근거가 기대와 다르다: checklist.diff 1c1·exit=1(기대 exit=0)" in log(ev)
+
+
+def bad_spec(old: str, new: str):
+    def change(e: Path) -> None:
+        assert SPEC.count(old) == 1
+        put(e / "body-spec.toml", SPEC.replace(old, new))
+
+    return change
+
+
+def no_p_unfilled(e: Path) -> None:
+    """Without a (P) criterion only the rule-12 line reads ph-unfilled.log."""
+    put(e / "task.txt", TASK.replace("  - (c) PR 본문: 공통 완료 기준 (P).\n", ""))
+    put(e / "body-spec.toml", SPEC.split('[[criterion]]\nid = "c"')[0])
+    put(e / "ph-unfilled.log", "2\n")
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda e: (e / "sha-same.log").unlink(), "근거 파일 없음: sha-same.log"),
+        (lambda e: (e / "fetch.log").unlink(), "(a) 근거 파일 없음: fetch.log"),
+        (lambda e: add_cmd(e, "ls"), "마지막 기록이 이 도구"),
+        (lambda e: add_cmd(e, 'cmp "$E/x.py" tools/golmok_tools/jaehwan_body.py'), "마지막 기록이 이 도구"),
+        (lambda e: put(e / "body-spec.toml", SPEC.replace('id = "c"', 'id = "d"')), "spec criterion id"),
+        (lambda e: put(e / "body-spec.toml", "target_logs = []\n" + SPEC), "모르는 키"),
+        (lambda e: put(e / "body-spec.toml", SPEC + "pp = true\n"), "criterion 표에 모르는 키"),
+        (lambda e: put(e / "body-spec.toml", SPEC + "[[criterion\n"), "TOMLDecodeError"),
+        (bad_spec('f = "fetch.log", last', "f = 5, last"), "f는 파일 이름이나"),
+        (bad_spec('last = "exit=0"', "last = true"), "last의 값은 문자열"),
+        (bad_spec('last = "exit=0"', "contains = []"), "contains의 값은 문자열"),
+        (bad_spec('eq = "1"', 'ge = "abc"'), "ge의 값은 0 이상의 정수"),
+        (bad_spec('eq = "1"', "ge = true"), "ge의 값은 0 이상의 정수"),
+        (bad_spec('eq = "1"', "empty = false"), "empty의 값은 true뿐"),
+        (bad_spec('eq = "1"', "exists = false"), "exists의 값은 true뿐"),
+        (bad_spec("line = 1", "line = 0"), "line은 1 이상의 정수"),
+        (bad_spec("line = 1", "line = 3"), "(b) checks-count.log에 3번째 줄이 없다(2줄)"),
+        (bad_spec('size_list = ["fetch.log"]', 'size_list = "fetch.log"'), "size_list는 문자열 목록"),
+        (bad_spec('file = "sha-same.log"', "file = 3"), "result의 file은"),
+        (bad_spec('id = "a"', 'id = "ab"'), "영문 소문자 한 글자"),
+        (bad_spec("p = true", 'p = "yes"'), "p는 true나 false"),
+        (bad_spec('checks = [{f = "home-path.log", eq = "0"}]', 'checks = "x"'), "checks는 검사 목록"),
+        (bad_spec("e_def = '$TMPDIR/jaehwan/J-99'", "e_def = '$TMPDIR/jaehwan/J-98'"), "spec e_def"),
+        (
+            lambda e: add_spec(e, '[[override]]\nid = "b"\nverdict = "부분 충족"\nruling = "x"\n'),
+            "verdict는 충족",
+        ),
+        (
+            lambda e: add_spec(e, '[[override]]\nid = "b"\nverdict = "충족"\nruling = " "\n'),
+            "ruling은 비지 않아",
+        ),
+        (
+            lambda e: add_spec(e, '[[override]]\nid = "z"\nverdict = "충족"\nruling = "x"\n'),
+            "override id ['z']",
+        ),
+        (
+            lambda e: add_spec(e, '[[override]]\nid = "c"\nverdict = "충족"\nruling = "x"\n'),
+            "공통 (P) 기준은",
+        ),
+        (
+            lambda e: add_spec(e, '[[override]]\nid = "b"\nverdict = "충족"\nruling = "x"\n' * 2),
+            "override (b)가 두 번",
+        ),
+        (lambda e: put(e / "body-notes.txt", NOTES.replace("요약 한 줄", "요약 <n> 한 줄")), "자리표시 글자"),
+        (lambda e: put(e / "body-notes.txt", NOTES.replace("규칙 11: ", "규칙 13: ")), "규칙 11 줄이 없다"),
+        (
+            lambda e: put(e / "body-notes.txt", NOTES.replace("@일탈", "규칙 5: 직접 쓴 줄\n@일탈")),
+            "도구가 쓰는 줄",
+        ),
+        (
+            lambda e: put(e / "body-notes.txt", NOTES.replace("@일탈", "규칙 4: 한 번 더\n@일탈")),
+            "body-notes.txt:18 @점검표 규칙 4: 도구가 쓰는 줄이거나 겹치거나",
+        ),
+        (
+            lambda e: put(e / "body-notes.txt", NOTES.replace("nowrap:3: ", "nowrap:4: ")),
+            "설명 없음: nowrap:3",
+        ),
+        (
+            lambda e: put(e / "body-notes.txt", NOTES + "eval:9: 없는 키\n"),
+            "@일탈의 키가 과정 기록에 없다: eval:9",
+        ),
+        (lambda e: put(e / "body-notes.txt", NOTES + "@메모\n글\n"), "모르는 머리 ['메모']"),
+        (no_p_unfilled, "ph-unfilled.log가 0이 아니다"),
+        (lambda e: add_cmd(e, "```", TOOL_LINE), "commands.txt: 펜스처럼 시작하는 줄"),
+        (lambda e: put(e / "sha-same.log", "~~~\n"), "sha-same.log: 펜스처럼 시작하는 줄"),
+        (lambda e: put(e / "lost-cmd.sh", "# J-99 x\n```\n"), "lost-cmd.sh: 펜스처럼 시작하는 줄"),
+        (lambda e: put(e / "rec-l1.txt", "~~~\n"), "rec-l1.txt: 펜스처럼 시작하는 줄"),
+        (lambda e: (e / "lost-cmd.sh").write_bytes(b"# J-99\n\xff\n"), "lost-cmd.sh: UTF-8로 읽을 수 없다"),
+        (lambda e: (e / "dir-cmd.sh").mkdir(), "dir-cmd.sh: 파일이 아니다"),
+    ],
+)
+def test_refusals(ev, change, message):
+    put(ev / "pr-body.md", "old draft\n")
+    change(ev)
+    assert run(ev) == 2
+    assert not (ev / "pr-body.md").exists()  # a refusal leaves no draft, not even an old one
+    text = log(ev)
+    assert "REFUSED " in text and message in text.split("REFUSED ", 1)[1]
+
+
+def test_unexpected_error_is_a_refusal(ev, monkeypatch):
+    def boom(_ev):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(jb, "audit", boom)
+    assert run(ev) == 2
+    assert log(ev) == "REFUSED RuntimeError: boom\n"
+
+
+def test_last_record_may_be_a_script_that_runs_the_tool(ev):
+    s = put(ev / "body-cmd.sh", '# J-99 body\nW="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-99"\n'
+            + TOOL_LINE + "\n")  # fmt: skip
+    add_cmd(ev, 'sh "$E/body-cmd.sh"', f"{sha(s)}  body-cmd.sh")
+    assert run(ev) == 0
+
+
+def test_criteria_start_is_a_prefix(ev):
+    put(ev / "task.txt", TASK.replace("- **완료 기준**:", "- **완료 기준**(각 줄은 충족·미충족):"))
+    assert run(ev) == 0
+
+
+@pytest.mark.parametrize(
+    ("section", "line", "message"),
+    [
+        ("점검표", "규칙 1: 규칙 1 일을 했다 — extract-total.log", "근거 파일 없음 extract-total.log"),
+        ("점검표", "규칙 1: 값은 완료 보고로 보낸다 — fetch.log", "과거형이 아닌 말"),
+        ("점검표", "규칙 1: 모든 명령을 감쌌다 — fetch.log", "'모든'에 'N개 중 N개'"),
+        ("점검표", "규칙 1: 일곱 줄 7개 중 7개, 모든 명령을 감쌌다 — fetch.log", None),
+        ("점검표", "규칙 1: eval로 돌린 명령은 없다 — fetch.log", "부정문이 과정 기록 ['eval:7']"),
+        ("요약", "시험 과제의 요약 — 결과는 나중에 붙인다.", "body-notes.txt:2 @요약 과거형이 아닌 말"),
+        ("요약", "모든 명령을 감쌌다.", "@요약 '모든'에"),
+        ("결과", "값은 extract-total.log에 있다.", "@결과 근거 파일 없음"),
+        ("미확인", "- 모든 CI 행은 보지 않았다.", "@미확인 '모든'에"),
+        ("미확인", "- Windows 행은 나중에 본다.", "@미확인 과거형이 아닌 말"),
+        ("미확인", "- 확인할 명령의 출력 future.log는 아직 없다.", None),
+        ("병합", "병합하는 쪽이 런북 줄을 적는다 — next.log", None),
+        ("병합", "eval로 돌린 명령은 없다", "@병합 부정문이"),
+    ],
+)
+def test_notes_lint(ev, section, line, message):
+    add_cmd(ev, 'eval "$(cat "$E/x-cmd.txt")"', TOOL_LINE)
+    notes = NOTES + "eval:7: 견본 eval\n"
+    if section == "점검표":
+        notes = notes.replace("규칙 1: 규칙 1 일을 했다 — fetch.log", line)
+    elif section == "결과":
+        notes = notes.replace("@미확인", f"@결과\n{line}\n@미확인")
+    else:
+        heads = {"요약": "시험 과제의 요약 한 줄.", "미확인": "- 없음(시험).", "병합": "@병합\n없음"}
+        old = heads[section]
+        notes = notes.replace(old, line if section != "병합" else f"@병합\n{line}")
+    put(ev / "body-notes.txt", notes)
+    code = run(ev)
+    if message is None:
+        assert code == 0, log(ev)
+    else:
+        assert code == 2 and message in log(ev)
+
+
+def test_audit_only_reads_the_spec(ev):
+    add_cmd(ev, 'ls "$HOME/golmok_data/x" > "$E/a.log"')
+    assert jb.main([str(ev), "--audit-only"]) == 0 and "[out:7]" in log(ev)
+    put(ev / "body-spec.toml", 'allow_paths = ["$HOME/golmok_data"]\n' + SPEC)
+    assert jb.main([str(ev), "--audit-only"]) == 0 and "[out:7]" not in log(ev)
+    put(ev / "body-spec.toml", "ge = 1\n")
+    assert jb.main([str(ev), "--audit-only"]) == 2 and "spec에 모르는 키 ['ge']" in log(ev)
+    (ev / "body-spec.toml").unlink()
+    assert jb.main([str(ev), "--audit-only"]) == 0
+    assert jb.main([str(ev), "--audit-only", "--spec", str(ev / "none.toml")]) == 2
+
+
+def test_help_lists_exit_codes(capsys):
+    with pytest.raises(SystemExit):
+        jb.main(["--help"])
+    out = capsys.readouterr().out
+    assert "Exit codes:" in out and "  3  draft written with at least one 미충족 line" in out
+
+
+def test_audit_only_cli_entry(ev):
+    tools = Path(__file__).resolve().parents[1]
+    r = subprocess.run(
+        [sys.executable, "-m", "golmok_tools.jaehwan_body", str(ev), "--audit-only"],
+        cwd=tools,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        timeout=120,
+    )
+    assert r.returncode == 0, r.stderr
+    text = log(ev)
+    assert "not-wrapped push-cmd.sh:3 git push" in text and text.endswith("not_wrapped 2\n")
+```
+
+```python j37b-mutate-py
+# J-37b: mutation check of tests/test_jaehwan_body.py (usage: python j37b_mutate.py <tools dir> <work dir>).
+# Copies the module and the test into <work dir>, never edits the repo; one line "tag rc first-failed-test".
+# -B: no bytecode, so a mutant of the same size written within one second is never run from a stale .pyc.
+import hashlib
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+tools, work = Path(sys.argv[1]), Path(sys.argv[2])
+(work / "golmok_tools").mkdir(parents=True, exist_ok=False)
+(work / "tests").mkdir()
+shutil.copy(tools / "golmok_tools" / "__init__.py", work / "golmok_tools" / "__init__.py")
+shutil.copy(tools / "tests" / "test_jaehwan_body.py", work / "tests" / "test_jaehwan_body.py")
+src = tools / "golmok_tools" / "jaehwan_body.py"
+orig = src.read_text(encoding="utf-8")
+dst = work / "golmok_tools" / "jaehwan_body.py"
+NOT = 'if en.key.startswith("norec:")'
+M = [
+    ("m01", r"(?:\s+(?:-[Cc]\s+\S+|--[\w-]+(?:=\S+)?))*\s+(?:lfs", r"\s+(?:lfs"),
+    ("m02", '("&&", "||", ";", "|", "&")', '("&&", "||", "|", "&")'),
+    ("m03", "del scan[dq:]  # a literal", "pass  # a literal"),
+    ("m04", "if hm.group(1) != got:", "if False:"),
+    ("m05", "ok, actual = got == w, ", "ok, actual = True, "),
+    ("m06", 'raise Refused((f"({cid}) " if cid else "") + "근거', 'return names[0], ""  # ("근거'),
+    ("m07", "for w in FUTURE:", "for w in ():"),
+    (
+        "m08",
+        r'COUNTED = re.compile(r"\d+\s*(?:개|곳|줄|건|행|회|번)\s*중\s*\d+")',
+        'COUNTED = re.compile(r"")',
+    ),
+    (
+        "m09",
+        'note(f"eval:{tag}", [f"{tag} {stripped}"], not verb)',
+        'note(f"eval:{tag}", [f"{tag} {stripped}"], False)',
+    ),
+    (
+        "m10",
+        "def last_record_is_tool(ev: Evidence) -> bool:\n",
+        "def last_record_is_tool(ev: Evidence) -> bool:\n    return True\n",
+    ),
+    ("m11", 'if c.get("p"):', 'if c.get("p") and False:'),
+    ("m12", "if len(origins) < 2 or name in ev.rewrite_ok:", "if True:"),
+    ("m13", "return bool(self.task) and len(body) >= 8 and body in self.task", "return False"),
+    ("m14", "hits = PLACEHOLDER.findall(s) + [", "hits = [] and ["),
+    ("m15", "if len(lines_) > 1:", "if len(lines_) > 9:"),
+    ("m16", "if any(under(p, r) for r in roots.values()):", "if True:"),
+    ("m17", 'not (slines and slines[0].startswith("# J-"))', "False"),
+    ("m18", "elif not hm:", "elif False:"),
+    ("m19", "if RM_HEAD.match(h) or RM_ANY.search(h):", "if RM_ANY.search(h):"),
+    ("m20", "while (m := LEAD.match(t)) and m.end() > 0:", "while False:"),
+    ("m21", "out += [Unit(raw, sub.strip(), outer) for _, sub in segments(text[m.end() :])]", "pass"),
+    ("m22", "if RM_HEAD.match(h) or RM_ANY.search(h):", "if RM_HEAD.match(h):"),
+    ("m23", "if EVAL_HEAD.match(h):", "if False:"),
+    (
+        "m24",
+        'for en in a.entries if en.key.startswith(k + ":")]',
+        'for en in a.entries if en.key.startswith(k + ":") and en.needs_note]',
+    ),
+    (
+        "m25",
+        '                unmet = True\n                verdict = "**미충족**',
+        '                verdict = "**미충족**',
+    ),
+    ("m26", "ok, actual = last == w, ", "ok, actual = True, "),
+    ("m27", "ok, actual = first.startswith(w), ", "ok, actual = True, "),
+    ("m28", 'ok = sel == ""', "ok = True"),
+    ("m29", 'ok = bool(re.fullmatch(r"[0-9]+", got.strip())) and int(got.strip()) >= want', "ok = True"),
+    ("m30", "ok, actual = n >= 1, ", "ok, actual = n >= 0, "),
+    ("m31", 'raise Refused(f"({cid}) 공통 (P)의 근거가 기대와 다르다: {actual}(기대 {want})")', "pass"),
+    (
+        "m32",
+        'if o.get("verdict") not in ("충족", "미충족") or not isinstance(o.get("ruling"), str):',
+        "if False:",
+    ),
+    (
+        "m33",
+        '    if unknown:\n        raise Refused(f"override id',
+        '    if False:\n        raise Refused(f"override id',
+    ),
+    ("m34", "return 3 if unmet else 0", "return 0"),
+    (
+        "m35",
+        'shown = [actual if ok else f"{actual}(기대 {want})" for ok, actual, want in results]',
+        "shown = [actual for ok, actual, want in results]",
+    ),
+    ("m36", "        lines = [lines[k - 1]]\n        sel = lines[0]\n", "        lines = [lines[k - 1]]\n"),
+    ("m37", "if k > len(lines):", "if False:"),
+    (
+        "m38",
+        'quote, keep = c, bool(SHC_END.search("".join(scan)))',
+        'quote, keep = c, c == "\'" and bool(SHC_END.search("".join(scan)))',
+    ),
+    (
+        "m39",
+        r'SHC_END = re.compile(r"(?:^|[\s/])(?:sh|bash|zsh)\s+-[a-zA-Z]*c\s*$")',
+        r'SHC_END = re.compile(r"(?:^|\s)(?:sh|bash|zsh) -c\s*$")',
+    ),
+    ("m40", r"\s+(?:lfs\s+)?(?:fetch", r"\s+(?:fetch"),
+    ("m41", r'r"(?<![\w./$-])(?:[\w.~${}\"-]*/)*"', r'r"(?<![\w./$-])"'),
+    ("m42", r'(?![\w./-])"', r'(?![\w-])"'),
+    ("m43", r"/usr/bin/timeout(?:\s+(?:-[ks]\s*\S+|--[\w-]+(?:=\S+)?|-[a-z]+))*\s+", r"/usr/bin/timeout\s+"),
+    ("m44", "* UNIT_SECONDS[m.group(2)]", "* 1"),
+    ("m45", " or TIMEOUT.search(u.outer)", ""),
+    ("m46", "for m in NET.finditer(u.text):", "for m in list(NET.finditer(u.text))[:1]:"),
+    ("m47", "for sec in NOTE_SECTIONS:", 'for sec in ("점검표", "일탈"):'),
+    ("m48", 'NO_FUTURE = frozenset({"병합"})', "NO_FUTURE = frozenset()"),
+    ("m49", 'NO_CITED = frozenset({"미확인", "병합"})', "NO_CITED = frozenset()"),
+    (
+        "m50",
+        r'TOOL_RUN = re.compile(r"(?:^|\s)-m\s+golmok_tools\.jaehwan_body(?![\w.])")',
+        'TOOL_RUN = re.compile(r"jaehwan_body")',
+    ),
+    ("m51", "spec = load_spec(args.spec", "spec = {} if args.audit_only else load_spec(args.spec"),
+    ("m52", "draft.unlink(missing_ok=True)", "pass"),
+    ("m53", "except Exception as exc:", "except Refused as exc:"),
+    ("m54", 'if tok.rstrip("/") in BARE_ROOTS:', "if False:"),
+    ("m55", "if rlines and not at:", "if False:"),
+    ("m56", "if k not in nums:", "if False:"),
+    ("m57", "elif at and len(at) < len(group) and name == group[-1]:", "elif False:"),
+    ("m58", "if len(at) > len(group) and name == group[0]:", "if False:"),
+    ("m59", 'elif not data.endswith(b"\\n"):\n            probs', "elif False:\n            probs"),
+    ("m60", 'if n < data.count(b"\\n"):', "if False:"),
+    ("m61", "elif ev.scripts:", "elif False:"),
+    ("m62", NOT, NOT + " and False"),
+    ("m63", 'if runm.group(1, 2, 4, 6) != ("sh", \'"\', "", \'"\'):', "if False:"),
+    ("m64", "if idx not in after_run:", "if False:"),
+    ("m65", 'elif listed != name and listed.rsplit("/", 1)[-1] == name:', "elif False:"),
+    ("m66", "elif listed != name:\n", "elif False:\n"),
+    ("m67", r'ok = bool(re.match(r"^# 정정: \d+(?!\d)", s))', "ok = True"),
+    ("m68", 'ok = ok and 1 <= t < n and not cmd[t - 1].lstrip().startswith("#")', "ok = ok"),
+    (
+        "m69",
+        '"  # 정정: 말고는 # 줄을 쓰지 않는다(공통 34)"], True)',
+        '"  # 정정: 말고는 # 줄을 쓰지 않는다(공통 34)"], False)',
+    ),
+    ("m70", 'while (len(text) - len(text.rstrip("\\\\"))) % 2 == 1 and k + 1 < len(lines):', "while False:"),
+    ("m71", 'if var in roots and ".." in rest.split("/"):', "if False:"),
+    ("m72", "for m in REL_UP.finditer(line):", "for m in ():"),
+    ("m73", "a.entries = fold_out(a.entries)", "pass"),
+    ("m74", 'other.append(f"{name}={value}")', "pass"),
+    ("m75", "return any(fnmatch.fnmatch(p, a) or under(p, a) for a in self.allow)", "return False"),
+    ("m76", "if e_def is not None and expand(e_def) != self.e_path:", "if False:"),
+    ("m77", 'body = PREFIX.sub("", raw).strip()', "body = raw.strip()"),
+    ("m78", r"(?<![>&\d])(?:\d)?>(?![>&])", r"(?<![&\d])(?:\d)?>(?![&])"),
+    ("m79", r"\btee\s+(?!-a)", r"\btee\s+(?:-a\s+)?"),
+    ("m80", "for rx in (WRITE, TEE):", "for rx in (WRITE,):"),
+    ("m81", 'if len(vias) == 1 and "" not in vias:', "if False:"),
+    ("m82", "if len(origins) < 2 or name in ev.rewrite_ok:", "if len(origins) < 2:"),
+    ("m83", 'if any(sl.startswith(("```", "~~~")) for sl in cmd):', "if False:"),
+    ("m84", 'if any(sl.startswith(("```", "~~~")) for sl in slines):', "if False:"),
+    (
+        "m85",
+        'if any(ln.startswith(("```", "~~~")) for ln in lines):\n            errs',
+        "if False:\n            errs",
+    ),
+    ("m86", 'if any(ln.startswith(("```", "~~~")) for ln in rlines):', "if False:"),
+    ("m87", '    if unknown:\n        raise Refused(f"notes', '    if False:\n        raise Refused(f"notes'),
+    (
+        "m88",
+        "if n in (5, 12) or n in given or not 1 <= n <= rules:",
+        "if n in (5, 12) or not 1 <= n <= rules:",
+    ),
+    ("m89", 'errs += [f"@일탈의 키가 과정 기록에 없다', 'errs += [] and [f"@일탈의 키가 과정 기록에 없다'),
+    ("m90", 'errs.append("ph-unfilled.log가 0이 아니다")', "pass"),
+    ("m91", "                scan_line(name, k, sl, -1, name)", "                pass"),
+    ("m92", "elif isinstance(want, bool) or not isinstance(want, (str, int)):", "elif False:"),
+    ("m93", "if want is not True:", "if False:"),
+    ("m94", "if isinstance(want, bool) or not isinstance(want, int) or want < 0:", "if False:"),
+    ("m95", "if isinstance(line, bool) or not isinstance(line, int) or line < 1:", "if False:"),
+    ("m96", "if not (isinstance(f, str) or is_str_list(f, nonempty=True)):", "if False:"),
+    ("m97", "if key in spec and not is_str_list(spec[key]):", "if False:"),
+    ("m98", "formatter_class=argparse.RawDescriptionHelpFormatter,", ""),
+    ("m99", 'r"(?![A-Za-z0-9_/-])"', r'r"(?![\w/-])"'),
+    (
+        "m100",
+        'if ev.recs:\n        out += ["", *fence(sha_lines(e, list(ev.recs)), "text")]',
+        'if False:\n        out += ["", *fence(sha_lines(e, list(ev.recs)), "text")]',
+    ),
+    ("m101", "chars = len(text) + 1", "chars = 0"),
+    (
+        "m102",
+        r'KEYED = re.compile(r"^([a-z]+:\S+?):\s+(\S.*)$")',
+        r'KEYED = re.compile(r"^([a-z]+:[\w.@+:-]+):\s+(\S.*)$")',
+    ),
+    ("m103", 'if sec == "일탈" and (km := KEYED.match(ln)):', "if False and (km := KEYED.match(ln)):"),
+    ("m104", "TIMEOUT.search(u.text[: m.start()])", "TIMEOUT.search(u.text)"),
+]
+
+
+def run(tag: str, text: str) -> None:
+    dst.write_text(text, encoding="utf-8")
+    cmd = [sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", "tests/test_jaehwan_body.py"]
+    r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, encoding="utf-8", timeout=600)
+    failed = [
+        ln.split(" ")[1].split("::")[1].split("[")[0]
+        for ln in r.stdout.splitlines()
+        if ln.startswith("FAILED ")
+    ]
+    print(tag, r.returncode, failed[0] if failed else "-")
+
+
+run("base", orig)
+for tag, a, b in M:
+    if orig.count(a) != 1:
+        print(tag, "pattern-count", orig.count(a))
+        continue
+    run(tag, orig.replace(a, b))
+dst.write_text(orig, encoding="utf-8")
+same = hashlib.sha256(dst.read_bytes()).hexdigest() == hashlib.sha256(src.read_bytes()).hexdigest()
+print("restored", "same" if same else "differ")
+```
+
+```python j37b-ledger-py
+# J-37b: audit copies of four kept evidence folders (usage: python j37b_ledger.py <tools dir> <work dir>).
+# Copies each ~/golmok-tools/kept/<id>-<date>/evidence to <work dir>/jaehwan/<id> (never writes the archive),
+# points TMPDIR at <work dir> so "$TMPDIR/jaehwan/<id>" is the copy, runs --audit-only and prints one line
+# per folder: "<id> rc entries need wrapped not_wrapped kinds" (kind:count, + count that needs a note).
+import contextlib
+import io
+import os
+import shutil
+import sys
+from pathlib import Path
+
+tools, work = Path(sys.argv[1]), Path(sys.argv[2])
+sys.path.insert(0, str(tools))
+from golmok_tools import jaehwan_body as jb  # noqa: E402
+
+KEPT = Path.home() / "golmok-tools" / "kept"
+FOLDERS = ("J-24-2026-11-29", "J-25-2026-11-28", "J-30b-2026-11-29", "J-37-2026-11-29")
+(work / "jaehwan").mkdir(parents=True, exist_ok=False)
+os.environ["TMPDIR"] = str(work)
+for name in FOLDERS:
+    jid = name.rsplit("-", 3)[0]
+    e = work / "jaehwan" / jid
+    shutil.copytree(KEPT / name / "evidence", e, symlinks=True)
+    with contextlib.redirect_stdout(io.StringIO()):
+        rc = jb.main([str(e), "--audit-only"])
+    ev = jb.Evidence(e, {}, (e / "task.txt").read_text(encoding="utf-8"))
+    a = jb.audit(ev)
+    kinds: dict[str, list[int]] = {}
+    for en in a.entries:
+        k = kinds.setdefault(en.key.split(":")[0], [0, 0])
+        k[0] += 1
+        k[1] += en.needs_note
+    shown = " ".join(f"{k}:{n}+{m}" for k, (n, m) in sorted(kinds.items()))
+    need = sum(m for _, m in kinds.values())
+    print(
+        f"{jid} rc={rc} entries={len(a.entries)} need={need} wrapped={len(a.wrapped)} "
+        f"not_wrapped={len(a.unwrapped)} {shown}"
+    )
+```
+
+```sh j37b-ci-sh
+#!/bin/sh
+# J-37b: one "row passed skipped" line per CI python row of a finished run, sorted. usage: sh j37b_ci.sh <run id>
+gh run view "$1" --log |
+  grep -E '^python \([^)]*\)[[:space:]]+pytest[[:space:]].* [0-9]+ passed' |
+  sed -E 's/^python \(([^)]*)\)[[:space:]]+pytest[[:space:]].* ([0-9]+) passed, ([0-9]+) skipped.*$/\1 \2 \3/' |
+  tr -d ',' | LC_ALL=C sort
+```
+
+```sh j37b-bodycheck-sh
+#!/bin/sh
+# J-37b: quote and number checks of the PR draft (usage: sh j37b_bodycheck.sh <E>); needs E/pr-body.md and E/quotes.tsv.
+E=$1
+B=$(printf '\140')
+CK=checks.log
+if [ -e "$E/checks-2.log" ]; then CK=checks-2.log; fi
+awk '/^## 결과$/{f=1;next} /^## /{f=0} f' "$E/pr-body.md" | awk -v b="$B" 'index($0, b b b) == 1 {c = !c; next} !c' > "$E/result-prose.txt"
+grep -oE "${B}[^${B}]+${B}" "$E/result-prose.txt" | sed "s/^${B}//;s/${B}\$//" | sort -u > "$E/body-quotes.txt"
+cut -f1 "$E/quotes.tsv" | sort -u > "$E/tsv-quotes.txt"
+comm -23 "$E/body-quotes.txt" "$E/tsv-quotes.txt" > "$E/quotes-missing.log"
+while IFS="$(printf '\t')" read -r q f; do if [ "$f" = "라벨" ]; then n="라벨"; else n=$(grep -F -c -- "$q" "$E/$f"); fi; printf '%s\t%s\t%s\n' "$n" "$f" "$q"; done < "$E/quotes.tsv" > "$E/quotes-check.log"
+grep -oE '[0-9]{2,}' "$E/result-prose.txt" | sort -u > "$E/body-numbers.txt"
+while read -r x; do printf '%s\t%s\n' "$(cat "$E/new-tests.log" "$E/help.log" "$E/mutate.log" "$E/ledger.log" "$E/tool-audit.log" "$E/self-audit-tail.log" "$E/numstat.log" "$E/base-count.log" "$E/gate-count.log" "$E/base-ci.log" "$E/pr-ci.log" "$E/sha.log" "$E/gate.log" "$E/$CK" | grep -c -- "$x")" "$x"; done < "$E/body-numbers.txt" > "$E/numbers-check.log"
+```
+
+```sh j37b-s1-sh
+# J-37b 할 일 1 준비(작업 트리·fetch·브랜치·과제 절·펜스 추출·기준 파일·겹침·보관 증거)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+git -C "$W" status --porcelain > "$E/status-before.log"; grep -c -v '^?? ' "$E/status-before.log" > "$E/status-before-tracked.log"
+[ "$(cat "$E/status-before-tracked.log")" = 0 ] && { /usr/bin/timeout 120 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; echo $? > "$E/fetch.rc"; }
+[ "$(cat "$E/fetch.rc" 2>/dev/null)" = 0 ] && { git -C "$W" switch -c local/jaehwan-j37b-body-tool origin/main > "$E/switch.log" 2>&1; echo $? > "$E/switch.rc"; }
+git -C "$W" rev-parse --short HEAD > "$E/sha.log"; git -C "$W" rev-parse HEAD origin/main | uniq | wc -l | tr -d ' ' > "$E/sha-same.log"
+git -C "$W" show origin/main:docs/plan/jaehwan-tasks.md > "$E/tasks-main.md"; git -C "$W" rev-parse origin/main > "$E/main-rev.log"; { awk '/^#### J-37b /{f=1; print; next} f && /^(## |### |#### )/{f=0} f' "$E/tasks-main.md"; awk '/^### PR 본문 공통\(모든 과제\)$/{f=1} /^## 리뷰·병합 절차$/{f=0} f' "$E/tasks-main.md"; } > "$E/task.txt"
+awk -v n=j37b-fences 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/fences.txt"
+while read -r n f; do awk -v n="$n" 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/$f"; done < "$E/fences.txt"
+while read -r n f; do printf '%s %s\n' "$(wc -l < "$E/$f" | tr -d ' ')" "$f"; done < "$E/fences.txt" > "$E/extract-wc.log"
+cd "$W" && /usr/bin/timeout 120 gh pr list --state open --json number,headRefName,files --jq '.[]|select(any(.files[]; .path|test("^tools/(golmok_tools/jaehwan_body\\.py|tests/test_jaehwan_body\\.py)$")))|"\(.number) \(.headRefName)"' > "$E/overlap.log" 2>&1; echo $? > "$E/overlap.rc"
+c() { printf '%s %s\n' "$1" "$2"; }; v() { if [ -e "$E/$1" ]; then cat "$E/$1"; else echo missing; fi; }; { c status-before-tracked "$(v status-before-tracked.log)"; c fetch-rc "$(v fetch.rc)"; c switch-rc "$(v switch.rc)"; c sha-same "$(v sha-same.log)"; c task-head "$(head -n 1 "$E/task.txt" | grep -c '^#### J-37b ')"; c task-common "$(grep -c -x '### PR 본문 공통(모든 과제)' "$E/task.txt")"; c fences "$(wc -l < "$E/fences.txt" | tr -d ' ')"; c s1-self "cmp=$(cmp -s "$E/s1-fence.sh" "$E/s1-cmd.sh"; echo $?)"; c extract-wc "diff=$(diff "$E/expected-extract.txt" "$E/extract-wc.log" > /dev/null; echo $?)"; c base-tool "$(git -C "$W" rev-parse origin/main:tools/golmok_tools/jaehwan_body.py)"; c base-test "$(git -C "$W" rev-parse origin/main:tools/tests/test_jaehwan_body.py)"; c overlap "rc=$(v overlap.rc) lines=$(wc -l < "$E/overlap.log" | tr -d ' ')"; c kept "$(for k in J-24-2026-11-29 J-25-2026-11-28 J-30b-2026-11-29 J-37-2026-11-29; do if [ -f "$HOME/golmok-tools/kept/$k/evidence/commands.txt" ]; then printf 1; else printf 0; fi; done)"; } > "$E/s1-check.log"
+diff "$E/expected-s1.txt" "$E/s1-check.log" > "$E/s1.diff"; echo $? > "$E/s1.rc"
+```
+
+```sh j37b-s2-sh
+# J-37b 할 일 2 기준선: 전체 테스트(새 파일을 넣기 전)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$W/tools" && /usr/bin/timeout 1800 .venv/bin/python -m pytest -q -p no:cacheprovider > "$E/base-tests.log" 2>&1; echo "base_rc $?" > "$E/s2-check.log"
+grep -E '^[0-9]+ passed, [0-9]+ skipped' "$E/base-tests.log" | sed -E 's/^([0-9]+) passed, ([0-9]+) skipped.*/\1 \2/' > "$E/base-count.log"; echo "base_count_lines $(grep -c -x '[0-9][0-9]* [0-9][0-9]*' "$E/base-count.log")" >> "$E/s2-check.log"
+diff "$E/expected-s2.txt" "$E/s2-check.log" > "$E/s2.diff"; echo $? > "$E/s2.rc"
+```
+
+```sh j37b-s3-sh
+# J-37b 할 일 3 파일 넣기: 두 파일을 펜스 추출본으로 바꾸고 바이트·줄 수·작업 트리 대조
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cp "$E/jaehwan_body.py" "$W/tools/golmok_tools/jaehwan_body.py" && cp "$E/test_jaehwan_body.py" "$W/tools/tests/test_jaehwan_body.py"; echo "copy $?" > "$E/s3-check.log"
+cmp "$E/jaehwan_body.py" "$W/tools/golmok_tools/jaehwan_body.py" && cmp "$E/test_jaehwan_body.py" "$W/tools/tests/test_jaehwan_body.py"; echo "cmp $?" >> "$E/s3-check.log"
+git -C "$W" diff --numstat --diff-algorithm=myers origin/main -- tools/golmok_tools/jaehwan_body.py tools/tests/test_jaehwan_body.py | tr '\t' ' ' > "$E/numstat.log"; cat "$E/numstat.log" >> "$E/s3-check.log"
+git -C "$W" status --porcelain > "$E/status-files.log"; grep -v -x -F -f "$E/status-before.log" "$E/status-files.log" > "$E/status-new.log"; cat "$E/status-new.log" >> "$E/s3-check.log"
+diff "$E/expected-s3.txt" "$E/s3-check.log" > "$E/s3.diff"; echo $? > "$E/s3.rc"
+```
+
+```sh j37b-s4-sh
+# J-37b 할 일 4 새 테스트 파일과 -m 도움말의 종료 코드 세 줄
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$W/tools" && /usr/bin/timeout 600 .venv/bin/python -m pytest -q -rs -p no:cacheprovider tests/test_jaehwan_body.py > "$E/new-tests.log" 2>&1; echo "new_rc $?" > "$E/s4-check.log"; echo "new $(tail -n 1 "$E/new-tests.log" | sed -E 's/ in [0-9.]+s.*$//')" >> "$E/s4-check.log"; echo "skipped_lines $(grep -c '^SKIPPED' "$E/new-tests.log")" >> "$E/s4-check.log"
+cd "$W/tools" && /usr/bin/timeout 60 .venv/bin/python -m golmok_tools.jaehwan_body --help > "$E/help.log" 2>&1; echo "help_rc $?" >> "$E/s4-check.log"; echo "help_exit_lines $(grep -c -E '^  [023]  ' "$E/help.log")" >> "$E/s4-check.log"
+diff "$E/expected-s4.txt" "$E/s4-check.log" > "$E/s4.diff"; echo $? > "$E/s4.rc"
+```
+
+```sh j37b-s5-sh
+# J-37b 할 일 5 변형 104개(저장소 밖 E/mut 사본에서 — 저장소 파일은 고치지 않는다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$E" && /usr/bin/timeout 900 "$W/tools/.venv/bin/python" "$E/j37b_mutate.py" "$W/tools" "$E/mut" > "$E/mutate.log" 2>&1; echo "mutate_rc $?" > "$E/s5-check.log"
+diff "$E/expected-mutate.txt" "$E/mutate.log" > "$E/mutate.diff"; echo "mutate_diff $?" >> "$E/s5-check.log"; cmp "$E/jaehwan_body.py" "$W/tools/golmok_tools/jaehwan_body.py"; echo "tool_same $?" >> "$E/s5-check.log"; git -C "$W" status --porcelain | diff "$E/status-files.log" - > "$E/status-mutate.diff"; echo "status_mutate $?" >> "$E/s5-check.log"
+diff "$E/expected-s5.txt" "$E/s5-check.log" > "$E/s5.diff"; echo $? > "$E/s5.rc"
+```
+
+```sh j37b-s6-sh
+# J-37b 할 일 6 보관된 실제 증거 넷의 사본(E/arch)에 새 도구 감사 — 보관 폴더는 읽기만
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$E" && /usr/bin/timeout 600 "$W/tools/.venv/bin/python" "$E/j37b_ledger.py" "$W/tools" "$E/arch" > "$E/ledger.log" 2>&1; echo "ledger_rc $?" > "$E/s6-check.log"
+diff "$E/expected-ledger.txt" "$E/ledger.log" > "$E/ledger.diff"; echo "ledger_diff $?" >> "$E/s6-check.log"
+diff "$E/expected-s6.txt" "$E/s6-check.log" > "$E/s6.diff"; echo $? > "$E/s6.rc"
+```
+
+```sh j37b-s7-sh
+# J-37b 할 일 7 새 도구를 이 과제의 증거 폴더에 돌림(감사만 — 값은 기록하고 판정하지 않는다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$W/tools" && /usr/bin/timeout 120 .venv/bin/python -m golmok_tools.jaehwan_body "$E" --audit-only > "$E/tool-audit.log" 2>&1; echo "audit_rc $?" > "$E/s7-check.log"
+cp "$E/body-audit.log" "$E/self-audit-1.log"; tail -n 2 "$E/self-audit-1.log" > "$E/self-audit-tail.log"; echo "tail_shape $(grep -c -E '^(wrapped|not_wrapped) [0-9]+$' "$E/self-audit-tail.log")" >> "$E/s7-check.log"
+diff "$E/expected-s7.txt" "$E/s7-check.log" > "$E/s7.diff"; echo $? > "$E/s7.rc"
+```
+
+```sh j37b-s8-sh
+# J-37b 할 일 8 게이트(변형·감사 뒤 — 규칙 13): ruff 둘, 새 테스트 파일, 전체 테스트(기준 + 110), check_repo, 시각
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$W/tools" && { /usr/bin/timeout 300 .venv/bin/ruff check . && /usr/bin/timeout 300 .venv/bin/ruff format --check . && /usr/bin/timeout 600 .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_jaehwan_body.py && /usr/bin/timeout 1800 .venv/bin/python -m pytest -q -p no:cacheprovider && /usr/bin/timeout 300 .venv/bin/python scripts/check_repo.py; } > "$E/gate.log" 2>&1; echo "gate_rc $?" > "$E/s8-check.log"
+grep -E '^[0-9]+ passed, [0-9]+ skipped' "$E/gate.log" | sed -E 's/^([0-9]+) passed, ([0-9]+) skipped.*/\1 \2/' > "$E/gate-count.log"; awk '{print $1 + 110, $2}' "$E/base-count.log" > "$E/expected-count.log"; [ -s "$E/gate-count.log" ] && diff "$E/expected-count.log" "$E/gate-count.log" > "$E/count.diff"; echo "count $?" >> "$E/s8-check.log"
+cd "$W" && [ "$E/gate.log" -nt tools/golmok_tools/jaehwan_body.py ] && [ "$E/gate.log" -nt tools/tests/test_jaehwan_body.py ]; echo "newer $?" >> "$E/s8-check.log"
+diff "$E/expected-s8.txt" "$E/s8-check.log" > "$E/s8.diff"; echo $? > "$E/s8.rc"
+```
+
+```sh j37b-s9-sh
+# J-37b 할 일 9 커밋(허용 파일 두 개 대조가 맞을 때만), 작성자, 커밋본 대조, 브랜치 파일, 작업 트리
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$W" && git add tools/golmok_tools/jaehwan_body.py tools/tests/test_jaehwan_body.py && git diff --cached --name-only > "$E/c1-files.log"; printf '%s\n' tools/golmok_tools/jaehwan_body.py tools/tests/test_jaehwan_body.py | diff - "$E/c1-files.log" > "$E/c1-files.diff"; echo "c1_files $?" > "$E/s9-check.log"
+[ -e "$E/c1-files.diff" ] && [ ! -s "$E/c1-files.diff" ] && { cd "$W" && git -c user.name="재환" -c user.email="jaehwan.local@localhost" commit -m "J-37b: jaehwan_body 조각 2 — R173 결함 고침(명령 단위 rm·eval, override 미충족 종료 코드, 연산자 실패 쪽 테스트), rec 파일·해시 목록" -m "작성: 재환(로컬 LLM, qwen3.8-flash-next / LM Studio)" > "$E/c1-commit.log" 2>&1; }; echo "commit $?" >> "$E/s9-check.log"
+git -C "$W" log -1 --format='%an <%ae>' > "$E/author.log"; echo "author $(cat "$E/author.log")" >> "$E/s9-check.log"; git -C "$W" show HEAD:tools/golmok_tools/jaehwan_body.py | cmp -s - "$E/jaehwan_body.py"; echo "tool_same $?" >> "$E/s9-check.log"; git -C "$W" show HEAD:tools/tests/test_jaehwan_body.py | cmp -s - "$E/test_jaehwan_body.py"; echo "test_same $?" >> "$E/s9-check.log"
+git -C "$W" diff --name-only origin/main...HEAD > "$E/branch-files.log"; diff "$E/c1-files.log" "$E/branch-files.log" > "$E/branch-files.diff"; echo "branch_files $?" >> "$E/s9-check.log"; git -C "$W" status --porcelain | diff "$E/status-before.log" - > "$E/status-final.diff"; echo "status_final $?" >> "$E/s9-check.log"
+diff "$E/expected-s9.txt" "$E/s9-check.log" > "$E/s9.diff"; echo $? > "$E/s9.rc"
+```
+
+```sh j37b-s10-sh
+# J-37b 할 일 9 push
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+/usr/bin/timeout 300 git -C "$W" push -u origin local/jaehwan-j37b-body-tool > "$E/push.log" 2>&1; echo $? > "$E/push.rc"
+```
+
+```sh j37b-s11-sh
+# J-37b 할 일 9 PR 열기(첫 본문 한 줄)와 번호
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+printf '%s\n' 'CI 진행 중 — 결과는 아래에 추가' > "$E/pr-body-initial.md"; cd "$W" && /usr/bin/timeout 120 gh pr create --base main --head local/jaehwan-j37b-body-tool --title "J-37b: jaehwan_body 조각 2 — R173 결함 고침, rec 파일·해시 목록" --body-file "$E/pr-body-initial.md" > "$E/pr-create.log" 2>&1; echo $? > "$E/pr-create.rc"
+cd "$W" && /usr/bin/timeout 120 gh pr view local/jaehwan-j37b-body-tool --json number --jq .number > "$E/pr-number.log" 2> "$E/pr-number.err"; echo "$(grep -c -x '[0-9][0-9]*' "$E/pr-number.log") $(wc -l < "$E/pr-number.log" | tr -d ' ')" > "$E/pr-number-check.log"; echo $? > "$E/s11.rc"
+```
+
+```sh j37b-s12-sh
+# J-37b 할 일 10 CI: 두 실행 등록 대기, 감시, 끝난 뒤의 표(끝 파일 checks.log — 판정은 표, 공통 12·18)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+H=$(git -C "$W" rev-parse HEAD); cd "$W" && /usr/bin/timeout 600 sh -c 'until [ "$(gh run list --commit "$1" --json event --jq "[.[]|select(.event==\"push\" or .event==\"pull_request\")]|length")" -ge 2 ]; do sleep 30; done' sh "$H" > "$E/run-wait.log" 2>&1; echo $? > "$E/run-wait.rc"
+[ "$(cat "$E/run-wait.rc")" = 0 ] && cd "$W" && /usr/bin/timeout 1800 gh pr checks "$(cat "$E/pr-number.log")" --watch --interval 30 > "$E/checks-watch.log" 2>&1; echo "exit=$?" >> "$E/checks-watch.log"
+cd "$W" && /usr/bin/timeout 120 gh pr checks "$(cat "$E/pr-number.log")" > "$E/checks.log" 2>&1; echo $? > "$E/checks-table.rc"
+```
+
+```sh j37b-s12b-sh
+# J-37b 할 일 10 CI 다시(checks-watch.log에 no checks reported가 있을 때만 — 이 파일을 s12b-cmd.sh로 복사해 돌린다, 끝 파일 checks-2.log)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+H=$(git -C "$W" rev-parse HEAD); cd "$W" && /usr/bin/timeout 600 sh -c 'until [ "$(gh run list --commit "$1" --json event --jq "[.[]|select(.event==\"push\" or .event==\"pull_request\")]|length")" -ge 2 ]; do sleep 30; done' sh "$H" > "$E/run-wait-2.log" 2>&1; echo $? > "$E/run-wait-2.rc"
+[ "$(cat "$E/run-wait-2.rc")" = 0 ] && cd "$W" && /usr/bin/timeout 1800 gh pr checks "$(cat "$E/pr-number.log")" --watch --interval 30 > "$E/checks-watch-2.log" 2>&1; echo "exit=$?" >> "$E/checks-watch-2.log"
+cd "$W" && /usr/bin/timeout 120 gh pr checks "$(cat "$E/pr-number.log")" > "$E/checks-2.log" 2>&1; echo $? > "$E/checks-table-2.rc"
+```
+
+```sh j37b-s13-sh
+# J-37b 할 일 10 CI python 네 행의 수(기준 실행 대비 행마다 +110 passed, skipped 그대로)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+cd "$W" && /usr/bin/timeout 120 gh run list --workflow CI --branch local/jaehwan-j37b-body-tool --event push --commit "$(git -C "$W" rev-parse HEAD)" --json databaseId --jq '.[0].databaseId' > "$E/pr-run.log" 2>&1; echo "pr_run $(grep -c -x '[0-9][0-9]*' "$E/pr-run.log")" > "$E/s13-check.log"
+cd "$W" && /usr/bin/timeout 120 gh run list --workflow CI --branch main --event push --commit "$(git -C "$W" merge-base HEAD origin/main)" --json databaseId --jq '.[0].databaseId' > "$E/base-run.log" 2>&1; echo "base_run $(grep -c -x '[0-9][0-9]*' "$E/base-run.log")" >> "$E/s13-check.log"; cd "$W" && /usr/bin/timeout 120 gh run view "$(cat "$E/base-run.log")" --json conclusion --jq .conclusion > "$E/base-run-conclusion.log" 2>&1; echo "base_conclusion $(cat "$E/base-run-conclusion.log")" >> "$E/s13-check.log"
+cd "$W" && /usr/bin/timeout 300 sh "$E/j37b_ci.sh" "$(cat "$E/base-run.log")" > "$E/base-ci.log" 2>&1; cd "$W" && /usr/bin/timeout 300 sh "$E/j37b_ci.sh" "$(cat "$E/pr-run.log")" > "$E/pr-ci.log" 2>&1; awk '{print $1, $2, $3 + 110, $4}' "$E/base-ci.log" > "$E/expected-ci.log"; echo "base_ci_lines $(wc -l < "$E/base-ci.log" | tr -d ' ')" >> "$E/s13-check.log"; [ -s "$E/base-ci.log" ] && diff "$E/expected-ci.log" "$E/pr-ci.log" > "$E/ci-count.diff"; echo "ci_count $?" >> "$E/s13-check.log"
+diff "$E/expected-s13.txt" "$E/s13-check.log" > "$E/s13.diff"; echo $? > "$E/s13.rc"
+```
+
+```sh j37b-cmdhash-sh
+# J-37b 해시 목록
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+(cd "$E" && shasum -a 256 *-cmd.sh) > "$E/cmd-hashes.log" && [ -s "$E/cmd-hashes.log" ] && { awk '{print $2}' "$E/cmd-hashes.log" | while read -r f; do grep -q -F "sh \"\$E/$f\"" "$E/commands.txt" || echo "$f"; done > "$E/cmd-not-run.log"; }; echo $? > "$E/cmd-hashes.rc"
+```
+
+```sh j37b-bodycheck-cmd-sh
+# J-37b 게시 전 인용·숫자 검사(규칙 10 e·f) — quotes.tsv를 쓴 뒤
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+sh "$E/j37b_bodycheck.sh" "$E" > "$E/bodycheck.log" 2>&1; echo $? > "$E/bodycheck.rc"
+```
+
+```sh j37b-audit-sh
+# J-37b 공통 3 규칙 5 감사(commands.txt·스크립트 파일마다·rec 파일이 있으면 rec 파일마다) — 점검표를 쓰기 직전에
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+awk -v n=common-timeout-awk 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/timeout.awk"; [ "$(wc -l < "$E/timeout.awk" | tr -d ' ')" = "10" ] && head -n 1 "$E/timeout.awk" | grep -q '^# 규칙 5 감사' && { grep -n -c 'timeout' "$E/commands.txt" > "$E/timeout-count.log"; awk -f "$E/timeout.awk" "$E/commands.txt" > "$E/timeout-audit.log"; for f in "$E"/*-cmd.sh; do echo "== ${f##*/}"; awk -f "$E/timeout.awk" "$f"; done > "$E/timeout-audit-cmd.log"; if ls "$E"/rec-l*.txt > /dev/null 2>&1; then for f in "$E"/rec-l*.txt; do echo "== ${f##*/}"; awk -f "$E/timeout.awk" "$f"; done > "$E/timeout-audit-rec.log"; fi; }; echo $? > "$E/timeout-audit.rc"
+```
+
+```sh j37b-count-sh
+# J-37b 공통 3 점검표 줄 수 대조(규칙 파일의 규칙 수 = 초안의 점검표 줄 수)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+ls -d "$HOME"/.claude/projects/*golmok/memory/jaehwan-working-rules.md > "$E/rules-path.log" 2>&1; wc -l < "$E/rules-path.log" | tr -d ' ' > "$E/rules-path-count.log"; grep -c -E '^[0-9]+\. \*\*' "$(head -n 1 "$E/rules-path.log")" > "$E/rule-count.log"; awk '/^## 제출 전 점검표$/{f=1;next} /^## /{f=0} f' "$E/pr-body.md" | grep -c -E '^- 규칙 [0-9]+: ' > "$E/checklist-lines.log"; diff "$E/rule-count.log" "$E/checklist-lines.log" > "$E/checklist.diff"; echo "exit=$?" >> "$E/checklist.diff"
+```
+
+```sh j37b-ph-sh
+# J-37b 공통 5 초안의 자리표시 분류
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+awk -v table="$E/ph-table.md" -f "$E/ph.awk" "$E/pr-body.md" > "$E/ph.tsv"; awk -F'\t' '$2=="미채움"' "$E/ph.tsv" | wc -l | tr -d ' ' > "$E/ph-unfilled.log"; echo $? > "$E/ph.rc"
+```
+
+```sh j37b-bodysize-sh
+# J-37b 본문 크기
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+LC_ALL=en_US.UTF-8 wc -m < "$E/pr-body.md" | tr -d ' ' > "$E/body-chars.log"; [ "$(cat "$E/body-chars.log")" -lt 64800 ]; echo $? > "$E/body-chars.rc"
+```
+
+```sh j37b-publish-sh
+# J-37b 공통 6 조립·게시·다시 읽기(공통 6 명령에 시간 한도와 본문 크기 확인만 더함)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+{ cat "$E/pr-body.md"; printf '\n## 자리표시 분류\n\n'; cat "$E/ph-table.md"; printf '\n%s\n' '작성: 재환(로컬 LLM, qwen3.8-flash-next / LM Studio)'; } > "$E/pr-body-final.md"
+[ "$(cat "$E/body-chars.rc" 2>/dev/null)" = 0 ] && { cd "$W" && /usr/bin/timeout 120 gh pr edit "$(cat "$E/pr-number.log")" --body-file "$E/pr-body-final.md" > "$E/pr-edit.log" 2>&1; echo $? > "$E/pr-edit.rc"; }
+[ "$(cat "$E/pr-edit.rc" 2>/dev/null)" = 0 ] && { cd "$W" && /usr/bin/timeout 120 gh pr view "$(cat "$E/pr-number.log")" --json body --jq .body > "$E/posted-body.md"; awk -v table="$E/ph-posted-table.md" -f "$E/ph.awk" "$E/posted-body.md" > "$E/ph-posted.tsv"; awk -F'\t' '$2=="미채움"' "$E/ph-posted.tsv" | wc -l | tr -d ' ' > "$E/ph-posted-unfilled.log"; diff "$E/ph-table.md" "$E/ph-posted-table.md" > "$E/ph-table.diff"; echo "exit=$?" >> "$E/ph-table.diff"; awk 'NF {l = $0} END {print l}' "$E/posted-body.md" | grep -c -x -F '작성: 재환(로컬 LLM, qwen3.8-flash-next / LM Studio)' > "$E/signature-last.log"; }; echo $? > "$E/publish.rc"
+```
+
+```sh j37b-rechash-sh
+# J-37b rec 해시 목록(rec 파일을 하나라도 썼을 때만 — 이 파일을 rechash-cmd.sh로 복사해 돌린다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";
+(cd "$E" && shasum -a 256 rec-l*.txt) > "$E/rec-hashes.log" && [ -s "$E/rec-hashes.log" ] && { for f in "$E"/rec-l*.txt; do n=$(grep -c -x -F -f "$f" "$E/commands.txt"); [ "$n" -ge "$(wc -l < "$f" | tr -d ' ')" ] || echo "${f##*/} not-run"; [ "$(tail -c 1 "$f" | wc -l | tr -d ' ')" = 1 ] || echo "${f##*/} no-final-newline"; done > "$E/rec-check.log"; }; echo $? > "$E/rec-hashes.rc"
+```
+
+```text j37b-expected-extract
+1117 jaehwan_body.py
+706 test_jaehwan_body.py
+211 j37b_mutate.py
+38 j37b_ledger.py
+6 j37b_ci.sh
+13 j37b_bodycheck.sh
+13 s1-fence.sh
+5 s2-cmd.sh
+7 s3-cmd.sh
+5 s4-cmd.sh
+5 s5-cmd.sh
+5 s6-cmd.sh
+5 s7-cmd.sh
+6 s8-cmd.sh
+7 s9-cmd.sh
+3 s10-cmd.sh
+4 s11-cmd.sh
+5 s12-cmd.sh
+5 s12b-fence.sh
+6 s13-cmd.sh
+3 cmdhash-cmd.sh
+3 bodycheck-cmd.sh
+3 audit-cmd.sh
+3 count-cmd.sh
+3 ph-cmd.sh
+3 bodysize-cmd.sh
+5 publish-cmd.sh
+3 rechash-fence.sh
+43 expected-extract.txt
+13 expected-s1.txt
+2 expected-s2.txt
+6 expected-s3.txt
+5 expected-s4.txt
+4 expected-s5.txt
+2 expected-s6.txt
+2 expected-s7.txt
+3 expected-s8.txt
+7 expected-s9.txt
+5 expected-s13.txt
+106 expected-mutate.txt
+4 expected-ledger.txt
+4 unverified.md
+37 ph.awk
+```
+
+```text j37b-expected-s1
+status-before-tracked 0
+fetch-rc 0
+switch-rc 0
+sha-same 1
+task-head 1
+task-common 1
+fences 43
+s1-self cmp=0
+extract-wc diff=0
+base-tool 7651501eacd580e601aa87ac46ecc223fd7e4f5b
+base-test fca6c80c079caf446a705ce09d2d7662a638ec16
+overlap rc=0 lines=0
+kept 1111
+```
+
+```text j37b-expected-s2
+base_rc 0
+base_count_lines 1
+```
+
+```text j37b-expected-s3
+copy 0
+cmp 0
+571 199 tools/golmok_tools/jaehwan_body.py
+443 29 tools/tests/test_jaehwan_body.py
+ M tools/golmok_tools/jaehwan_body.py
+ M tools/tests/test_jaehwan_body.py
+```
+
+```text j37b-expected-s4
+new_rc 0
+new 132 passed
+skipped_lines 0
+help_rc 0
+help_exit_lines 3
+```
+
+```text j37b-expected-s5
+mutate_rc 0
+mutate_diff 0
+tool_same 0
+status_mutate 0
+```
+
+```text j37b-expected-s6
+ledger_rc 0
+ledger_diff 0
+```
+
+```text j37b-expected-s7
+audit_rc 0
+tail_shape 2
+```
+
+```text j37b-expected-s8
+gate_rc 0
+count 0
+newer 0
+```
+
+```text j37b-expected-s9
+c1_files 0
+commit 0
+author 재환 <jaehwan.local@localhost>
+tool_same 0
+test_same 0
+branch_files 0
+status_final 0
+```
+
+```text j37b-expected-s13
+pr_run 1
+base_run 1
+base_conclusion success
+base_ci_lines 4
+ci_count 0
+```
+
+```text j37b-expected-mutate
+base 0 -
+m01 1 test_net_forms
+m02 1 test_segments_drop_literal_strings_and_keep_sh_c
+m03 1 test_segments_drop_literal_strings_and_keep_sh_c
+m04 1 test_hash_mismatch_is_refused
+m05 1 test_unmet_and_rerun_file
+m06 1 test_refusals
+m07 1 test_notes_lint
+m08 1 test_notes_lint
+m09 1 test_rm_eval_per_command
+m10 1 test_refusals
+m11 1 test_purge_line_refuses_the_negation
+m12 1 test_ledger_kinds
+m13 1 test_negation_lint_uses_task_given_entries_too
+m14 1 test_refusals
+m15 1 test_ledger_kinds
+m16 1 test_negation_lint_uses_task_given_entries_too
+m17 1 test_ledger_kinds
+m18 1 test_ledger_kinds
+m19 1 test_rm_eval_per_command
+m20 1 test_rm_eval_per_command
+m21 1 test_net_forms
+m22 1 test_rm_eval_per_command
+m23 1 test_rm_eval_per_command
+m24 1 test_negation_lint_uses_task_given_entries_too
+m25 1 test_override_line
+m26 1 test_judge_ops
+m27 1 test_judge_ops
+m28 1 test_judge_ops
+m29 1 test_judge_ops
+m30 1 test_judge_ops
+m31 1 test_p_mismatch_is_refused
+m32 1 test_refusals
+m33 1 test_refusals
+m34 1 test_unmet_and_rerun_file
+m35 1 test_unmet_and_rerun_file
+m36 1 test_judge_ops
+m37 1 test_refusals
+m38 1 test_segments_drop_literal_strings_and_keep_sh_c
+m39 1 test_net_forms
+m40 1 test_net_forms
+m41 1 test_net_forms
+m42 1 test_net_forms
+m43 1 test_net_forms
+m44 1 test_net_forms
+m45 1 test_net_forms
+m46 1 test_net_forms
+m47 1 test_notes_lint
+m48 1 test_notes_lint
+m49 1 test_notes_lint
+m50 1 test_refusals
+m51 1 test_audit_only_reads_the_spec
+m52 1 test_refusals
+m53 1 test_refusals
+m54 1 test_outside_paths
+m55 1 test_rec_files
+m56 1 test_rec_files
+m57 1 test_rec_files
+m58 1 test_rec_files
+m59 1 test_rec_files
+m60 1 test_rec_files
+m61 1 test_build_two_phases
+m62 1 test_scripts_paste_and_rec_lists
+m63 1 test_hash_line_forms
+m64 1 test_hash_line_forms
+m65 1 test_hash_line_forms
+m66 1 test_hash_line_forms
+m67 1 test_fix_targets
+m68 1 test_fix_targets
+m69 1 test_ledger_kinds
+m70 1 test_continuation_joins_lines
+m71 1 test_outside_paths
+m72 1 test_outside_paths
+m73 1 test_outside_paths
+m74 1 test_ledger_kinds
+m75 1 test_outside_paths
+m76 1 test_refusals
+m77 1 test_negation_lint_uses_task_given_entries_too
+m78 1 test_writes_and_reruns
+m79 1 test_writes_and_reruns
+m80 1 test_writes_and_reruns
+m81 1 test_writes_and_reruns
+m82 1 test_writes_and_reruns
+m83 1 test_refusals
+m84 1 test_refusals
+m85 1 test_refusals
+m86 1 test_refusals
+m87 1 test_refusals
+m88 1 test_refusals
+m89 1 test_refusals
+m90 1 test_refusals
+m91 1 test_ledger_kinds
+m92 1 test_refusals
+m93 1 test_refusals
+m94 1 test_refusals
+m95 1 test_refusals
+m96 1 test_refusals
+m97 1 test_refusals
+m98 1 test_help_lists_exit_codes
+m99 1 test_notes_lint
+m100 1 test_scripts_paste_and_rec_lists
+m101 1 test_build_two_phases
+m102 1 test_keyed_note_with_dollar_name
+m103 1 test_keyed_note_with_dollar_name
+m104 1 test_net_forms
+restored same
+```
+
+```text j37b-expected-ledger
+J-24 rc=0 entries=6 need=4 wrapped=8 not_wrapped=10 fix:2+0 out:1+1 rerun:2+2 rm:1+1
+J-25 rc=0 entries=44 need=28 wrapped=6 not_wrapped=8 dup:18+18 fix:13+0 nohash:1+1 norec:4+4 nowrap:1+1 out:3+1 rerun:2+2 rm:2+1
+J-30b rc=0 entries=18 need=13 wrapped=12 not_wrapped=2 dup:7+7 fix:5+1 nowrap:1+1 out:4+3 rm:1+1
+J-37 rc=0 entries=11 need=9 wrapped=15 not_wrapped=2 dup:1+1 fix:1+0 norec:1+1 out:3+2 rec:1+1 recgap:3+3 rm:1+1
+```
+
+```text j37b-unverified-md
+- Python 3.11과 Windows·Linux에서는 CI의 python 행으로만 돌았다(이 Mac의 venv는 3.12).
+- 감사는 기록의 정적 읽기다: 기록된 rm이 실제로 무엇을 지웠는지, 같은 이름에 쓰는 두 기록이 실제로 파일을 덮어썼는지는 보지 않는다. 따옴표 안에 적은 실행 파일 경로(예: "$W/tools/.venv/bin/pytest"), 두 겹 이상 겹친 sh -c, $(…) 안의 rm·case 갈래 머리(a) rm …)의 rm, cd 뒤의 상대 경로 쓰기, cp·mv로 같은 이름을 덮는 것은 놓친다.
+- 본문 생성(build)을 실제 과제 증거로 끝까지 돌린 것은 설계 단계의 사본 시험뿐이다. 이 과제의 할 일은 새 도구를 감사(--audit-only)로만 돌린다.
+- 이 도구는 아직 PR 본문 공통 절차로 채택되지 않았다. 채택은 병합 뒤 문서 PR의 일이다.
+```
+
+- **명령 공통**: 셸 변수는 Bash 호출 사이에 남지 않는다. 그래서 **모든 명령은 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b";`로 시작한다**(스크립트의 둘째 줄도 이 글자 그대로). 아래 할 일의 명령은 모두 이 앞머리를 포함해 글자 그대로 적었다 — `task.txt`(할 일 1 뒤에는)나 이 절에서 복사해 돌린다(상시 규칙 "PR 본문 공통" 11, 규칙 20). 이 과제에서 재환이 Bash로 돌리는 것은 여섯 꼴뿐이다: ① 할 일 1 ①의 첫 명령, ② 스크립트 실행 명령(할 일마다 글자 그대로 — 실행 줄 기록, `tail -n 1` 확인, 해시 줄 기록, 해시 줄 꼴·줄 수·첫 줄 확인 && `sh`, 상시 규칙 "PR 본문 공통" 17의 꼴), ③ 백그라운드 기다리기 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' '/usr/bin/timeout 130 sh -c "sleep 120"' >> "$E/commands.txt" && /usr/bin/timeout 130 sh -c "sleep 120"`(하네스 백그라운드)와 한도를 넘겼을 때의 `ps` 기록(할 일마다 글자 그대로), ④ 조건부 복사 둘(할 일 10·11에 글자 그대로), ⑤ 할 일 11 ②의 `cat` 한 줄(글자 그대로), ⑥ 상시 규칙 "PR 본문 공통"의 손 스크립트(정정 `fix-<줄 번호>-cmd.sh`·반례 검사 `counter-check-cmd.sh`·`checkruns-cmd.sh`, 그 소절이 시킬 때만, 그 소절의 꼴로); 그 밖에 기록에 작은따옴표·역슬래시가 들면 공통 39의 rec 파일 꼴. 값과 끝 파일은 **Read 도구**로 연다(공통 29·30 — 기록 밖, 쓰는 것 없음). Bash로 `cat`·`tail`·`ls`를 돌리지 않는다. 뜻밖의 값이 나와도 기록 없는 Bash로 파고들지 않는다 — Read 도구로 그 단계의 `.diff`·`-check.log`를 열고 멈춤 조건대로 한다. 하네스 백그라운드 단계는 시작 뒤 ③의 기다리기를 되풀이하며 그 단계의 끝 파일(위 표)을 Read 도구로 연다 — 한도(위 표)를 넘겨도 끝 파일이 없으면 그 할 일의 `ps` 기록 명령을 돌린 뒤 아무것도 끄지 않고 멈춘다(공통 18·26). **시간 한도**: 이 절의 네트워크·대기 명령은 모두 `/usr/bin/timeout`을 붙였다(`git fetch` 120 s, `gh` 60·120·300 s, `git push` 300 s, `pytest` 600·1800 s, 변형 900 s, 실제 증거 감사 600 s, 등록 대기 600 s, CI 감시 1800 s, 공통 6의 `gh pr edit`·`gh pr view` 120 s — `publish-cmd.sh`가 그 명령에 시간 한도만 더했다). 점검표 규칙 5 줄은 `audit-cmd.sh`가 쓴 `timeout-audit.log`·`timeout-audit-cmd.log`(rec 파일을 썼으면 `timeout-audit-rec.log`도)의 수를 옮긴다(dry-run: 스크립트 22개 모두 `not_wrapped_lines 0`). **읽기만 하는 저장소 밖 경로**: 보관된 실제 증거 `$HOME/golmok-tools/kept/<id>-<날짜>/evidence` 넷은 `s1-cmd.sh`(있는지)와 `j37b_ledger.py`(`$E/arch`로 복사)만 읽는다 — 그 폴더에 쓰지 않는다(공통 21·36). UE·패키지·GPU·GUI 잠금을 쓰지 않는다.
+- **할 일**:
+  - **할 일 1 앞에는 아무것도 하지 않는다**(상시 규칙 "PR 본문 공통" 22·35·40): Read 도구로 메인 체크아웃 `~/projects/golmok`(Read에는 `~`를 푼 절대 경로)의 `docs/plan/jaehwan-tasks.md`에서 이 절의 제목 줄·"명령 공통"·할 일 1을 읽는 것 말고는 없다. 정찰·다른 과제 증거 폴더 지우기를 하지 않는다.
+  1. **준비**(앞쪽): ① 폴더와 첫 기록(공통 29의 꼴 — 이 과제의 첫 Bash): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; mkdir -p "$E" && printf '%s\n' 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; mkdir -p "$E" && echo "$E" | tee "$E/e-path.log"' >> "$E/commands.txt" && echo "$E" | tee "$E/e-path.log"` — 화면에 찍힌 경로가 `$E`의 절대 경로다. ② Read 도구로 그 경로 아래 `task.txt`를 연다 — 파일이 있다고 하면(빈 파일 포함) 멈추고 묻는다(공통 35·40 ⑤). ③ Write 도구로 그 경로 아래 `s1-cmd.sh`를 만든다 — 내용은 펜스 `j37b-s1-sh`의 13줄 그대로(펜스를 여는 줄과 닫는 줄은 넣지 않는다, 마지막 줄도 줄바꿈으로 끝낸다). ④ 실행: `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s1-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s1-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s1-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s1-cmd.sh" | tr -d ' ')" = 13 ] && head -n 1 "$E/s1-cmd.sh" | grep -q '^# J-' && sh "$E/s1-cmd.sh"`. `s1`은 작업 트리(`status-before.log` — 추적 파일 변경이 있으면 fetch부터 하지 않는다), `fetch`(120초), 브랜치 `local/jaehwan-j37b-body-tool`, `task.txt`(이 절 + "PR 본문 공통"), 펜스 목록 `fences.txt`(43줄)와 펜스 추출·줄 수(`extract-wc.log` ↔ 펜스 `j37b-expected-extract`), 자기 대조(`s1-fence.sh` ↔ `s1-cmd.sh`), `origin/main`의 두 파일 blob(J-37 병합본인지), 겹치는 열린 PR(`gh pr list`, 120초), 보관된 실제 증거 넷이 있는지를 본다. 기대 `s1.rc` `0`(`s1-check.log` = 펜스 `j37b-expected-s1`).
+  2. **기준선**(하네스 백그라운드, 두 파일을 바꾸기 전): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s2-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s2-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s2-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s2-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/s2-cmd.sh" | grep -q '^# J-' && sh "$E/s2-cmd.sh"` — 전체 `pytest -q`(`base-tests.log`, 수 `base-count.log` = 숫자 두 개 한 줄 — 2026-11-29 이 Mac의 `d801ff6` 사본에서 `2006 3`). 한도(1800 s)를 넘기면 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'ps -axo pid,etime,command > "$E/procs-s2.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s2.log"`. 기대 `s2.rc` `0`.
+  3. **파일 넣기**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s3-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s3-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s3-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s3-cmd.sh" | tr -d ' ')" = 7 ] && head -n 1 "$E/s3-cmd.sh" | grep -q '^# J-' && sh "$E/s3-cmd.sh"` — 두 파일 복사·`cmp`, `numstat.log` 두 줄 `571 199 tools/golmok_tools/jaehwan_body.py`·`443 29 tools/tests/test_jaehwan_body.py`(`--diff-algorithm=myers`), 새 상태 줄 둘(` M …/jaehwan_body.py`·` M …/test_jaehwan_body.py`). 기대 `s3.rc` `0`.
+  4. **새 테스트**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s4-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s4-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s4-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s4-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/s4-cmd.sh" | grep -q '^# J-' && sh "$E/s4-cmd.sh"` — 새 테스트 파일 `132 passed`·`SKIPPED` 0줄(`new-tests.log`), `python -m golmok_tools.jaehwan_body --help`의 종료 코드 세 줄(`help.log`). 기대 `s4.rc` `0`.
+  5. **변형 실험**(하네스 백그라운드, 커밋하지 않음): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s5-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s5-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s5-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s5-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/s5-cmd.sh" | grep -q '^# J-' && sh "$E/s5-cmd.sh"` — `j37b_mutate.py`가 저장소 밖 `$E/mut`에 모듈·테스트를 복사해 변형 104개를 하나씩 넣고 새 테스트를 `-x`로 돌린다(저장소 파일은 고치지 않는다). 기대 `s5.rc` `0`(`mutate.log` = 펜스 `j37b-expected-mutate` 106줄 — `base 0 -`, 변형마다 `m<번호> 1 <처음 실패한 테스트>`, 끝 줄 `restored same`). `$E/mut`가 이미 있으면 스크립트가 실패한다(다시 돌리지 않고 멈춘다). 한도(900 s)를 넘기면 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'ps -axo pid,etime,command > "$E/procs-s5.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s5.log"`.
+  6. **실제 증거 사본 감사**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s6-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s6-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s6-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s6-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/s6-cmd.sh" | grep -q '^# J-' && sh "$E/s6-cmd.sh"` — `j37b_ledger.py`가 보관된 증거 넷을 `$E/arch/jaehwan/<id>`로 복사하고 `TMPDIR`를 `$E/arch`로 두어 `--audit-only`를 돌린 뒤 폴더마다 한 줄(종료 코드, 과정 기록 수, 설명 필요 수, 감싼·감싸지 않은 수, 종류마다 `<종류>:<수>+<설명 필요 수>`)을 쓴다. 기대 `s6.rc` `0`(`ledger.log` = 펜스 `j37b-expected-ledger` 네 줄). `$E/arch`가 이미 있으면 스크립트가 실패한다(멈춘다).
+  7. **자기 증거 폴더 감사**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s7-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s7-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s7-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s7-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/s7-cmd.sh" | grep -q '^# J-' && sh "$E/s7-cmd.sh"` — 기대 `s7.rc` `0`(`audit_rc 0`, `self-audit-tail.log` 두 줄 `wrapped <수>`·`not_wrapped <수>`). 값(`tool-audit.log` 한 줄, 두 수)은 판정하지 않고 `## 결과`에 기록만 한다(설계 13 — 아직 돌지 않은 `s8`~`s13`·`cmdhash`·`audit`·`bodycheck`·`count`·`ph`·`bodysize`·`publish`는 `norec:`으로 나온다). `audit_rc 2`면(도구가 거부 — 해시가 다르거나 펜스 꼴 줄) 멈추고 `self-audit-1.log` 끝 줄을 보낸다.
+  8. **게이트**(하네스 백그라운드, 변형·감사 뒤 — 규칙 13): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s8-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s8-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s8-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s8-cmd.sh" | tr -d ' ')" = 6 ] && head -n 1 "$E/s8-cmd.sh" | grep -q '^# J-' && sh "$E/s8-cmd.sh"` — `ruff check .`·`ruff format --check .`·새 테스트 파일·`pytest -q`·`check_repo.py`(`gate.log`), 수 = 기준 + 110 passed(132 − 22), skipped 그대로(`gate-count.log`·`count.diff`), `gate.log`가 두 파일보다 새것. 기대 `s8.rc` `0`. 한도(3300 s)를 넘기면 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'ps -axo pid,etime,command > "$E/procs-s8.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s8.log"`.
+  9. **커밋·push·PR**(앞쪽): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s9-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s9-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s9-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s9-cmd.sh" | tr -d ' ')" = 7 ] && head -n 1 "$E/s9-cmd.sh" | grep -q '^# J-' && sh "$E/s9-cmd.sh"` — 두 파일 `git add`, `c1-files.diff`가 빈 파일일 때만 재환 작성자로 커밋(규칙 6·7·19 d), 작성자·커밋본 `cmp`·브랜치 파일·작업 트리. 기대 `s9.rc` `0`. 그다음 push `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s10-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s10-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s10-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s10-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/s10-cmd.sh" | grep -q '^# J-' && sh "$E/s10-cmd.sh"` — 기대 `push.rc` `0`. 그다음 PR 열기(첫 본문은 한 문장 `CI 진행 중 — 결과는 아래에 추가` — 공통 2) `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s11-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s11-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s11-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s11-cmd.sh" | tr -d ' ')" = 4 ] && head -n 1 "$E/s11-cmd.sh" | grep -q '^# J-' && sh "$E/s11-cmd.sh"` — 기대 `pr-create.rc` `0`, `pr-number-check.log` `1 1`.
+  10. **CI**(하네스 백그라운드): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s12-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s12-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s12-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s12-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/s12-cmd.sh" | grep -q '^# J-' && sh "$E/s12-cmd.sh"` — 두 실행 등록 대기(`run-wait.rc` 기대 `0` — 0이 아니면 다시 돌리지 않고 멈춘다), 감시, 표. 끝 파일은 `checks-table.rc`이고 판정은 `checks.log` 표로만 한다(행이 1 이상이고 모든 행의 둘째 칸이 `pass` — 공통 12; `checks-watch.log`의 `exit=`는 기록). 한도(2520 s)를 넘기면 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'ps -axo pid,etime,command > "$E/procs-s12.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s12.log"`. Read 도구로 연 `checks-watch.log`에 `no checks reported`가 있으면 실패가 아니다(상시 규칙 "CI 감시의 등록 전 경합"): 첫 로그는 그대로 두고 복사 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'cp "$E/s12b-fence.sh" "$E/s12b-cmd.sh"' >> "$E/commands.txt" && cp "$E/s12b-fence.sh" "$E/s12b-cmd.sh"` 뒤 하네스 백그라운드로 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s12b-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s12b-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s12b-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s12b-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/s12b-cmd.sh" | grep -q '^# J-' && sh "$E/s12b-cmd.sh"`(끝 파일 `checks-table-2.rc`, `run-wait-2.rc` 기대 `0`) — 그 뒤 `checks.log` 대신 `checks-2.log`를 쓴다. pass가 아닌 행이 모두 `pending`이고 watch가 시간 한도로 끝났으면 공통 19다. 표가 모두 pass이면 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/s13-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "s13-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  s13-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/s13-cmd.sh" | tr -d ' ')" = 6 ] && head -n 1 "$E/s13-cmd.sh" | grep -q '^# J-' && sh "$E/s13-cmd.sh"` — 이 브랜치 push 실행과 기준(merge-base의 main push 실행) 실행 번호, 기준 결론 `success`, `j37b_ci.sh`로 python 네 행의 `passed`·`skipped`, 네 행 모두 기준 + 110 passed·skipped 그대로(`ci-count.diff` — Python 3.11·Windows는 이 행들이 처음 확인한다). 기대 `s13.rc` `0`.
+  11. **PR 본문**: PR 본문·자리표시 분류·칸 자기 검사·근거 표기는 상시 규칙 "PR 본문 공통(모든 과제)"을 따른다(이 절과 다르면 그 소절을 따른다 — 예외는 이 할 일이 따로 정한 둘뿐이다: ①의 여섯 스크립트 줄, ⑨의 `bodysize-cmd.sh` 다시 돌기). 런북을 고치지 않으므로 공통 7(칸 자기 검사)·8(근거 표식)은 해당 없음이다 — 점검표 규칙 17 줄에 "런북 줄 없음(허용 파일에 런북 없음)"과 `branch-files.log`를 적는다. 공통 4 ③의 (P) 줄 글자는 이 과제에서 `(k)`다. 순서는 이렇다(모두 앞쪽).
+     - ① 해시 목록(공통 27): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/cmdhash-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "cmdhash-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  cmdhash-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/cmdhash-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/cmdhash-cmd.sh" | grep -q '^# J-' && sh "$E/cmdhash-cmd.sh"` — 기대 `cmd-hashes.rc` `0`. `cmd-not-run.log`는 여섯 줄 `audit-cmd.sh`·`bodycheck-cmd.sh`·`bodysize-cmd.sh`·`count-cmd.sh`·`ph-cmd.sh`·`publish-cmd.sh`가 기대다(할 일 1의 `s1-cmd.sh`가 펜스에서 뽑았고, 이 목록 뒤 ③~⑨에서 돈다 — 공통 27의 "목록 뒤에 만든 스크립트"와 같은 처지). 이 여섯에는 공통 27 ①의 `- 만들었지만 돌리지 않은 스크립트:` 줄을 쓰지 않는다(게시 전에 돌므로 그 줄은 거짓이 된다 — 공통 27이 허용하는 과제 절의 목록 규정이고, 할 일 11 머리가 적은 예외다). 대신 `cmd-hashes.log` 펜스 바로 아래 펜스 밖에 한 줄 `- 목록을 만든 뒤 ③~⑨에서 돈 스크립트(해시는 위 목록, 실행 줄은 증거 폴더의 commands.txt): audit-cmd.sh·bodycheck-cmd.sh·count-cmd.sh·ph-cmd.sh·bodysize-cmd.sh·publish-cmd.sh`를 쓴다. `cmd-not-run.log`에 그 여섯 밖의 이름이 있으면 그 이름에만 공통 27 ①의 줄을 쓴다. rec 파일(공통 39)을 하나라도 썼으면 이어서 복사 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'cp "$E/rechash-fence.sh" "$E/rechash-cmd.sh"' >> "$E/commands.txt" && cp "$E/rechash-fence.sh" "$E/rechash-cmd.sh"`와 실행 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/rechash-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "rechash-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  rechash-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/rechash-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/rechash-cmd.sh" | grep -q '^# J-' && sh "$E/rechash-cmd.sh"` — 기대 `rec-hashes.rc` `0`. 이 둘은 ①의 목록 뒤에 생기므로 `cmd-hashes.log`에 `rechash-cmd.sh`가 없다 — 과정 일탈 목록(공통 21)에 그 한 줄을 적는다.
+     - ② 초안: Write 도구로 `$E/pr-body.md`를 공통 2의 절 순서로 `## 요약`부터 `## 남은 [미확인]` 제목 줄과 빈 줄 하나까지 쓴다. `## 바뀐 파일`은 두 파일과 `numstat.log`의 두 수. `## 결과`에는 관찰한 값만, 각각 그 파일 전체를 백틱 펜스 블록에 둔다: `s3-check.log`, `s4-check.log`, `mutate.log`, `ledger.log`, `tool-audit.log`, `self-audit-tail.log`, `base-count.log`, `gate-count.log`, `s13-check.log`, `base-ci.log`, `pr-ci.log`(그 펜스 밖에는 과제 번호·규칙 번호·날짜를 쓰지 않는다 — 모두 파일 전체라 `## 실행한 명령` 끝의 줄 수 목록은 없다). `## 완료 기준 대조`는 `task.txt`의 완료 기준을 `~~~` 블록에 그대로 두고 아래 (a)~(k) 한 줄씩(공통 2·15 — (k)는 공통 4 ③의 "아직 안 함" 꼴). `## 실행한 명령`은 `commands.txt` 펜스, `cmd-hashes.log` 펜스, 할 일 11 ①이 정한 줄(여섯 스크립트의 한 줄, 그 밖 이름이 있으면 공통 27 ①의 줄), 공통 27 ②의 고정 문장, rec 파일을 썼으면 공통 39 ④의 `rec-hashes.log` 펜스와 `- rec 파일 확인:` 줄, 과정 일탈 목록(공통 21). `## CI`는 `checks.log`(또는 `checks-2.log`) 펜스. 그다음 `## 남은 [미확인]`에 펜스 `j37b-unverified-md`를 붙인다: `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'cat "$E/unverified.md" >> "$E/pr-body.md"' >> "$E/commands.txt" && cat "$E/unverified.md" >> "$E/pr-body.md"`. 그다음 Edit 도구로 끝에 빈 줄, `## 병합 시 반영`, 빈 줄, 한 줄 `영록이 STATUS와 이 과제 파일의 공통 소절·백로그를 고친다. 이 PR은 공유 문서를 고치지 않는다.`, 빈 줄을 더한다. `## 제출 전 점검표`는 아직 쓰지 않는다.
+     - ③ 규칙 5 감사(공통 3, 점검표를 쓰기 직전): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/audit-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "audit-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  audit-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/audit-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/audit-cmd.sh" | grep -q '^# J-' && sh "$E/audit-cmd.sh"` — 기대 `timeout-audit.rc` `0`. 그다음 Edit 도구로 끝에 `## 제출 전 점검표`를 쓴다(공통 3 — 규칙마다 한 줄, 규칙 12 줄과 (k) 줄은 공통 4 ③의 "아직 안 함" 꼴, 규칙 5 줄은 Read 도구로 연 `timeout-audit.log`·`timeout-audit-cmd.log`의 수).
+     - ④ 인용·숫자 검사(규칙 10 e·f): Write 도구로 `$E/quotes.tsv`를 쓴다 — `## 결과` 절의 펜스 밖 백틱 문자열마다 `문자열`(탭)`그 문자열이 근거로 든 로그 한 개`(라벨과 값은 한 문자열로 — 공통 24; 파일 이름·명령은 파일 칸에 `라벨`). 근거 로그는 펜스 `j37b-bodycheck-sh`의 숫자 검사 목록에 든 파일만 쓴다(본문 초안·`task.txt`·`commands.txt`·기대 파일·검사 로그 자신은 넣지 않는다). 그다음 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/bodycheck-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "bodycheck-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  bodycheck-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/bodycheck-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/bodycheck-cmd.sh" | grep -q '^# J-' && sh "$E/bodycheck-cmd.sh"` — 기대 `bodycheck.rc` `0`, `bodycheck.log`·`quotes-missing.log` 빈 파일, `quotes-check.log`·`numbers-check.log`의 첫 칸에 `0` 없음(Read 도구로 본다). 0이 나온 것은 초안을 고치거나 그 글을 지우고 같은 명령을 다시 돌린다(공통의 예외 — 같은 이름).
+     - ⑤ 점검표 대조(공통 3): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/count-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "count-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  count-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/count-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/count-cmd.sh" | grep -q '^# J-' && sh "$E/count-cmd.sh"` — 기대 `rules-path-count.log` `1`, `checklist.diff` `exit=0` 한 줄.
+     - ⑥ 자리표시 분류(공통 5): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/ph-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "ph-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  ph-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/ph-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/ph-cmd.sh" | grep -q '^# J-' && sh "$E/ph-cmd.sh"` — 기대 `ph-unfilled.log` `0`(0이 아니면 공통 5대로 `ph.tsv`의 줄만 고쳐 같은 명령을 다시).
+     - ⑦ 고정 줄 바꾸기(공통 4 ③): Edit 도구로 규칙 12 줄과 (k) 줄만 공통 4 ③의 고정 문장으로 바꾸고, ⑤와 ⑥의 명령을 한 번 더 글자 그대로 돌린다(기대 같음).
+     - ⑧ 본문 크기(공통 38): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/bodysize-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "bodysize-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  bodysize-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/bodysize-cmd.sh" | tr -d ' ')" = 3 ] && head -n 1 "$E/bodysize-cmd.sh" | grep -q '^# J-' && sh "$E/bodysize-cmd.sh"` — 기대 `body-chars.rc` `0`(`1`이면 게시하지 않고 멈춰 `body-chars.log`를 보낸다).
+     - ⑨ 조립·게시·다시 읽기(공통 6): `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-37b"; printf '%s\n' 'sh "$E/publish-cmd.sh"' >> "$E/commands.txt" && tail -n 1 "$E/commands.txt" && (cd "$E" && shasum -a 256 "publish-cmd.sh") >> "$E/commands.txt" && [ "$(tail -n 1 "$E/commands.txt" | grep -c -E '^[0-9a-f]{64}  publish-cmd\.sh$')" = 1 ] && [ "$(wc -l < "$E/publish-cmd.sh" | tr -d ' ')" = 5 ] && head -n 1 "$E/publish-cmd.sh" | grep -q '^# J-' && sh "$E/publish-cmd.sh"` — 기대 `pr-edit.rc` `0`, `ph-posted-unfilled.log` `0`, `ph-table.diff` `exit=0` 한 줄, `signature-last.log` `1`(이 네 값은 완료 보고 메시지에 — 공통 6). 본문을 다시 고치면 ⑤·⑥·⑧·⑨를 다시 돈다(같은 이름 — 공통 6의 "3·5·6을 처음부터"; ⑧은 공통 38의 `-2` 이름 대신 이 절의 펜스 `bodysize-cmd.sh`를 글자 그대로 다시 돈다(같은 이름 — 이 절의 정함; 공통 6의 다시 돌기와 같다)).
+- **허용 파일**: `tools/golmok_tools/jaehwan_body.py`·`tools/tests/test_jaehwan_body.py`(두 파일 모두 바꿈, 펜스 `j37b-tool-py`·`j37b-test-py` 그대로) — 커밋 하나. 그 밖의 저장소 파일은 고치지 않는다: `tools/pyproject.toml`(핫스팟), CI, `check_repo.py`, 다른 테스트, 공유 문서, 이 과제 파일. `$E`의 펜스 추출본·스크립트·`mut/`·`arch/`는 저장소 밖이다. 보관된 실제 증거 폴더(`$HOME/golmok-tools/kept/…`)에는 쓰지 않는다. 생성물(`__pycache__/`·`.pytest_cache/`)은 `.gitignore`다.
+- **멈춤 조건(정하지 말고 영록에게 묻는다)**: 할 일 1 ②의 Read가 `task.txt`가 있다고 할 때. 스크립트 실행 명령의 확인(해시 줄 꼴·줄 수·첫 줄)이 막을 때(돌지 않은 것이다 — 공통 17대로 그 실행 줄에 `# 정정:` 한 줄을 단 뒤 다시 하고, 두 번째도 막히면 멈춘다). `s1.rc`·`s2.rc`·`s3.rc`·`s4.rc`·`s5.rc`·`s6.rc`·`s7.rc`·`s8.rc`·`s9.rc`·`s13.rc` 중 하나라도 `0`이 아닐 때 — 그 단계의 `.diff`와 `-check.log`를 보내고 테스트·모듈·기대 파일을 고치지 않는다(`s5`에서 모듈이 바뀐 채면 고치지 말고 `tool_same`을 함께 보낸다; `s8`에서 `ruff format`으로 파일을 바꾸지 않는다; `s1-check.log`의 `base-tool`·`base-test`가 기대와 다르면 J-37 병합본이 아닌 `origin/main`이다; `kept`가 `1111`이 아니면 보관 증거가 옮겨졌거나 지워졌다). `push.rc`·`pr-create.rc`가 `0`이 아니거나 `pr-number-check.log`가 `1 1`이 아닐 때. `run-wait.rc`(또는 `run-wait-2.rc`)가 `0`이 아닐 때(다시 돌리지 않는다). `checks.log`(또는 `checks-2.log`)에 pass가 아닌 행이 있을 때(공통 19의 끝나지 않는 check-run이면 그 절차). 백그라운드 단계가 표의 한도를 넘겼을 때(공통 18). `cmd-hashes.rc`·`rec-hashes.rc`·`timeout-audit.rc`·`bodycheck.rc`·`ph.rc`가 `0`이 아니거나 `body-chars.rc`가 `1`일 때. 상시 규칙 "PR 본문 공통" 9의 공통 멈춤 조건. 그 밖에 이 절의 "기대"와 다른 값이 하나라도 나올 때.
+- **완료 기준**:
+  - (a) 준비: `e-path.log` 한 줄, `s1.rc` `0`(`s1-check.log` = 펜스 `j37b-expected-s1` — 작업 트리, fetch, 브랜치, `task.txt` 첫 줄 `#### J-37b `, 펜스 43개 줄 수, 자기 대조, 기준 두 파일 blob, 겹침 없음, 보관 증거 넷).
+  - (b) 기준선: `s2.rc` `0`(`base-count.log` 숫자 두 개 한 줄).
+  - (c) 파일: `s3.rc` `0`(복사·`cmp`, `numstat.log` `571 199`·`443 29`, 새 상태 줄 둘).
+  - (d) 새 테스트: `s4.rc` `0`(`new 132 passed`, `skipped_lines 0`, `help_exit_lines 3`).
+  - (e) 비공허: `s5.rc` `0`(`mutate.log` = 펜스 `j37b-expected-mutate` — 변형 104개 모두 종료 코드 1과 기대한 첫 실패 테스트, `restored same`, 모듈 `cmp`, 작업 트리 그대로).
+  - (f) 실제 증거: `s6.rc` `0`(`ledger.log` = 펜스 `j37b-expected-ledger` 네 줄).
+  - (g) 자기 감사: `s7.rc` `0`(`audit_rc 0`, `tail_shape 2`). 값은 기록이다(설계 13).
+  - (h) 게이트: `s8.rc` `0`(기준 + 110 passed, skipped 그대로, `gate.log`가 두 파일보다 새것).
+  - (i) 커밋·PR: `s9.rc` `0`(`author 재환 <jaehwan.local@localhost>`, 커밋본 `cmp`, 브랜치 파일 둘), `push.rc` `0`, `pr-create.rc` `0`, `pr-number-check.log` `1 1`.
+  - (j) CI: `checks.log` 모든 행 pass 원문(규칙 2 — 등록 대기를 다시 돌렸으면 `run-wait-2.rc` `0`과 `checks-2.log`), `s13.rc` `0`(기준 결론 `success`, `base-ci.log` 4줄, 네 행 모두 +110 passed·skipped 그대로).
+  - (k) PR 본문: 절 순서(상시 규칙 "PR 본문 공통" 2), "완료 기준 대조" 절, 점검표(그날 규칙 수만큼, 소절 3), `## 남은 [미확인]`에 펜스 `j37b-unverified-md` 네 줄 그대로, `cmd-hashes.rc` `0`과 그 목록(공통 27)·그 아래 할 일 11 ①의 줄(`cmd-not-run.log` 여섯 줄), `body-chars.rc` `0`(공통 38), `bodycheck.rc` `0`·`quotes-missing.log` 빈 파일·`quotes-check.log`·`numbers-check.log`에 0 없음. 공통 완료 기준 (P)(소절 10): `checklist.diff` `exit=0`, `ph-unfilled.log` `0`, `pr-edit.rc` `0`, `ph-posted-unfilled.log` `0`, `ph-table.diff` `exit=0`, `signature-last.log` `1`(런북 줄이 없어 `cell-grep-*`은 해당 없음).
+- **병합 시 반영(영록)**: ① STATUS 재환 절에 J-37b 행, 이 파일 "완료" 표에 한 줄, 백로그 J-37b 행을 "완료"로. ② 백로그에 J-37c 행(설계 선행): J-37 설계 7의 점검표 기계 줄(규칙 2·6·7·10·13)·인용 검사(`target_logs`)·자리표시 표·게시본 다시 읽기 값, 이 절 설계 9 끝의 C 항목(`cd "$E"` 뒤 상대 쓰기, `cp`·`mv` 덮기, 따옴표 안 실행 파일 경로), `j37b-unverified-md`의 두 겹 `sh -c`. ③ J-37 "병합 시 반영"의 ①~⑤ 문서 PR(도구를 PR 본문 공통 절차로 채택)은 이 과제가 병합된 뒤에 할 수 있다 — Opus가 그 문서 PR에서 과제 파일 dry-run(뽑기·펜스·도구 build 경로를 실제 사본으로)과 함께 확정하고, 그때 ①의 기록 줄에는 `--scripts hash`가 기본이라는 것(공통 27과 같은 꼴)과 표준 출력 끝의 `글자 N`을 적는다. 그때까지 모든 과제는 지금의 공통 소절대로 본문을 쓴다. ④ R173 리뷰 코멘트에 "J-37b에서 고침(PR #번호)" 한 줄.
+- **왜 재환 / 위험**: 코드·테스트·변형 목록·실제 증거의 기대 값·실행 명령·판정이 모두 펜스로 정해져 있고, 재환은 펜스를 뽑아 `cp`로 넣고 `cmp`·`diff`로 확인한다(설계·문구 판단 없음). 판정은 단계마다 `.rc`·`diff`·고정 개수로 끝난다(J-41·J-24b처럼 스크립트 + 기대 파일 대조). Astra 레인·핫스팟·UE·GPU를 건드리지 않는다. 위험: ① **Python 3.11·Windows·Linux CI** — 이 Mac에서는 3.12뿐이다. 도구는 경로를 `realpath`·`normcase`로 비교하고, 테스트는 `HOME`·`TMPDIR`를 `monkeypatch`로 정하며 파일을 `newline="\n"`으로 쓴다. 할 일 10의 `s13`이 네 행의 수를 본다(빨강이면 멈춘다 — 재환이 고치지 않는다, 영록이 펜스를 고친다). ② **실제 증거의 기대 값**(`j37b-expected-ledger`)은 이 Mac의 `HOME`과 보관 폴더에 묶인다 — 보관 폴더가 바뀌면 `s1`의 `kept`나 `s6`이 막는다(멈춤). ③ **변형 실행이 저장소를 바꿈** — 변형은 `$E/mut` 사본에서만 돌고 `s5`가 모듈 `cmp`와 작업 트리를 본다. ④ **큰 펜스 복사** — 줄 수(`extract-wc.log` ↔ 기대)와 바이트(`cmp`·커밋본 대조)가 막는다. ⑤ **감사 규칙의 변화** — 실제 증거 넷에서 J-37 대비 바뀐 수는 dry-run 범위에 적었다(모두 이 절의 설계 2·9·10이 낸 것).
+- **dry-run 범위(Opus 2026-11-29)**: `origin/main` `d801ff6`(J-16 병합 뒤)의 `git archive` 사본에서 한 것: 두 파일을 펜스로 바꾸고 `ruff check .`(All checks passed!)·`ruff format --check .`(128 files already formatted)·새 파일 `132 passed`·전체 `pytest -q` `2116 passed, 3 skipped`(바꾸기 전 `2006 passed, 3 skipped` — +110)·`check_repo.py` `OK (uproject, ini, json, links, gitattributes, conflicts, gasp)`(이 절을 넣은 과제 파일 포함). 변형 104개(펜스 `j37b-mutate-py`)를 main venv로 두 번 돌려 같은 106줄 = 펜스 `j37b-expected-mutate` — 모두 종료 코드 1, 변형마다 그 동작의 테스트가 처음 실패한다. R173이 살아남았다고 적은 변형(x03·x06·x08·x12·x13~x17·x19·x20·x23·x24·x29·x31·x32·x33·x35·x36·x37·x44·x45·x47·x48·x49·x50·x53·x54·x55)는 모두 이 목록에 같은 뜻의 변형이 있다(m74·m104·m66·m81·m26~m30·m32·m33·m50·m68·m88·m31·m78·m79·m83·m87·m85·m76·m75·m80·m77·m47·m90·m91·m89·m84). 처음 사본 시험에서 같은 크기의 변형이 1초 안에 이어 쓰이면 낡은 `.pyc`가 돌아 첫 실패 이름이 앞 변형의 것으로 나왔다(sh·zsh 사본에서 m47·m74) — 펜스는 하위 `pytest`를 `-B`로 돌려 고쳤고, 고친 뒤 두 번·두 셸에서 같았다(J-37의 `j37_mutate.py`도 같은 구멍이 있다 — 그 기대 출력이 맞은 것은 우연이다). **실제 증거**: 보관 폴더 넷의 사본에 옛 도구(J-37)와 새 도구를 같은 요약 꼴로 돌린 차이 — J-24 과정 기록 5 → 6(`rm:` 하나 — `j24-purge25-cmd.sh` 3번 줄, 공통 23의 지우기), 감싼·감싸지 않은 수 8·10 그대로. J-25 49 → 44(설명 필요 30 → 28): 감싼 명령 5 → 6(`j25-t10h-cmd.sh`의 `until` 안 `gh run list`), `rm:` 1 → 2(J-23 지우기 `j25-j23purge-cmd.sh` 3번 줄), `out:` 9 → 3(`"$HOME"` 검색 글자 셋 빠짐, 같은 경로 묶음), `dup:t4` → `dup:t4$p-actual.txt`. J-30b 68 → 18(설명 필요 54 → 13): `out:` 55 → 4(같은 경로 묶음 — 스크립트 앞머리 줄들), 감싼 명령 11 → 12(`until` 안 `gh run list`), `rm:` 하나(`j30b-rm24-cmd.sh` 3번 줄). J-37 9 → 11(설명 필요 5 → 9): 감싼 명령 13 → 15(`ci-cmd.sh`·`ci2-cmd.sh`의 `until` 안), `out:` 6 → 3(`out:46` `"$HOME"` 검색 글자 빠짐, `j37-fix3-cmd.sh`의 두 줄은 같은 경로 묶음), 새 `rm:19`, `rec:rec-l10.txt`(내용이 `commands.txt`에 없음 — R173이 손으로 찾은 것), `recgap:2`·`3`·`4`(`rec-l2`~`l4` 없음); `rec-l9`·`l12`·`l14`는 같은 글의 세 파일이라 `rerun:`이 아니다. 진행 중이던 J-16 폴더 사본(펜스에 넣지 않음 — 아직 바뀌는 폴더): 12 → 14, `comment:84`(`# 안내:` 줄 — 공통 34)가 설명 필요로, `rec:rec-l1.txt`(내용이 `commands.txt`에 없음)·`rec:rec-l23.txt`(`#` 줄), `rm:8`(J-37 지우기), `out:44`(`"$HOME"` 검색 글자) 빠짐, 감싼 명령 14 → 15. 다섯 사본 모두 `--audit-only` 종료 코드 0. **본문 생성(build) 시험**: 다섯 사본에 만든 명세(기준마다 `exists` 하나, 끝 기준 (P))와 만든 손글(설명 필요 키마다 한 줄)로 두 모드 모두 종료 코드 0, 초안을 공통 `common-ph-awk`에 넣어 미채움 0. 글자 수(붙임 → 해시): J-24 35,071 → 15,306, J-25 112,495 → 47,958, J-30b 77,930 → 25,687, J-37 28,978 → 21,190, J-16 31,640 → 21,191. 이 시험에서 `dup:t4$p-actual.txt`의 `$` 때문에 `@일탈` 키를 못 읽는 것과 키 안의 `p-actual.txt`를 근거 파일로 읽는 것을 찾아 고쳤다(설계 8, 테스트 `test_keyed_note_with_dollar_name`, 변형 m102·m103). **할 일 전체**: 가짜 `HOME`·`TMPDIR`, `origin` = 이 절을 넣은 과제 파일을 커밋한 맨 저장소, `$W` = 그 클론(LFS smudge 건너뜀·LFS 훅 지움), `tools/.venv` = main venv 링크, `~/golmok-tools/kept` = 실제 보관 폴더 링크(읽기만), `gh` = 호출을 기록하고 고정 값을 내는 스텁, 규칙 파일 = 21줄 견본. 이 절의 할 일에서 뽑은 명령 31개를 글자 그대로 바깥 셸 zsh로 한 번, sh로 한 번(Read·Write·Edit 단계만 흉내 — `s1-cmd.sh`는 펜스 `j37b-s1-sh`를 그대로 썼다, 초안은 견본): 할 일 1 ①이 경로를 찍고, `s1`~`s9`·`s13`의 `.rc` 모두 `0`, `push.rc`·`pr-create.rc` `0`, `pr-number-check.log` `1 1`, `checks-table.rc` `0`, 복사 뒤 `s12b`(`run-wait-2.rc` `0`), `cmd-hashes.rc`·`rec-hashes.rc` `0`(rec 파일 하나를 공통 39 ②의 꼴로 돌린 뒤), `timeout-audit.rc` `0`(스크립트 22개·rec 파일 하나 모두 `not_wrapped_lines 0`), `bodycheck.rc` `0`, `checklist.diff` `exit=0`, `ph-unfilled.log` `0`, `body-chars.rc` `0`, `pr-edit.rc` `0`·`ph-posted-unfilled.log` `0`·`ph-table.diff` `exit=0`·`signature-last.log` `1`. 두 셸의 `s1`~`s9`·`s13` `-check.log`가 서로 같고, `s1`이 뽑은 펜스 43개가 이 절의 원본 파일과 `cmp` 같고, `s6`의 `ledger.log`가 가짜 `HOME`에서도 펜스 `j37b-expected-ledger`와 같았다. 그 사본의 자기 감사(`s7`)는 과정 기록 14개·`wrapped 18`·`not_wrapped 0`(아직 돌지 않은 스크립트의 `norec:`). 모든 셸 펜스 `sh -n`·`bash -n`·`zsh -n` 통과, 셸 펜스 안 백틱 0개. **dry-run하지 못한 것**: Python 3.11과 Windows·Linux(CI 행이 처음 — `s13`), 실제 `$W`·실제 `gh`(push·PR·CI 표·run 로그 꼴은 스텁), 실제 Mac의 `TMPDIR`(끝 `/` 꼴은 같게 흉내냈다), 재환이 손으로 쓰는 본문(견본만), shellcheck(이 Mac에 없다 — 펜스 스크립트는 `$E`에 두어 CI shellcheck 범위 밖이다).
 
 #### J-39 CI `objcap-colmap (macos-26)`: golmok-objcap `swift build` + 고정 `poses.json`의 `colmap` 내보내기를 Python COLMAP 읽기로 대조(J-28을 대신함) — 설계 확정(Opus 2026-11-28)
 - **출처**: 옛 J-28 행·절(이 파일 "J-28 CI `swift build`(golmok-objcap) — 설계 선행": 테스트 타깃 없음, 텍스트 검사만, CI에 swift 단계 없음 — 이 절이 대신한다). [mac-recon.md](../runbooks/mac-recon.md) :18(메시·텍스처 = `golmok-objcap`, D-023 후보)·:114(`colmap` 실험 경로 — splat을 메시와 같은 좌표계로, 렌즈 왜곡·Brush 수용 [미확인]). [tools/mac/objcap/README.md](../../tools/mac/objcap/README.md) §1(:11-19 `--scratch-path`로 저장소 밖에 빌드, `.build/`는 `.gitignore`)·§5(:109-132 변환 식, Buddha에서 한 번 손으로 검증, [미확인] 1~5). 소스(읽기만): `tools/mac/objcap/Sources/golmok-objcap/Colmap.swift` :19-22(인자 2·3개가 아니면 2)·:35(`let flip = simd_double3x3(diagonal: SIMD3<Double>(1, -1, -1))`)·:37-45(가드 — `image`·`translation` 3·`transform_matrix_rows` 4·`intrinsics_rows` 3·`image_file_info`의 정수 `pixel_width`·`pixel_height`가 없으면 `lacks image/pose/intrinsics; skipped`)·:46-48(LUT 최대 절댓값은 가드를 지난 샘플만)·:50-58(`R_w2c = (R_pose·flip)ᵀ`, `t = −R_w2c·C`, `simd_quatd`, `PINHOLE W H fx fy cx cy`, 이미지 줄 뒤 빈 줄)·:94-96(stderr `… N images, M points -> … (EXPERIMENTAL)`, `in the LUTs = %.5f`, 하나라도 쓰면 0). `main.swift` :132-150(사용법 글)·:152-155(`usageError` — stderr, 종료 2)·:569-570(인자 없음 → `missing command`)·:175·:300(`#available(macOS 26.0, *)` 안의 `lensDistortionData` — macOS 26 SDK가 있어야 컴파일된다)·:304(`intrinsics_rows`가 nil이면 JSON `null`). `Package.swift`(테스트 타깃 없음, 의존성 없음), `tools/tests/test_mac_objcap.py:62-65`(패키지 폴더에는 `.swift`·`.md`·`.gitignore`만 — 그래서 fixture는 `tools/tests/fixtures/objcap/`에 둔다). `tools/pyproject.toml` `testpaths = ["tests"]`(pytest 기본 `python_files`는 `test_*.py`·`*_test.py` — `objcap_colmap_check.py`는 수집되지 않는다; 같은 꼴의 수집 안 되는 도우미 `tools/tests/zone_util.py`·`mesh_util.py`가 이미 있다). `.github/workflows/ci.yml`(origin/main `d025f02`, 161줄, 끝 줄 `  # [/J-10 hook]`; 핫스팟 — 앞선 훅 블록 `[J-11 hook]` :96-131·`[J-10 hook]` :133-161이 파일 끝에 덧붙인 꼴). 러너(2026-11-28 Opus 측정): main `d025f02` CI 실행 46137095982의 `python (macos-latest, 3.12)` 잡 로그 "Set up job" — `Image: macos-26-arm64`, `Version: 20261117.0516.1`, macOS 26.7.2. 그 이미지의 공식 소프트웨어 목록 [macos-26-arm64-Readme @ 20261117.0516](https://github.com/actions/runner-images/blob/macos-26-arm64/20261117.0516/images/macos/macos-26-arm64-Readme.md): Xcode `26.6 (default)`(17F113)·26.5·26.4.1·26.3·26.2·26.1.1·26.0.1, SDK macOS 26.0~26.5. 라벨 표 [actions/runner-images README](https://github.com/actions/runner-images#available-images): macOS 26 Arm64 = `macos-latest`, `macos-26`; 같은 README "only one major version of Xcode will be supported per macOS version". 비용: [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) "The use of standard GitHub-hosted runners is free: In public repositories." — `gh repo view --json isPrivate,visibility` `{"isPrivate":false,"visibility":"PUBLIC"}`(2026-11-28). 이 Mac(2026-11-28): macOS 27.2.1, `Xcode 27.2`(27B52), `Apple Swift version 6.4.2`, `$W/tools/.venv/bin/python` 3.12. J-38(`read_colmap_images_txt`)은 origin/main에 없다(`git grep read_colmap_images_txt origin/main` 0줄, 다른 브랜치·scratch에도 없음).
@@ -10602,7 +13277,7 @@ FAILED tests/test_mesh_walkcheck.py::test_low_clearance_needs_a_walkable_floor
 
 - **명령 공통**: 셸 변수는 Bash 호출 사이에 남지 않는다. 그래서 **모든 명령은 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-41";`로 시작하고**(스크립트의 둘째 줄도 이 글자 그대로), 그 뒤는 `cd "$W" &&`·`git -C "$W"`·`"$E/…"` 절대 경로로 시작한다(상시 규칙). 아래 명령에는 이 앞머리를 적지 않았다. 돌린 명령 원문은 `"$E/commands.txt"`에 한 줄씩 `printf '%s\n' '…' >> "$E/commands.txt"`로 더한다(규칙 10·19·21). 스크립트는 상시 규칙 "PR 본문 공통" 머리 **명령 기록**과 17의 꼴로 돌린다 — 그 소절이 이 문장보다 앞선다. 이 절의 네트워크·대기 명령은 모두 `/usr/bin/timeout`을 붙였다(할 일 1의 `git fetch` 300 s, 스크립트 안의 `gh` 120 s·300 s, `git push` 300 s, `pytest` 600 s·1800 s, 변형 900 s, CI 감시 1800 s + 표 120 s). 시간 한도 없이 쓰는 것은 상시 규칙 "PR 본문 공통" 6의 `gh pr edit`·`gh pr view`(그 소절에 적힌 그대로)와 "CI 감시의 등록 전 경합"의 대기 명령 안 `gh run list`(바깥 `/usr/bin/timeout 600`이 감싼다)뿐이다 — 점검표 규칙 5 줄은 공통 3의 감사 `timeout-audit.log`·`timeout-audit-cmd.log`의 수를 옮긴다(dry-run: 열두 스크립트 모두 `not_wrapped_lines 0`). 하네스 백그라운드 작업은 위 표대로 끝 파일을 2분쯤마다 읽는다(공통 18 — 한도를 넘기면 멈춤, 프로세스를 끄지 않는다). 그 밖의 명령은 앞쪽(foreground)으로 돌린다. GUI 잠금은 쓰지 않는다(설계 13).
 - **할 일**:
-  1. **준비**(한 줄 명령): `mkdir -p "$E" && git -C "$W" status --porcelain > "$E/status-before.log"; grep -c -v '^?? ' "$E/status-before.log" > "$E/status-before-tracked.log"` — 기대 `0`(추적 파일 변경이 있으면 멈춘다; `??` 줄은 그대로 둔다). `/usr/bin/timeout 300 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; echo $? > "$E/fetch.rc"` — 기대 `0`. `git -C "$W" switch -c local/jaehwan-j41-walkcheck origin/main > "$E/switch.log" 2>&1; echo $? > "$E/switch.rc"` — 기대 `0`. `git -C "$W" rev-parse --short HEAD > "$E/sha.log"; git -C "$W" rev-parse HEAD origin/main | uniq | wc -l | tr -d ' ' > "$E/sha-same.log"` — 기대 `1`. 과제 절 뽑기(규칙 14·17 c, 상시 규칙 "PR 본문 공통" 1 — 끝은 다음 `## `·`### `·`#### ` 제목, 이 절이 파일 어디에 있든 같다): `git -C "$W" show origin/main:docs/plan/jaehwan-tasks.md > "$E/tasks-main.md"; git -C "$W" rev-parse origin/main > "$E/main-rev.log"; { awk '/^#### J-41 /{f=1; print; next} f && /^(## |### |#### )/{f=0} f' "$E/tasks-main.md"; awk '/^### PR 본문 공통\(모든 과제\)$/{f=1} /^## 리뷰·병합 절차$/{f=0} f' "$E/tasks-main.md"; } > "$E/task.txt"` — 기대 `head -1 "$E/task.txt"`가 `#### J-41 `로 시작, `grep -c -x '### PR 본문 공통(모든 과제)' "$E/task.txt"` `1`. 펜스 목록과 펜스 추출(손으로 옮기지 않는다 — 한 호출로): `awk -v n=j41-fences 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/fences.txt"; [ "$(wc -l < "$E/fences.txt" | tr -d ' ')" = "36" ] && head -n 1 "$E/fences.txt" | grep -q '^j41-module-py walkcheck.py$' && while read -r n f; do awk -v n="$n" 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/$f"; done < "$E/fences.txt"; echo $? > "$E/extract.rc"` — 기대 `extract.rc` `0`. 그다음 `s1-cmd.sh`(8줄): 펜스 줄 수 36개를 `expected-extract.txt`와, 열린 PR(`gh pr list`)과 원격 브랜치(`git diff --name-only origin/main...<브랜치>`)가 `tools/golmok_tools/mesh/`·`tools/tests/test_mesh`를 건드리는지, 새 파일 자리, 의존성 import(`numpy`·`scipy`·`trimesh`·`fast_simplification`·`pyproj`)를 보고, `origin/main`의 `cli.py` sha256을 `cli-base.log`에 남긴다 — 기대 `s1.rc` `0`(`s1-check.log` = 펜스 `j41-expected-s1`). `cli-base.log`가 `240651dc…`가 아니어도 멈추지 않는다(설계 12).
+  1. **준비**(한 줄 명령): `mkdir -p "$E" && git -C "$W" status --porcelain > "$E/status-before.log"; grep -c -v '^?? ' "$E/status-before.log" > "$E/status-before-tracked.log"` — 기대 `0`(값이 0이면 `grep -c`가 종료 코드 1을 낸다 — 판정은 파일 값으로; 추적 파일 변경이 있으면 멈춘다; `??` 줄은 그대로 둔다). `/usr/bin/timeout 300 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; echo $? > "$E/fetch.rc"` — 기대 `0`. `git -C "$W" switch -c local/jaehwan-j41-walkcheck origin/main > "$E/switch.log" 2>&1; echo $? > "$E/switch.rc"` — 기대 `0`. `git -C "$W" rev-parse --short HEAD > "$E/sha.log"; git -C "$W" rev-parse HEAD origin/main | uniq | wc -l | tr -d ' ' > "$E/sha-same.log"` — 기대 `1`. 과제 절 뽑기(규칙 14·17 c, 상시 규칙 "PR 본문 공통" 1 — 끝은 다음 `## `·`### `·`#### ` 제목, 이 절이 파일 어디에 있든 같다): `git -C "$W" show origin/main:docs/plan/jaehwan-tasks.md > "$E/tasks-main.md"; git -C "$W" rev-parse origin/main > "$E/main-rev.log"; { awk '/^#### J-41 /{f=1; print; next} f && /^(## |### |#### )/{f=0} f' "$E/tasks-main.md"; awk '/^### PR 본문 공통\(모든 과제\)$/{f=1} /^## 리뷰·병합 절차$/{f=0} f' "$E/tasks-main.md"; } > "$E/task.txt"` — 기대 `head -1 "$E/task.txt"`가 `#### J-41 `로 시작, `grep -c -x '### PR 본문 공통(모든 과제)' "$E/task.txt"` `1`. 펜스 목록과 펜스 추출(손으로 옮기지 않는다 — 한 호출로): `awk -v n=j41-fences 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/fences.txt"; [ "$(wc -l < "$E/fences.txt" | tr -d ' ')" = "36" ] && head -n 1 "$E/fences.txt" | grep -q '^j41-module-py walkcheck.py$' && while read -r n f; do awk -v n="$n" 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/$f"; done < "$E/fences.txt"; echo $? > "$E/extract.rc"` — 기대 `extract.rc` `0`. 그다음 `s1-cmd.sh`(8줄): 펜스 줄 수 36개를 `expected-extract.txt`와, 열린 PR(`gh pr list`)과 원격 브랜치(`git diff --name-only origin/main...<브랜치>`)가 `tools/golmok_tools/mesh/`·`tools/tests/test_mesh`를 건드리는지, 새 파일 자리, 의존성 import(`numpy`·`scipy`·`trimesh`·`fast_simplification`·`pyproj`)를 보고, `origin/main`의 `cli.py` sha256을 `cli-base.log`에 남긴다 — 기대 `s1.rc` `0`(`s1-check.log` = 펜스 `j41-expected-s1`). `cli-base.log`가 `240651dc…`가 아니어도 멈추지 않는다(설계 12).
   2. **기준선**(하네스 백그라운드, 새 파일을 넣기 전): `s2-cmd.sh`(6줄) — 전체 `pytest -q`(`base-tests.log`, 수 `base-count.log` = 숫자 두 개 한 줄 — 2026-11-29 이 Mac의 `8aef51f`·`3cbf09a`에서 `1983 3`, J-37 병합본 `ee84062`에서 `2005 3`), 기존 메시 테스트 두 파일 `tests/test_mesh.py tests/test_mesh_zone_integration.py`(`mesh-before.log` 끝 줄 `30 passed in …`). 기대 `s2.rc` `0`(`s2-check.log` = 펜스 `j41-expected-s2`). `test_mesh*.py` 글로브는 새 파일까지 잡으므로 쓰지 않는다.
   3. **파일 넣기**: `s3-cmd.sh`(7줄) — 두 파일 복사·`cmp`, `j41_cli_edit.py`로 `cli.py`에 훅 세 줄(`cli-edit.log` 한 줄 `inserted 3 before line 361` — J-40 뒤면 줄 번호가 다르다), `j41_cli_check.sh`(`cli.diff`·`cli-added.log`, 다섯 줄 `cli-check.log`), 상태 `status-new.diff`(새 줄 셋: ` M tools/golmok_tools/mesh/cli.py`·`?? …/walkcheck.py`·`?? …/test_mesh_walkcheck.py`). 스크립트가 `cli-base.log`로 기대 파일을 고른다(`s3-expected-name.log`). 기대 `s3.rc` `0`.
   4. **새 테스트·CLI**: `s4-cmd.sh`(11줄) — 새 테스트 `32 passed`·`SKIPPED` 0(`new-tests.log`), 기존 메시 테스트 `30 passed` 그대로(`mesh-after.log`), `scripts/make_synthetic_zone.py --out "$E/synth"`, 합성 zone `walkcheck` 출력이 펜스 `j41-expected-walk`와 같음(`walk.log`·`walk.diff`, 시간 `walk-time.log`는 참고값), `--json` 요약 한 줄 `golmok-walkcheck/1 423.48 chunks 4`, `--fail-on hole` 종료 코드 1·끝 줄 `fail-on: hole`, 거부 한 번(저장소 픽스처 `z_synthetic_001`: `ERROR collision file missing: collision.glb`, 종료 코드 2), 도움말 고정 문장 1, 규모 시간(`j41_scale.py` — 첫 줄이 펜스 `j41-expected-scale`, 둘째 줄 `secs …`는 참고값). 기대 `s4.rc` `0`(`s4-check.log` = 펜스 `j41-expected-s4`).
@@ -10632,7 +13307,7 @@ FAILED tests/test_mesh_walkcheck.py::test_low_clearance_needs_a_walkable_floor
 ```
 
 - **왜 재환 / 위험**: 코드·테스트·스크립트·기대 파일이 모두 펜스로 정해져 있고, 판정은 단계마다 `diff`·`cmp`·종료 코드로 끝난다(J-29·J-24·J-30b처럼 스크립트 + 기대 파일 대조). UE·GPU·GUI·캡처·소유자 항목이 없다. 위험: ① 2.5D 근사 — 캡슐 스윕·perch·ledge·얇은 벽 너머 step-up이 없고 다층·처마는 단순화했다. 거짓 양성·음성이 있을 수 있어 출력은 언제나 "선별"이고 G2·ROADMAP 1.4는 PIE 걷기로 남는다(`j41-unverified-md`를 그대로 붙인다). ② 정의 해석(벽 띠, 가까운 칸 0.52 m, 기준 높이, 고체 속 규칙, 구멍 지지 높이) — 설계 5·7이 고정했고, dry-run에서 순수 Python 재구현이 11개 합성 사례와 합성 zone에서 같은 수를 냈다. ③ 상수 표류 — 정규식 테스트가 C++ 줄에 묶는다. ④ 부동소수점 칸 경계(x = 6.0이 칸 60) — 결정적이지만 대칭이 아닐 수 있다. 기대 수는 그 결과 그대로이고 CI 네 행이 같은 수를 내는지 할 일 8이 본다. ⑤ 메모리 — 칸 4,000,000·표본 20,000,000 상한(거부), zone footprint만 본다(1 km² 베이스맵은 범위 밖). ⑥ `cli.py` 순서 — J-40과 같은 파일, 설계 12. ⑦ 크기 — M–L(모듈 419줄·테스트 354줄, 펜스 복사). 더 커지면 클러스터 출력·`--fail-on`을 J-41b로 옮긴다. ⑧ 결과의 의미·고칠 기준은 이 과제 밖(Opus·V-06).
-- **dry-run 범위(Opus 2026-11-29)**: (문서 11 전 첫 dry-run과 첫 검증 반영의 기록 — 지금 펜스의 수는 이 줄 끝 문장이다: `origin/main` `8aef51f`의 scratch 사본(`git archive`)에서 한 것(그 뒤 main은 `3cbf09a` — J-30b, `docs/runbooks/mac-recon.md`만 바뀌어 아래 수와 `cli.py`는 같다): 펜스 두 파일과 `cli.py` 훅을 넣어 `ruff check .`(All checks passed)·`ruff format --check .`(128 files already formatted)·`check_repo.py`(OK) 통과, `pytest -q` 전체 `2006 passed, 3 skipped`(넣기 전 `1983 passed, 3 skipped` — +23), 새 파일만 `23 passed`, 기존 `tests/test_mesh.py tests/test_mesh_zone_integration.py` 넣기 전후 모두 `30 passed`. 합성 zone CLI 출력이 펜스 `j41-expected-walk`이고(시간 0.43 s, 참고값), 독립 검증으로 같은 정의를 반복문으로 다시 쓴 순수 Python(수직선 적중도 삼각형마다 따로 계산)이 테스트의 11개 합성 사례와 합성 zone에서 닿는 면적·구멍·걸림 턱·가파름·낮은 천장 수를 모두 같게 냈다(예: 천장 판 `33.16`·`39`, 합성 zone `423.48`·`4568`·`61`). 변형 스크립트를 별도 사본에서 sh·zsh로 돌려 같은 출력(md5 같음, 17변형 모두 잡힘)을 얻었고 그것이 펜스 `j41-expected-mutations`이다. 규모 스크립트: 100 × 30 m 합성(96240 tri, 300000칸) 1.08~1.12 s(참고값 — 이 Mac, 로컬 LLM 부하 여부 미기록). 열두 스크립트는 `sh -n`·`zsh -n` 통과, 공통 3의 감사 awk로 모두 `not_wrapped_lines 0`. 이 절을 담은 파일에서 할 일 1의 `task.txt` 뽑기·펜스 목록·추출을 돌려 36개가 원본과 `cmp` 같고, `s1`~`s7`을 사본 저장소(로컬 `git clone`, `gh`는 빈 목록을 내는 스텁)에서 앞머리 경로만 바꿔 sh로 돌려 `s1.rc`~`s7.rc` 모두 `0`(`s3`는 `base known` 갈래). `s1`은 같은 상태에서 sh·zsh 출력이 같았고, `j41_cli_check.sh`도 sh·zsh 같은 다섯 줄, 기준 해시 상수만 바꾼 사본은 `base other`·`after_sha skip`을 냈다. 병합 때 넣을 런북 한 줄(펜스 `j41-runbook-line`)의 `grep -n -E '\.log|영록|R[0-9]{3}'` 0건. 이 절을 넣은 `jaehwan-tasks.md` 사본에서 `check_repo.py` OK(링크 포함). dry-run하지 못한 것: `$W`에서의 실제 실행, `s8`~`s11`(push·PR·CI — 문법 검사만), 실제 `gh pr list` 출력의 겹침 식(J-24 식과 같은 꼴), J-40 뒤 갈래(`expected-s3-other.txt` — 문법과 기대 파일만), CI 행별 수(특히 Windows에서 trimesh GLB 읽기·`make_synthetic_zone` — 기존 `test_make_synthetic_zone.py`가 그 행에서 도는 것으로만 추정), 인용·숫자 검사(본문이 없어서). 문서 11 검증 반영(2026-11-29, Opus): 테스트 넷·거부 한 경우·변형 일곱(m18~m24)을 더하고 모듈 두 줄(28 `WALKABLE_Z`에서 1e-9를 뺌 — 정확히 45°인 리본이 `40.0`·결함 0, 58 `uri`가 없으면 `collision.glb`)을 고친 펜스를 다시 돌렸다 — 할 일 1 뽑기가 펜스 `j41-expected-extract`와 같음(36개), 셸 펜스 `sh -n`·`zsh -n` 통과, ruff check·format 통과, 새 파일 `27 passed`, 변형 24개 모두 `diff=2 rc=1 restored=0`이고 출력 121줄 = 펜스 `j41-expected-mutations`, 합성 zone 출력 = 펜스 `j41-expected-walk`, 규모 첫 줄 = 펜스 `j41-expected-scale`, 저장소 픽스처 거부 `ERROR collision file missing: collision.glb`(종료 코드 2), `origin/main` `ee84062` 사본의 전체 `pytest -q` `2032 passed, 3 skipped`(= J-37 병합본의 `2005 3` + 27).) 문서 11 두 번째 검증 반영(2026-11-29, Opus — 지금의 펜스): 설계 3·5·7이 말하고 테스트가 없던 여섯 동작을 테스트 다섯과 단일 파일 테스트의 네 줄로 고정하고(테스트 354줄·32개) 변형 m25~m30을 더했다(30개, 기대 158줄). `ee84062`의 `git archive` 사본(git 저장소 — `HOME`·`TMPDIR`만 scratch, `gh`는 빈 출력 스텁)에서 이 문서의 할 일 1 절 뽑기·펜스 추출(36개, `extract.rc` `0`)과 `s1`~`s6`을 sh로 돌려 `s1.rc`~`s6.rc` 모두 `0`: `extract-wc.log` = 펜스 `j41-expected-extract`, 기준 `2005 3`, 새 파일 `32 passed`·skip 0, 합성 zone 출력 = 펜스 `j41-expected-walk`, 변형 30개 모두 `diff=2 rc=1 restored=0`(m25~m30은 각각 그 동작의 테스트 하나가 잡는다 — 출력 158줄 md5 `5f29fb72260c4ba41951b066b24aa49e` = 펜스, `mutations.err` 0줄), 게이트 `2037 3`(= 기준 + 32 — ruff check `All checks passed!`·ruff format `130 files already formatted`·`check_repo.py` OK). 하지 않은 것: 변형 G(254 `<=` → `<`, 설계가 정하지 않은 허용 오차 끝), 기준 높이 최솟값의 테스트(설계 7 끝), `--spacing 0`의 `ERROR`·종료 코드 2 거부와 성분 루프의 bincount(모듈 줄 번호가 바뀌어 변형 sed를 모두 다시 맞춰야 한다 — J-41b 후보).
+- **dry-run 범위(Opus 2026-11-29)**: (문서 11 전 첫 dry-run과 첫 검증 반영의 기록 — 지금 펜스의 수는 이 줄 끝 문장이다: `origin/main` `8aef51f`의 scratch 사본(`git archive`)에서 한 것(그 뒤 main은 `3cbf09a` — J-30b, `docs/runbooks/mac-recon.md`만 바뀌어 아래 수와 `cli.py`는 같다): 펜스 두 파일과 `cli.py` 훅을 넣어 `ruff check .`(All checks passed)·`ruff format --check .`(128 files already formatted)·`check_repo.py`(OK) 통과, `pytest -q` 전체 `2006 passed, 3 skipped`(넣기 전 `1983 passed, 3 skipped` — +23), 새 파일만 `23 passed`, 기존 `tests/test_mesh.py tests/test_mesh_zone_integration.py` 넣기 전후 모두 `30 passed`. 합성 zone CLI 출력이 펜스 `j41-expected-walk`이고(시간 0.43 s, 참고값), 독립 검증으로 같은 정의를 반복문으로 다시 쓴 순수 Python(수직선 적중도 삼각형마다 따로 계산)이 테스트의 11개 합성 사례와 합성 zone에서 닿는 면적·구멍·걸림 턱·가파름·낮은 천장 수를 모두 같게 냈다(예: 천장 판 `33.16`·`39`, 합성 zone `423.48`·`4568`·`61`). 변형 스크립트를 별도 사본에서 sh·zsh로 돌려 같은 출력(md5 같음, 17변형 모두 잡힘)을 얻었고 그것이 펜스 `j41-expected-mutations`이다. 규모 스크립트: 100 × 30 m 합성(96240 tri, 300000칸) 1.08~1.12 s(참고값 — 이 Mac, 로컬 LLM 부하 여부 미기록). 열두 스크립트는 `sh -n`·`zsh -n` 통과, 공통 3의 감사 awk로 모두 `not_wrapped_lines 0`. 이 절을 담은 파일에서 할 일 1의 `task.txt` 뽑기·펜스 목록·추출을 돌려 36개가 원본과 `cmp` 같고, `s1`~`s7`을 사본 저장소(로컬 `git clone`, `gh`는 빈 목록을 내는 스텁)에서 앞머리 경로만 바꿔 sh로 돌려 `s1.rc`~`s7.rc` 모두 `0`(`s3`는 `base known` 갈래). `s1`은 같은 상태에서 sh·zsh 출력이 같았고, `j41_cli_check.sh`도 sh·zsh 같은 다섯 줄, 기준 해시 상수만 바꾼 사본은 `base other`·`after_sha skip`을 냈다. 병합 때 넣을 런북 한 줄(펜스 `j41-runbook-line`)의 `grep -n -E '\.log|영록|R[0-9]{3}'` 0건. 이 절을 넣은 `jaehwan-tasks.md` 사본에서 `check_repo.py` OK(링크 포함). dry-run하지 못한 것: `$W`에서의 실제 실행, `s8`~`s11`(push·PR·CI — 문법 검사만), 실제 `gh pr list` 출력의 겹침 식(J-24 식과 같은 꼴), J-40 뒤 갈래(`expected-s3-other.txt` — 문법과 기대 파일만), CI 행별 수(특히 Windows에서 trimesh GLB 읽기·`make_synthetic_zone` — 기존 `test_make_synthetic_zone.py`가 그 행에서 도는 것으로만 추정), 인용·숫자 검사(본문이 없어서). 문서 11 검증 반영(2026-11-29, Opus): 테스트 넷·거부 한 경우·변형 일곱(m18~m24)을 더하고 모듈 두 줄(28 `WALKABLE_Z`에서 1e-9를 뺌 — 정확히 45°인 리본이 `40.0`·결함 0, 58 `uri`가 없으면 `collision.glb`)을 고친 펜스를 다시 돌렸다 — 할 일 1 뽑기가 펜스 `j41-expected-extract`와 같음(36개), 셸 펜스 `sh -n`·`zsh -n` 통과, ruff check·format 통과, 새 파일 `27 passed`, 변형 24개 모두 `diff=2 rc=1 restored=0`이고 출력 121줄 = 펜스 `j41-expected-mutations`, 합성 zone 출력 = 펜스 `j41-expected-walk`, 규모 첫 줄 = 펜스 `j41-expected-scale`, 저장소 픽스처 거부 `ERROR collision file missing: collision.glb`(종료 코드 2), `origin/main` `ee84062` 사본의 전체 `pytest -q` `2032 passed, 3 skipped`(= J-37 병합본의 `2005 3` + 27).) 문서 11 두 번째 검증 반영(2026-11-29, Opus — 지금의 펜스): 설계 3·5·7이 말하고 테스트가 없던 여섯 동작을 테스트 다섯과 단일 파일 테스트의 네 줄로 고정하고(테스트 354줄·32개) 변형 m25~m30을 더했다(30개, 기대 158줄). `ee84062`의 `git archive` 사본(git 저장소 — `HOME`·`TMPDIR`만 scratch, `gh`는 빈 출력 스텁)에서 이 문서의 할 일 1 절 뽑기·펜스 추출(36개, `extract.rc` `0`)과 `s1`~`s6`을 sh로 돌려 `s1.rc`~`s6.rc` 모두 `0`: `extract-wc.log` = 펜스 `j41-expected-extract`, 기준 `2005 3`, 새 파일 `32 passed`·skip 0, 합성 zone 출력 = 펜스 `j41-expected-walk`, 변형 30개 모두 `diff=2 rc=1 restored=0`(m25~m30은 각각 그 동작의 테스트 하나가 잡는다 — 출력 158줄 md5 `5f29fb72260c4ba41951b066b24aa49e` = 펜스, `mutations.err` 0줄), 게이트 `2037 3`(= 기준 + 32 — ruff check `All checks passed!`·ruff format `130 files already formatted`·`check_repo.py` OK). 하지 않은 것: 변형 G(254 `<=` → `<`, 설계가 정하지 않은 허용 오차 끝), 기준 높이 최솟값의 테스트(설계 7 끝), `--spacing 0`의 `ERROR`·종료 코드 2 거부와 성분 루프의 bincount(모듈 줄 번호가 바뀌어 변형 sed를 모두 다시 맞춰야 한다 — J-41b 후보), 아래를 향한 면뿐인 바닥이 구멍인 것(298 `up & gn`)과 정확히 1.0 m² 성분(320)의 테스트(둘 다 변형이 살아남는다 — J-41b 후보).
 
 #### J-42 15b 지도 순수 모델 `Map/GolmokMapModel.h`(zone 마커·hit test·플레이어 기수·팬/줌 뷰) + g++/clang++ 교차검증 — 설계 확정(Opus 2026-11-29)
 - **출처**: [WP-15](WP-15-zone-travel-save.md) §5(:44-47 — 15b Slate `SGolmokMapWidget`은 정사영상 위 zone footprint/점·표시 이름·촬영일·방문 여부·현재 위치를 보이고 클릭/확인이 `TravelToZone`을 부른다, 순수 수학은 15a에서 미리 만들어 "15b가 그대로 쓴다"), §2(:29 — 실내 zone은 직접 이동하지 않고 부모 스폰으로, 베이스맵 범위 밖 zone은 목록에 보이되 "지원 안 함"), §1(:23 — index는 schema 1 그대로 `id`·`bbox_wgs84`·`version`, `display_name`은 manifest에서). 코드(읽기만, Claude 레인 `Map/`): `Map/GolmokMapMath.h` :3(15a가 쓰고 15b 위젯이 쓴다)·:33(`IsValid` = east > west ∧ north > south)·:50-73(`LonLatToPixel` — 북서 = 픽셀 (0, 0), x 동쪽·y 남쪽, 잘못된 텍스처면 (0, 0)과 false, 밖이면 값은 쓰고 false), `Map/GolmokTravelMath.h` :13(`UE Yaw = -yaw_deg`, yaw_deg는 동쪽에서 반시계)·:104-105(`UEYawToEnuYaw`), `Map/GolmokTravelSubsystem.cpp` :279-306(실내 → 부모 스폰)·:624-631(`golmok.travel list`의 `[other region: not supported]`·`[no geo origin: not supported]`·`[-> parent spawn]` — 다른 지역·원점 없음은 호출하는 쪽이 정하는 값), `Zones/GolmokZoneIndex.h` :16-28(`FGolmokZoneIndexEntry` — `Kind`, `West/South/East/North` = `bbox_wgs84[0..3]`)·:65(west > east·south > north는 파싱 오류 — 같으면 받는다, 크기 0 zone이 있을 수 있다). [zone-manifest.md](../spec/zone-manifest.md) :59(`kind` exterior|interior)·:121(index에 `display_name` 없음)·:210-214(`bbox_wgs84 = [west, south, east, north]`). 합성 index `unreal/Golmok/Content/Golmok/Zones/index/zones.json`(세 줄: `z_synthetic_001` exterior, `z_synthetic_001_interior` interior — bbox가 001의 북쪽에 붙어 있다, `z_synthetic_002` exterior). 시험 꼴: `tools/tests/test_ue_travel_math.py` :37-75(드라이버 픽스처 — g++ → clang++ → c++, `-std=c++17 -ffp-contract=off -O1 -Wall -Wextra -Werror -pedantic`, 없으면 skip)·:285-293(순수 헤더 검사), `tools/tests/fixtures/ue/travelmath_driver.cpp`(stdin 한 줄 → stdout 한 줄, `nan`·`inf` 토큰). 헤더 규약 시험: `tools/tests/test_ue_zone_fixture.py` :147(`CONVENTION_FOLDERS += ("Map", "Save")` — 이미 있다, 고치지 않는다)·:152-165(`test_wp04_header_conventions` — `Map/`의 헤더마다 한 사례: `#pragma once`, 반사 매크로가 없으면 `.generated.h` 없음, `./`·`../` 포함 금지) — 새 헤더가 이 시험에 **한 사례를 더한다**(전체 수 +30 = 새 테스트 29 + 1, Opus dry-run에서 `--collect-only` 비교로 확인). 엔진(읽기만, `/Users/Shared/Epic Games/UE_5.8/Engine`): `Source/Programs/UnrealBuildTool/Configuration/Rules/CppCompileWarnings.cs` :88-97(`ShadowVariableWarningLevel` — clang `-Wshadow`, `BuildSettingsVersion.V2`부터 Error)·:123-130(UnsafeTypeCast 기본 Off), 프로젝트 `Source/Golmok.Target.cs:8`·`GolmokEditor.Target.cs:8`(`BuildSettingsVersion.Latest` — 그림자 변수는 오류), 매크로 이름: `Core/Public/Misc/AssertionMacros.h` :226·:229·:461(`verify`·`check`·`ensure`), `HAL/Platform.h:1332`(`TEXT`), `Math/UnrealMathUtility.h` :65-68(`PI`·`SMALL_NUMBER`·`KINDA_SMALL_NUMBER`·`BIG_NUMBER`), `Misc/CoreMiscDefines.h:145`(`INDEX_NONE` — 매크로가 아니라 전역 열거자: 같은 이름의 지역 변수는 그림자 변수 오류), `Windows/MinWindows.h:56`(`NOMINMAX` — Windows `min`/`max` 매크로). CI: `.github/workflows/ci.yml` :21-53(python 네 행 `pytest -q`). CI 실측(Opus, 2026-11-29 `gh run view --log`): main `8aef51f`의 push 실행 46162039015 `macos-latest 3.12 1983 3`·`ubuntu-latest 3.11 1982 4`·`ubuntu-latest 3.12 1982 4`·`windows-latest 3.12 1940 46`; J-24 PR 머리 `12d792b`(실행 46157356470)와 그 기준 `46cf175`(실행 46159399728)는 네 행 모두 +43 passed·skipped 그대로였다 — 드라이버 테스트 5개가 든 파일이 Windows 행에서도 skip되지 않았으므로 **Windows 행에도 C++ 컴파일러가 있다**(배정 메모의 "Windows는 컴파일러가 없어 skip"은 이 측정과 다르다). 위치: [DEVELOPMENT-PLAN](../DEVELOPMENT-PLAN.md) :133(WP-12~17은 1.6 폴리시의 선택 항목, "MVP 범위 §1.3은 그대로"), [ROADMAP](../ROADMAP.md) :183·:186(WP-15는 "Phase 2 이후 (방향)" 아래).
