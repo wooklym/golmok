@@ -121,6 +121,7 @@ points3D.txt: 희소 점군, track 없음, ERROR 0
 - 검증했다: Buddha에서 내보낸 `images.txt`를 데이터셋 P와 비교했다.
   - 중심 잔차 0.11%, 회전 평균 0.05°.
   - 희소 점이 이미지 안에 투영되는 비율은 평균 96.9%였다.
+- 2026-11-29 메모(J-39): CI 잡 `objcap-colmap (macos-26)`이 push·PR마다 이 패키지를 `swift build -c release`로 빌드하고, 손으로 쓴 `tools/tests/fixtures/objcap/poses-min.json`(샘플 4개 — 1개는 `intrinsics_rows`가 null이라 건너뛴다)을 `colmap`으로 바꾼 뒤 `tools/tests/objcap_colmap_check.py`(표준 라이브러리만 쓰는 COLMAP 텍스트 읽기)가 위 식의 카메라 중심·회전 행렬(쿼터니언 부호와 무관)·PINHOLE 값을 대조한다. 위 Buddha 검증 기록은 그대로이고, CI가 확인하는 것은 변환 식뿐이다 — 아래 [미확인] 1~4(렌즈 왜곡, track 없는 점을 Brush가 받는지, 시각 겹침, 점 밀도)는 그대로다. 근거: PR #176.
 - [미확인]:
   1. 렌즈 왜곡. LUT는 COLMAP 카메라 모델이 아니므로 적용하지 않는다(PINHOLE). 해결책은 둘 중 하나다.
      - Apple 예제식으로 이미지를 먼저 보정(rectify)해서 PINHOLE을 그대로 쓴다.
