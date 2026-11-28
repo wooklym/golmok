@@ -370,6 +370,8 @@ Mac 부분 선행(J-22, 에셋 전, 2026-11-28, SHA acbd954에서 새로 만든 
 
 Mac 부분 선행(J-25, MPC만 있음(헤드리스 생성, 커밋 안 함), NS 없음, 2026-11-28, SHA b8c30a0): §2a — `weather_setup.run()`이 두 편집기 프로세스에서 `created` 다음 `ok`, 스칼라 3개 기본값 0·벡터 0(§12 #9). §3 — `test.sh --filter Golmok.Weather.Runtime`과 `--filter Golmok.Weather` 모두 종료 코드 0, failed 0. Weather.Runtime은 MPC 단계 완료(`MPC_GolmokWeather missing - skipped` 0줄, MPC 인스턴스 값 단언 포함 실패 0 — `-nullrhi`, §12 #10의 첫 관찰), NS 단계 skip(`NS_GolmokRain missing - skipped` 1줄). 알려진 것 밖의 Runtime Warning은 두 실행에서 0건·0건(원문은 PR 본문). 에셋 창의 값·수정 표시(*)와 §2b 뒤 `mpc ok, fx idle`은 [미확인]. 근거: PR #170.
 
+Mac 부분 선행(J-43, J-25가 헤드리스로 만든 `MPC_GolmokWeather` 사본(sha256 `cf7251ed…dd76`, 커밋 안 함), NS 없음, 2026-11-29, SHA 3cf4504, `UnrealEditor-Cmd -nullrhi`): §2c 커밋 전 확인 — 파일을 UE 없이 태그로 읽으면 GUID 네 개(StateId `65B152F32546EB4F82FF14A79596545A`, Id `RainIntensity` `E8C525F2804FC6EA4AFAD7A7105467CA`·`Wetness` `48963AD30343DF94AEA9F09F78B5381A`·`PuddleAmount` `FB32151EAC467992A8707DBBF7931CF8`, 서로 다르고 0 아님). 새 편집기 프로세스 두 번이 읽은 Id 세 개(`export_text`)가 파일과 같았고 파일은 바뀌지 않았다. 셋째 프로세스가 `save_loaded_asset`로 다시 저장한 뒤 파일은 바이트까지 같았고(sha256 같음) 파일의 Id 세 개와 StateId는 그대로였고, 넷째 프로세스의 읽기도 같았다. 머티리얼 바인딩(엔진은 Id로 묶는다)·GUI 저장·다른 장치는 [미확인]. 근거: J-43 PR.
+
 성능 표(§10):
 
 | 레벨 | 조건 | Frame | Game | Draw | GPU | Niagara GPU | 입자 수 |
