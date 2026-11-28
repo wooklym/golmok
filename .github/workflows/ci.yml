@@ -159,3 +159,47 @@ jobs:
       - name: shellcheck (warning and above)
         run: shellcheck --shell=bash --external-sources --source-path=SCRIPTDIR --severity=warning --format=gcc tools/ue/*.sh tools/mac/*.sh
   # [/J-10 hook]
+
+  # [J-39 hook] golmok-objcap (tools/mac/objcap): swift build, then the colmap export of a fixed poses.json checked by a Python COLMAP reader; macos-26 has the Xcode 26 SDK that main.swift needs
+  objcap-colmap:
+    name: objcap-colmap (macos-26)
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: false  # Swift sources and a JSON fixture only
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Toolchain versions
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: swift build (release)
+        timeout-minutes: 20
+        run: swift build -c release --package-path tools/mac/objcap --scratch-path "$RUNNER_TEMP/objcap-build"
+      - name: Usage without arguments (exit 2)
+        run: |
+          rc=0
+          "$RUNNER_TEMP/objcap-build/release/golmok-objcap" 2> "$RUNNER_TEMP/usage.txt" || rc=$?
+          cat "$RUNNER_TEMP/usage.txt"
+          test "$rc" = 2
+          grep -q -F 'golmok-objcap: missing command' "$RUNNER_TEMP/usage.txt"
+          for c in limits run colmap; do grep -q -F "golmok-objcap $c" "$RUNNER_TEMP/usage.txt"; done
+      - name: colmap export of the fixture
+        run: |
+          rc=0
+          "$RUNNER_TEMP/objcap-build/release/golmok-objcap" colmap tools/tests/fixtures/objcap/poses-min.json "$RUNNER_TEMP/colmap" 2> "$RUNNER_TEMP/colmap.txt" || rc=$?
+          cat "$RUNNER_TEMP/colmap.txt"
+          test "$rc" = 0
+          grep -q -F 'golmok-objcap colmap: 3 images, 0 points -> ' "$RUNNER_TEMP/colmap.txt"
+          grep -q -F 'in the LUTs = 0.00440' "$RUNNER_TEMP/colmap.txt"
+          test "$(grep -c -F 'lacks image/pose/intrinsics; skipped' "$RUNNER_TEMP/colmap.txt")" = 1
+      - name: Check the export with the Python COLMAP reader
+        run: python -I tools/tests/objcap_colmap_check.py tools/tests/fixtures/objcap/poses-min.json "$RUNNER_TEMP/colmap"
+  # [/J-39 hook]
