@@ -4,6 +4,9 @@ RealityScan "Internal/External camera parameters" CSV header [2차: community im
     #name,x,y,alt,yaw,pitch,roll,f,px,py,k1,k2,k3,k4,t1,t2
 Only name and x, y, alt (position in the project's coordinate system) are used here; the rotation
 columns are not needed for the position prior. Georeferenced projects export grid coordinates.
+
+COLMAP text model images.txt (Mac path, D-023; https://colmap.github.io/format.html): camera centres
+-R^T t from the world-to-camera pose, read by read_colmap_images_txt (golmok-align --poses-format colmap).
 """
 
 from __future__ import annotations
@@ -81,3 +84,72 @@ def join(poses: list[CameraPose], fixes: list[GpsFix]) -> list[tuple[CameraPose,
     """Match by file stem (case-insensitive; extension differences such as DNG vs TIF are ignored)."""
     by_stem = {_stem(f.name): f for f in fixes}
     return [(p, by_stem[_stem(p.name)]) for p in poses if _stem(p.name) in by_stem]
+
+
+def _quat_wxyz_to_rot(qw: float, qx: float, qy: float, qz: float) -> np.ndarray:
+    """Hamilton quaternion, scalar first (COLMAP/Eigen order) -> 3x3 rotation. q is normalised first."""
+    q = np.array([qw, qx, qy, qz], dtype=np.float64)
+    n = float(np.linalg.norm(q))
+    if not np.isfinite(n) or n < 1e-12:
+        raise ValueError(f"quaternion norm {n} is not usable")
+    w, x, y, z = q / n
+    return np.array(
+        [
+            [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+            [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+            [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)],
+        ]
+    )
+
+
+def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
+    """Camera centres from a COLMAP text model images.txt.
+
+    Each image is a header line IMAGE_ID QW QX QY QZ TX TY TZ CAMERA_ID NAME followed by exactly one
+    POINTS2D line, which is empty when the image has no keypoints, so the line after a header is always
+    consumed whatever it holds. '#' lines and blank lines where a header is expected are skipped.
+    (QW, QX, QY, QZ, TX, TY, TZ) is world-to-camera, so the centre is C = -R^T t. NAME is the fields
+    from the tenth on, joined by one space (how COLMAP itself treats spaces in names is unverified).
+    """
+    p = Path(path)
+    lines = p.read_text(encoding="utf-8").splitlines()
+    out: list[CameraPose] = []
+    i = 0
+    while i < len(lines):
+        s = lines[i].strip()
+        if not s or s.startswith("#"):
+            i += 1
+            continue
+        tok = s.split()
+        if len(tok) < 10:
+            raise ValueError(
+                f"{p}:{i + 1}: image header needs 10 fields "
+                f"(IMAGE_ID QW QX QY QZ TX TY TZ CAMERA_ID NAME), got {len(tok)}"
+            )
+        try:
+            qw, qx, qy, qz, tx, ty, tz = (float(v) for v in tok[1:8])
+            rot = _quat_wxyz_to_rot(qw, qx, qy, qz)
+        except ValueError as e:
+            raise ValueError(f"{p}:{i + 1}: {e}") from e
+        centre = -rot.T @ np.array([tx, ty, tz], dtype=np.float64)
+        if not np.all(np.isfinite(centre)):
+            raise ValueError(f"{p}:{i + 1}: camera centre is not finite")
+        out.append(CameraPose(name=" ".join(tok[9:]), position=centre))
+        i += 2  # this image's POINTS2D line (may be empty)
+    return out
+
+
+def colmap_images_path(path: str | Path) -> Path:
+    """images.txt itself, or a COLMAP model folder that holds it. A folder with only images.bin is refused."""
+    p = Path(path)
+    if not p.is_dir():
+        return p
+    if (p / "images.txt").is_file():
+        return p / "images.txt"
+    if (p / "images.bin").is_file():
+        raise ValueError(
+            f"{p} has images.bin but no images.txt; convert it first: "
+            f"mkdir -p {p}_txt && colmap model_converter "
+            f"--input_path {p} --output_path {p}_txt --output_type TXT"
+        )
+    raise ValueError(f"{p} has no images.txt")

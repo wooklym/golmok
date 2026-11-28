@@ -1,0 +1,294 @@
+"""golmok-align --poses-format colmap: COLMAP images.txt camera centres (J-38, Mac path D-023)."""
+
+import json
+import math
+
+import numpy as np
+import pytest
+
+from golmok_tools.align import poses
+from golmok_tools.align.cli import build_parser, main
+
+HEADER = (
+    "# Image list with two lines of data per image:\n"
+    "#   IMAGE_ID, QW, QX, QY, QZ, TX, TY, TZ, CAMERA_ID, NAME\n"
+    "#   POINTS2D[] as (X, Y, POINT3D_ID)\n"
+    "# Number of images: 6, mean observations per image: 1.5\n"
+)
+
+
+def random_rotation(rng):
+    """Uniform-ish proper rotation from QR (independent of the parser's quaternion formula)."""
+    q, r = np.linalg.qr(rng.normal(size=(3, 3)))
+    q = q @ np.diag(np.sign(np.diag(r)))
+    if np.linalg.det(q) < 0:
+        q[:, 0] *= -1
+    return q
+
+
+def rot_to_quat_wxyz(m):
+    """Shepperd's method: rotation matrix -> Hamilton quaternion (w, x, y, z), w >= 0."""
+    tr = np.trace(m)
+    if tr > 0:
+        s = math.sqrt(tr + 1.0) * 2
+        q = [0.25 * s, (m[2, 1] - m[1, 2]) / s, (m[0, 2] - m[2, 0]) / s, (m[1, 0] - m[0, 1]) / s]
+    elif m[0, 0] > m[1, 1] and m[0, 0] > m[2, 2]:
+        s = math.sqrt(1.0 + m[0, 0] - m[1, 1] - m[2, 2]) * 2
+        q = [(m[2, 1] - m[1, 2]) / s, 0.25 * s, (m[0, 1] + m[1, 0]) / s, (m[0, 2] + m[2, 0]) / s]
+    elif m[1, 1] > m[2, 2]:
+        s = math.sqrt(1.0 + m[1, 1] - m[0, 0] - m[2, 2]) * 2
+        q = [(m[0, 2] - m[2, 0]) / s, (m[0, 1] + m[1, 0]) / s, 0.25 * s, (m[1, 2] + m[2, 1]) / s]
+    else:
+        s = math.sqrt(1.0 + m[2, 2] - m[0, 0] - m[1, 1]) * 2
+        q = [(m[1, 0] - m[0, 1]) / s, (m[0, 2] + m[2, 0]) / s, (m[1, 2] + m[2, 1]) / s, 0.25 * s]
+    q = np.array(q)
+    return q if q[0] >= 0 else -q
+
+
+def image_line(image_id, centre, rot_w2c, name, sign=1.0, qscale=1.0):
+    """One COLMAP header line for a camera at centre with world-to-camera rotation rot_w2c."""
+    q = sign * qscale * rot_to_quat_wxyz(rot_w2c)
+    t = -rot_w2c @ centre
+    vals = " ".join(repr(float(v)) for v in (*q, *t))
+    return f"{image_id} {vals} 1 {name}"
+
+
+def sim3_scene(n=12, seed=7):
+    """Known centres: a Sim3 (scale 2.5, yaw 35 deg, far translation) of a random point set."""
+    rng = np.random.default_rng(seed)
+    base = rng.uniform(-10, 10, (n, 3))
+    c, s = math.cos(math.radians(35)), math.sin(math.radians(35))
+    yaw = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+    centres = 2.5 * base @ yaw.T + np.array([1234.5, -876.25, 42.0])
+    rots = [random_rotation(rng) for _ in range(n)]
+    return centres, rots
+
+
+def test_quaternion_order_and_hamilton_convention():
+    # 90 deg about +z, scalar first: x axis -> y axis
+    h = math.sqrt(0.5)
+    r = poses._quat_wxyz_to_rot(h, 0.0, 0.0, h)
+    assert np.allclose(r, [[0, -1, 0], [1, 0, 0], [0, 0, 1]], atol=1e-12)
+
+
+def test_centre_is_minus_r_transpose_t(tmp_path):
+    # world-to-camera R = Rz(90), camera centre C = (1, 2, 3): t = -R C = (2, -1, -3)
+    h = math.sqrt(0.5)
+    (tmp_path / "images.txt").write_text(
+        HEADER + f"1 {h} 0 0 {h} 2.0 -1.0 -3.0 1 a.jpg\n\n", encoding="utf-8"
+    )
+    (got,) = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert got.name == "a.jpg"
+    assert np.allclose(got.position, [1.0, 2.0, 3.0], atol=1e-12)
+
+
+def test_sim3_scene_centres_recovered_with_both_quaternion_signs(tmp_path):
+    centres, rots = sim3_scene()
+    body = []
+    for i, (c, r) in enumerate(zip(centres, rots, strict=True)):
+        body.append(image_line(i + 1, c, r, f"DJI_{i:04d}.JPG", sign=-1.0 if i % 2 else 1.0))
+        body.append("" if i % 3 else "10.5 20.25 -1 30.0 40.0 7")  # empty and non-empty POINTS2D lines
+    (tmp_path / "images.txt").write_text(HEADER + "\n".join(body) + "\n\n\n", encoding="utf-8")
+    got = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert [p.name for p in got] == [f"DJI_{i:04d}.JPG" for i in range(len(centres))]
+    err = max(float(np.abs(p.position - c).max()) for p, c in zip(got, centres, strict=True))
+    assert err < 1e-9
+
+
+def test_objcap_writer_layout_header_then_empty_line(tmp_path):
+    # tools/mac/objcap Colmap.swift writes "...NAME\n\n" for every image (no keypoints)
+    centres, rots = sim3_scene(n=4, seed=11)
+    text = HEADER + "".join(
+        image_line(i + 1, c, r, f"IMG_{i}.HEIC") + "\n\n"
+        for i, (c, r) in enumerate(zip(centres, rots, strict=True))
+    )
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    got = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert len(got) == 4
+    assert np.allclose(np.array([p.position for p in got]), centres, atol=1e-9)
+
+
+def test_non_unit_quaternion_is_normalised(tmp_path):
+    centres, rots = sim3_scene(n=3, seed=5)
+    body = [
+        image_line(i + 1, c, r, f"n{i}.png", qscale=3.7) + "\n"
+        for i, (c, r) in enumerate(zip(centres, rots, strict=True))
+    ]
+    (tmp_path / "images.txt").write_text("".join(f"{b}\n" for b in body), encoding="utf-8")
+    got = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert np.allclose(np.array([p.position for p in got]), centres, atol=1e-9)
+
+
+def test_name_with_subfolder_and_space_joins_to_gps_stem(tmp_path):
+    centres, rots = sim3_scene(n=2, seed=3)
+    text = HEADER + image_line(1, centres[0], rots[0], "sub/DJI_0352.JPG") + "\n\n"
+    text += image_line(2, centres[1], rots[1], "my photo 2.JPG") + "\n1 2 -1\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    got = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert [p.name for p in got] == ["sub/DJI_0352.JPG", "my photo 2.JPG"]
+    fixes = [
+        poses.GpsFix("DJI_0352.jpg", 46.9, 12.0, 1645.0),
+        poses.GpsFix("my photo 2.jpg", 46.9, 12.0, None),
+    ]
+    assert [p.name for p, _ in poses.join(got, fixes)] == ["sub/DJI_0352.JPG", "my photo 2.JPG"]
+
+
+def test_malformed_header_reports_line_number(tmp_path):
+    centres, rots = sim3_scene(n=1, seed=2)
+    text = HEADER + image_line(1, centres[0], rots[0], "a.jpg") + "\n\n" + "2 1 0 0 0 0 0 0 1\n\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match=r"images\.txt:7: image header needs 10 fields .*got 9"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+def test_zero_quaternion_reports_line_number(tmp_path):
+    (tmp_path / "images.txt").write_text(HEADER + "1 0 0 0 0 1 2 3 1 z.jpg\n\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"images\.txt:5: quaternion norm 0\.0 is not usable"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+def test_model_folder_text_and_binary_only(tmp_path):
+    model = tmp_path / "aligned_txt"
+    model.mkdir()
+    (model / "images.txt").write_text(HEADER, encoding="utf-8")
+    assert poses.colmap_images_path(model) == model / "images.txt"
+    assert poses.colmap_images_path(model / "images.txt") == model / "images.txt"
+    binonly = tmp_path / "aligned"
+    binonly.mkdir()
+    (binonly / "images.bin").write_bytes(b"\0")
+    with pytest.raises(
+        ValueError, match=r"images\.bin but no images\.txt.*colmap model_converter --input_path"
+    ):
+        poses.colmap_images_path(binonly)
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(ValueError, match=r"has no images\.txt"):
+        poses.colmap_images_path(empty)
+
+
+def test_poses_format_default_is_realityscan():
+    a = build_parser().parse_args(["run", "--zone", "z", "--basemap", "b"])
+    assert a.poses_format == "realityscan"
+    b = build_parser().parse_args(["run", "--zone", "z", "--basemap", "b", "--poses-format", "colmap"])
+    assert b.poses_format == "colmap"
+
+
+# -- end to end on the test_align synthetic zone (same scene as test_align.test_gps_prior_path) ---------
+
+
+@pytest.fixture(scope="module")
+def scene(tmp_path_factory):
+    pytest.importorskip("trimesh")
+    pytest.importorskip("scipy")
+    ta = pytest.importorskip("test_align")
+    from argparse import Namespace
+
+    from golmok_tools.basemap.build import build
+    from golmok_tools.zone import transform as zt
+
+    d = tmp_path_factory.mktemp("bm")
+    ta.tb.write_shp(d / "bld.shp")
+    ta.tb.write_dem(d / "dem.tif")
+    bm = build(
+        Namespace(
+            buildings=d / "bld.shp",
+            dem=[str(d / "dem.tif")],
+            ortho=[],
+            center=f"{ta.LAT},{ta.LON}",
+            radius=400.0,
+            out=d / "out",
+            height_field="A16",
+            floors_field="FLOORS",
+            usage_field="A9",
+            id_field="A1",
+            src_crs=None,
+            encoding="cp949",
+            tile_size=200.0,
+            terrain_spacing=10.0,
+            texture_size=512,
+            geoid_offset=0.0,
+            exclude=None,
+            no_terrain=False,
+        )
+    )
+    basemap = (d / "out", bm)
+    origin = (ta.LAT, ta.LON, bm["origin"]["height_ellipsoidal"])
+    rng = np.random.default_rng(3)
+    truth = rng.uniform(-12, 12, (12, 3))
+    truth[:, 2] = 1.6
+    local = truth - np.array([30.0, -20.0, 0.0])  # camera centres in zone-local
+    lon, lat, h = zt.enu_to_lonlat(truth + rng.normal(0, 1.0, truth.shape), origin)
+    g = tmp_path_factory.mktemp("in")
+    (g / "gps.csv").write_text(
+        "name,lat,lon,alt\n"
+        + "\n".join(
+            f"IMG_{i:04d}.tif,{la},{lo},{hh}" for i, (la, lo, hh) in enumerate(zip(lat, lon, h, strict=True))
+        ),
+        encoding="utf-8",
+    )
+    csv_lines = ["#name,x,y,alt,yaw,pitch,roll,f,px,py,k1,k2,k3,k4,t1,t2"]
+    csv_lines += [
+        f"IMG_{i:04d}.DNG,{p[0]},{p[1]},{p[2]},0,0,0,30,0,0,0,0,0,0,0,0" for i, p in enumerate(local)
+    ]
+    (g / "cams.csv").write_text("\n".join(csv_lines), encoding="utf-8")
+    model = g / "aligned_txt"
+    model.mkdir()
+    rots = [random_rotation(rng) for _ in range(len(local))]
+    body = []
+    for i, (c, r) in enumerate(zip(local, rots, strict=True)):
+        body.append(image_line(i + 1, c, r, f"IMG_{i:04d}.JPG", sign=-1.0 if i % 2 else 1.0))
+        body.append("" if i % 2 else "1.0 2.0 -1")
+    (model / "images.txt").write_text(HEADER + "\n".join(body) + "\n", encoding="utf-8")
+    return ta, basemap, g
+
+
+COMMON = ["--ground", "--already-georeferenced", "--max-points", "20000", "--max-corr-m", "3.0"]
+COMMON += ["--max-shift-m", "50", "--max-yaw-deg", "10"]
+
+
+def _cli(ta, basemap, g, tmp_path, capsys, extra):
+    zone = ta.make_perturbed_zone(tmp_path, basemap, yaw_deg=0.0, shift=(30.0, -20.0))
+    argv = ["run", "--zone", str(zone), "--basemap", str(basemap[0]), "--gps", str(g / "gps.csv")]
+    capsys.readouterr()
+    rc = main(argv + extra + COMMON)
+    return rc, json.loads(capsys.readouterr().out)
+
+
+def test_colmap_prior_matches_realityscan_csv_run(scene, tmp_path, capsys):
+    ta, basemap, g = scene
+    (tmp_path / "csv").mkdir()
+    (tmp_path / "colmap").mkdir()
+    rc_csv, csv_rep = _cli(ta, basemap, g, tmp_path / "csv", capsys, ["--poses", str(g / "cams.csv")])
+    rc_col, col_rep = _cli(
+        ta,
+        basemap,
+        g,
+        tmp_path / "colmap",
+        capsys,
+        ["--poses", str(g / "aligned_txt"), "--poses-format", "colmap"],
+    )
+    assert rc_csv == 0 and rc_col == 0
+    a, b = csv_rep["gps_prior"], col_rep["gps_prior"]
+    assert a["pairs"] == b["pairs"] == 12
+    assert a["inliers"] == b["inliers"]
+    assert b["rmse_m"] == pytest.approx(a["rmse_m"], abs=1e-6)
+    assert np.allclose(b["shift_m"], a["shift_m"], atol=1e-6)
+    assert np.allclose(col_rep["correction_area_enu"]["shift_m"][:2], [30.0, -20.0], atol=0.5)
+
+
+def test_colmap_binary_only_folder_stops_with_converter_hint(scene, tmp_path, capsys):
+    ta, basemap, g = scene
+    binonly = tmp_path / "aligned"
+    binonly.mkdir()
+    (binonly / "images.bin").write_bytes(b"\0")
+    with pytest.raises(
+        SystemExit, match=r"--poses-format colmap: .*images\.bin but no images\.txt.*model_converter"
+    ):
+        _cli(ta, basemap, g, tmp_path, capsys, ["--poses", str(binonly), "--poses-format", "colmap"])
+
+
+def test_gps_without_poses_is_still_refused(scene, tmp_path, capsys):
+    # the form of docs/runbooks/mac-recon.md M3 before J-38 (--gps, no --poses)
+    ta, basemap, g = scene
+    with pytest.raises(SystemExit, match="--poses와 --gps는 함께 줘야 한다"):
+        _cli(ta, basemap, g, tmp_path, capsys, [])
