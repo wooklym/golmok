@@ -1,0 +1,79 @@
+{
+  "format": "golmok-objcap poses v1",
+  "notes": [
+    "J-39 CI fixture, hand-written (not an Object Capture output). Read by golmok-objcap colmap and tools/tests/objcap_colmap_check.py.",
+    "Sample 2 has intrinsics_rows null, so colmap skips it; its lens_distortion table (0.5) must not count.",
+    "Rotations: about x (7-24-25 triple), a product of two 3-4-5 turns, and a 180 degree turn; none is the identity."
+  ],
+  "sample_count": 4,
+  "samples": [
+    {
+      "sample_id": 1,
+      "image": "IMG_0001.JPG",
+      "translation": [1.5, -2.25, 3.0],
+      "transform_matrix_rows": [
+        [1.0, 0.0, 0.0, 1.5],
+        [0.0, 0.28, -0.96, -2.25],
+        [0.0, 0.96, 0.28, 3.0],
+        [0.0, 0.0, 0.0, 1.0]
+      ],
+      "intrinsics_rows": [
+        [1500.0, 0.0, 959.5],
+        [0.0, 1501.0, 539.25],
+        [0.0, 0.0, 1.0]
+      ],
+      "lens_distortion": {"center": [959.5, 539.25], "radial_lookup_table": [0.0, 0.0012, -0.0044, 0.003]},
+      "image_file_info": {"pixel_width": 1920, "pixel_height": 1080}
+    },
+    {
+      "sample_id": 2,
+      "image": "IMG_0002.JPG",
+      "translation": [9.0, 9.0, 9.0],
+      "transform_matrix_rows": [
+        [1.0, 0.0, 0.0, 9.0],
+        [0.0, 1.0, 0.0, 9.0],
+        [0.0, 0.0, 1.0, 9.0],
+        [0.0, 0.0, 0.0, 1.0]
+      ],
+      "intrinsics_rows": null,
+      "lens_distortion": {"center": [960.0, 540.0], "radial_lookup_table": [0.0, 0.5]},
+      "image_file_info": {"pixel_width": 1920, "pixel_height": 1080}
+    },
+    {
+      "sample_id": 3,
+      "image": "IMG_0003.JPG",
+      "translation": [-4.0, 0.5, 10.125],
+      "transform_matrix_rows": [
+        [0.48, -0.64, 0.6, -4.0],
+        [0.8, 0.6, 0.0, 0.5],
+        [-0.36, 0.48, 0.8, 10.125],
+        [0.0, 0.0, 0.0, 1.0]
+      ],
+      "intrinsics_rows": [
+        [4289.25, 0.0, 2736.0],
+        [0.0, 4289.25, 1824.0],
+        [0.0, 0.0, 1.0]
+      ],
+      "lens_distortion": {"center": [2736.0, 1824.0], "radial_lookup_table": [0.0, 0.002]},
+      "image_file_info": {"pixel_width": 5472, "pixel_height": 3648}
+    },
+    {
+      "sample_id": 4,
+      "image": "IMG_0004.JPG",
+      "translation": [0.0, 1.75, -6.5],
+      "transform_matrix_rows": [
+        [-1.0, 0.0, 0.0, 0.0],
+        [0.0, -1.0, 0.0, 1.75],
+        [0.0, 0.0, 1.0, -6.5],
+        [0.0, 0.0, 0.0, 1.0]
+      ],
+      "intrinsics_rows": [
+        [1852.5, 0.0, 1368.0],
+        [0.0, 1852.5, 770.0],
+        [0.0, 0.0, 1.0]
+      ],
+      "lens_distortion": null,
+      "image_file_info": {"pixel_width": 2736, "pixel_height": 1540}
+    }
+  ]
+}
