@@ -23,7 +23,8 @@ while [ "$#" -gt 0 ]; do
 done
 
 # C-07: a fixed GOLMOK_PKG_DIR keeps one output path for every worktree (on Windows this avoided a firewall prompt
-# per new exe path; whether the macOS application firewall prompts for TraceLog TCP 1985 is [미확인]).
+# per new exe path). macOS (runbook mac-setup §8 #11, 2026-11-28): this Mac's application firewall was off
+# (State = 0) and no prompt was seen in two packaged runs; the behaviour with it on is [미확인].
 # GOLMOK_PKG_DIR is read only when --out-dir is empty; whitespace-only counts as empty. Trailing "/" are trimmed.
 if [ -z "$OutDir" ]; then
     EnvDir="$(golmok_trim "${GOLMOK_PKG_DIR:-}")"
