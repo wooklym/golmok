@@ -1,4 +1,4 @@
-"""golmok-align --poses-format colmap: COLMAP images.txt camera centres (J-38, Mac path D-023)."""
+"""golmok-align --poses-format colmap: COLMAP images.txt camera centres (J-38, Mac path D-023; J-45)."""
 
 import json
 import math
@@ -13,8 +13,9 @@ HEADER = (
     "# Image list with two lines of data per image:\n"
     "#   IMAGE_ID, QW, QX, QY, QZ, TX, TY, TZ, CAMERA_ID, NAME\n"
     "#   POINTS2D[] as (X, Y, POINT3D_ID)\n"
-    "# Number of images: 6, mean observations per image: 1.5\n"
+    "# (no image count line here: J-45 checks COLMAP's count line in its own tests)\n"
 )
+COUNT = "# Number of images: {}, mean observations per image: 1.5\n"  # COLMAP 4.x wording
 
 
 def random_rotation(rng):
@@ -164,6 +165,84 @@ def test_model_folder_text_and_binary_only(tmp_path):
     empty.mkdir()
     with pytest.raises(ValueError, match=r"has no images\.txt"):
         poses.colmap_images_path(empty)
+
+
+def test_non_finite_centre_reports_line_number(tmp_path):
+    (tmp_path / "images.txt").write_text(HEADER + "1 1 0 0 0 inf 2 3 1 f.jpg\n\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"images\.txt:5: camera centre is not finite"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+def test_folder_with_text_and_binary_uses_the_text_model(tmp_path):
+    model = tmp_path / "aligned"
+    model.mkdir()
+    (model / "images.txt").write_text(HEADER, encoding="utf-8")
+    (model / "images.bin").write_bytes(b"\0")
+    assert poses.colmap_images_path(model) == model / "images.txt"
+
+
+def test_colmap_count_line_that_matches_is_accepted(tmp_path):
+    centres, rots = sim3_scene(n=3, seed=13)
+    body = "".join(
+        image_line(i + 1, c, r, f"c{i}.jpg") + "\n1 2 -1\n"
+        for i, (c, r) in enumerate(zip(centres, rots, strict=True))
+    )
+    (tmp_path / "images.txt").write_text(HEADER + COUNT.format(3) + body, encoding="utf-8")
+    got = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert [p.name for p in got] == ["c0.jpg", "c1.jpg", "c2.jpg"]
+
+
+def test_truncated_file_is_caught_by_the_count_line(tmp_path):
+    centres, rots = sim3_scene(n=2, seed=13)
+    body = "".join(
+        image_line(i + 1, c, r, f"c{i}.jpg") + "\n\n"
+        for i, (c, r) in enumerate(zip(centres, rots, strict=True))
+    )
+    (tmp_path / "images.txt").write_text(HEADER + COUNT.format(3) + body, encoding="utf-8")
+    with pytest.raises(
+        ValueError, match=r"images\.txt: the header says 3 images but 2 were read \(a truncated or edited"
+    ):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+    (tmp_path / "images.txt").write_text(HEADER + COUNT.format(1) + body, encoding="utf-8")  # fewer, too
+    with pytest.raises(ValueError, match=r"the header says 1 images but 2 were read"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+    (tmp_path / "images.txt").write_text(HEADER + body, encoding="utf-8")  # no count line: not caught
+    assert len(poses.read_colmap_images_txt(tmp_path / "images.txt")) == 2
+
+
+def test_header_without_points2d_line_is_refused(tmp_path):
+    # image 2 lost its POINTS2D line, so image 3's header (10 fields) sits where a POINTS2D line belongs
+    centres, rots = sim3_scene(n=3, seed=13)
+    lines = [image_line(i + 1, c, r, f"c{i}.jpg") for i, (c, r) in enumerate(zip(centres, rots, strict=True))]
+    body = lines[0] + "\n\n" + lines[1] + "\n" + lines[2] + "\n\n"
+    (tmp_path / "images.txt").write_text(HEADER + body, encoding="utf-8")
+    with pytest.raises(ValueError, match=r"images\.txt:8: POINTS2D line has 10 values, not X Y POINT3D_ID"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+@pytest.mark.parametrize(
+    "header,got",
+    [
+        ("10.5 20.25 -1 30.0 40.0 7 1.5 2.5 3 4.5 5.5 6", "'10.5' and '3'"),  # a POINTS2D line, 12 values
+        ("1 1 0 0 0 0 0 0 cam a.jpg", "'1' and 'cam'"),
+    ],
+)
+def test_non_integer_ids_are_refused(tmp_path, header, got):
+    (tmp_path / "images.txt").write_text(HEADER + header + "\n\n", encoding="utf-8")
+    with pytest.raises(
+        ValueError, match=rf"images\.txt:5: IMAGE_ID and CAMERA_ID must be integers, got {got} "
+    ):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
+    (tmp_path / "images.txt").write_text(HEADER + COUNT.format(0) + COUNT.format(5), encoding="utf-8")
+    assert poses.read_colmap_images_txt(tmp_path / "images.txt") == []
+    (tmp_path / "images.txt").write_text(
+        HEADER + COUNT.format(12) + "1 1 0 0 0 0 0 0 1 a.jpg\n\n", encoding="utf-8"
+    )
+    with pytest.raises(ValueError, match=r"the header says 12 images but 1 were read"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
 
 
 def test_poses_format_default_is_realityscan():

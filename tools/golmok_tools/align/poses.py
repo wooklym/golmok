@@ -12,10 +12,14 @@ COLMAP text model images.txt (Mac path, D-023; https://colmap.github.io/format.h
 from __future__ import annotations
 
 import csv
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+# COLMAP's own comment line, e.g. "# Number of images: 67, mean observations per image: 2516.1"
+_IMAGE_COUNT = re.compile(r"#\s*Number of images:\s*(\d+)")
 
 
 @dataclass
@@ -110,14 +114,21 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
     consumed whatever it holds. '#' lines and blank lines where a header is expected are skipped.
     (QW, QX, QY, QZ, TX, TY, TZ) is world-to-camera, so the centre is C = -R^T t. NAME is the fields
     from the tenth on, joined by one space (how COLMAP itself treats spaces in names is unverified).
+    A broken file (a header without its POINTS2D line) would shift the pairs, so: IMAGE_ID and CAMERA_ID
+    must be integers, a POINTS2D line must hold X Y POINT3D_ID triples, and when the file has COLMAP's
+    '# Number of images: N' comment (golmok-objcap does not write it) N must equal the images read.
     """
     p = Path(path)
     lines = p.read_text(encoding="utf-8").splitlines()
     out: list[CameraPose] = []
+    expected: int | None = None
     i = 0
     while i < len(lines):
         s = lines[i].strip()
         if not s or s.startswith("#"):
+            m = _IMAGE_COUNT.match(s)
+            if m and expected is None:
+                expected = int(m.group(1))
             i += 1
             continue
         tok = s.split()
@@ -131,11 +142,26 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
             rot = _quat_wxyz_to_rot(qw, qx, qy, qz)
         except ValueError as e:
             raise ValueError(f"{p}:{i + 1}: {e}") from e
+        if not (tok[0].isdigit() and tok[8].isdigit()):
+            raise ValueError(
+                f"{p}:{i + 1}: IMAGE_ID and CAMERA_ID must be integers, got {tok[0]!r} and {tok[8]!r} "
+                "(a POINTS2D line read as an image header?)"
+            )
         centre = -rot.T @ np.array([tx, ty, tz], dtype=np.float64)
         if not np.all(np.isfinite(centre)):
             raise ValueError(f"{p}:{i + 1}: camera centre is not finite")
+        pts = lines[i + 1].split() if i + 1 < len(lines) else []
+        if len(pts) % 3:
+            raise ValueError(
+                f"{p}:{i + 2}: POINTS2D line has {len(pts)} values, not X Y POINT3D_ID triples "
+                "(an image header without its POINTS2D line?)"
+            )
         out.append(CameraPose(name=" ".join(tok[9:]), position=centre))
         i += 2  # this image's POINTS2D line (may be empty)
+    if expected is not None and expected != len(out):
+        raise ValueError(
+            f"{p}: the header says {expected} images but {len(out)} were read (a truncated or edited file?)"
+        )
     return out
 
 

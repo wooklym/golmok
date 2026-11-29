@@ -2,7 +2,8 @@
 
     golmok-align run --zone zones/z_.../v1 --basemap D:\\golmok_basemap\\yeonnam \\
         [--poses cameras.csv --gps gps_priors.csv] [--write]
-    golmok-align run ... --poses aligned_txt/images.txt --poses-format colmap --gps gps_priors.csv
+    golmok-align run ... --poses aligned_txt/images.txt --poses-format colmap \\
+        --already-georeferenced --gps gps_priors.csv   # a model_aligner ENU model (mac-recon M3)
     golmok-align check-blur Saved\\Screenshots\\Golmok\\spike_a --face-model ... --lp-model ...
     golmok-align compare --before v1/manifest.json --after v2/manifest.json
 
