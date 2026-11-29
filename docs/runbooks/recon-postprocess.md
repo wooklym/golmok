@@ -91,6 +91,7 @@ golmok-mesh collision D:\recon\alley01\local\alley01_a.obj D:\recon\alley01\loca
 
 - 골목 계단·턱이 뭉개지면 `--snap-tol 0.02`로 줄이거나 `--no-snap-ground`.
 - 3만 tri는 시작값이다. PIE에서 끼임·떨림이 있으면 늘린다(ROADMAP 1.4 완료 기준).
+- 충돌을 만들 때마다 선별한다: `golmok-mesh walkcheck $Z\manifest.json --json $Z\..\walkcheck.json`(screening, 판정 아님 — 캡슐 반지름 0.42 m·반높이 0.92 m·턱 0.25 m·45°는 `GolmokCharacter.cpp` 값, 2.5D 격자 0.10 m). `hole_cells`의 `inner`·`snag_cells`·`steep_cells`·`low_clearance_cells` 클러스터 bbox를 PIE에서 먼저 걷고, `edge` 구멍도 걷는다 — `edge`는 구멍 영역이 footprint 경계에 닿는다는 뜻일 뿐이다(이음새일 수도, 경계까지 이어진 틈이나 뒤집힌 면일 수도 있다 — 길을 가로지르는 틈은 `inner`가 0이라 `--fail-on inner_hole`에 걸리지 않는다). 알려진 한계: 디딤판이 약 0.42 m보다 얕은 보통 계단은 결함 표시 없이 닿지 않는 면적으로 나온다. 기본 간격 0.10 m에서 폭 약 1.0 m보다 좁은 통로는 막힌 것으로 읽힌다(`--spacing 0.05`로 다시 돌린다). 닿는다는 것은 두 방향 모두 0.25 m 이하의 턱으로 이어졌다는 뜻이다(한 방향으로만 내려갈 수 있는 턱은 영역을 나눈다). cm 단위 메시에도 경고가 없다. 0이어도 V-06의 PIE 걷기(ROADMAP 1.4 완료 기준)를 대신하지 않는다. 근거: PR #190.
 
 ## 5. Blocker (유리·접근 금지)
 
