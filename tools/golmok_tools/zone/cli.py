@@ -246,6 +246,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("bump", help="새 version 폴더로 복사(불변 버전, schema_version 유지)")
     p.add_argument("manifest", type=Path)
     p.set_defaults(func=cmd_bump)
+    from . import frame
+
+    frame.add_subparser(sub)
     return ap
 
 
