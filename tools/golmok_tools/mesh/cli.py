@@ -22,6 +22,7 @@ import numpy as np
 from . import blockers as bl
 from . import chunk as ch
 from . import collision as col
+from .georef import add_georef_parser
 from .objio import Mesh, read_mesh, stats, write_obj
 
 
@@ -358,6 +359,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--thickness", type=float, default=bl.THICKNESS_M)
     b.add_argument("--manifest", type=Path, help="zone manifest.json: layers.blockers 갱신")
     b.set_defaults(func=cmd_blockers_build)
+    add_georef_parser(sub)
     return ap
 
 
