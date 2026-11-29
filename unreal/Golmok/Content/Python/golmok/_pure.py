@@ -1778,7 +1778,8 @@ def saved_dir_candidates(
 # WP-20 (D-022, Mac-only dev machine): per-user engine folder under $HOME (FApplePlatformProcess::
 # UserSettingsDir, ~/Library/Application Support/Epic/). J-16 (runbook mac-setup §8 #27, 2026-11-28): the
 # first Mac editor-binary -game CSV run wrote its CSV under the project candidate (Saved/Profiling/CSV), and
-# this candidate's Saved folder had no Profiling folder after the run. Engine 5.8.4 Paths.cpp puts
+# this candidate's Saved folder had no Profiling folder after the run. J-16b (§8 #27, 2026-11-29, PR #181):
+# the run that reached the end of its path wrote its CSV there too. Engine 5.8.4 Paths.cpp puts
 # ProfilingDir() under ProjectSavedDir(): the project, or with -SaveToUserDir / an installed game
 # UserSettingsDir/<project>/Saved - not UnrealEngine/<key>/Saved (EngineUserDir). Kept anyway: an absent
 # folder is harmless (the editor poller finds no CSV there and run_game_perf.sh only creates the
@@ -1803,8 +1804,8 @@ def platform_saved_dir_candidates(
     project_saved_dir: str, environ, platform: str, engine_version: str = ENGINE_VERSION_KEY
 ) -> list[str]:
     """saved_dir_candidates for sys.platform: win32 = the project + %LOCALAPPDATA% (unchanged); darwin = the
-    project + $HOME/MAC_USER_SETTINGS_REL/UnrealEngine/<key>/Saved (kept although the 2026-11-28 run did not
-    write there, see MAC_USER_SETTINGS_REL); other platforms = the project only."""
+    project + $HOME/MAC_USER_SETTINGS_REL/UnrealEngine/<key>/Saved (kept although the 2026-11-28 and
+    2026-11-29 runs did not write there, see MAC_USER_SETTINGS_REL); other platforms = the project only."""
     if platform == "win32":
         return saved_dir_candidates(project_saved_dir, environ.get("LOCALAPPDATA"), engine_version)
     out = saved_dir_candidates(project_saved_dir, None, engine_version)
@@ -1988,7 +1989,9 @@ def sh_arg(arg: str) -> str:
     Start-Process (exec_cmds' -ExecCmds="a, b") are taken off: each element reaches the engine as one argv
     entry, and the Mac launcher quotes an entry with spaces itself when it rebuilds the command line
     (LaunchMac.cpp:77-96). Checked 2026-11-28 (runbook mac-setup §8 #27): the game process got
-    '-ExecCmds=golmok.hud 0, ...' as one argv entry and its log Command Line showed -ExecCmds="..."."""
+    '-ExecCmds=golmok.hud 0, ...' as one argv entry and its log Command Line showed -ExecCmds="...".
+    LaunchMac.cpp:117 then turns every '$' of that command line into '"' (engine 5.8.4 reading, not run):
+    an argument with a '$' does not reach the engine as written, whatever the quoting here."""
     if arg.startswith("-") and "=" in arg:
         key, value = arg.split("=", 1)
         if len(value) >= 2 and value[0] == value[-1] == '"':
@@ -2008,7 +2011,11 @@ def shell_script(
     out_dir/<label>.csv, check the log for the 'GolmokDebugSubsystem: csv:' line and echo the golmok-perf
     line. J-16 (runbook mac-setup §8 #27: a crashed -game run used to end the script with 0): the game's exit
     code is kept; a non-zero exit warns, and a run that timed out or exited non-zero makes the script exit 1
-    after the golmok-perf line. The CSV of such a run is still copied (it may be partial)."""
+    after the golmok-perf line. The CSV of such a run is still copied (it may be partial). J-16b (§8 #27,
+    2026-11-29, PR #181): a normal -ExitAfterCsvProfiling exit of the editor binary ended this script with
+    0, so that game exited 0 (a crash's code is still an engine reading: _Exit(1), MacPlatformMisc.cpp).
+    A failed mktemp also makes the script exit 1, and the log check only counts a log written after the
+    run's marker file (an older log of the same label may still hold a csv: line)."""
     out_dir_p = _posix(out_dir).rstrip("/")
     copy_dirs = copy_path_dirs(path_files, candidates, posix=True)
     finds = " ".join(shlex.quote(d) for d in csv_dirs(candidates))
@@ -2029,7 +2036,11 @@ def shell_script(
         "golmok_run() {",
         "  label=$1 timeout_s=$2 log=$3",
         "  shift 3",
-        '  marker=$(mktemp "${TMPDIR:-/tmp}/golmok_run.XXXXXX") || return 1',
+        '  marker=$(mktemp "${TMPDIR:-/tmp}/golmok_run.XXXXXX") || {',
+        '    echo "WARNING: $label cannot make a marker file (mktemp); the game was not started" >&2',
+        "    golmok_failed=1",
+        "    return 1",
+        "  }",
         '  "$@" &',
         "  pid=$!",
         "  waited=0",
@@ -2053,16 +2064,17 @@ def shell_script(
         '  if [ "$timed_out" = 1 ] || [ "$game_rc" -ne 0 ]; then golmok_failed=1; fi',
         f"  csv=$(find {finds} -maxdepth 1 -type f -name 'Profile*.csv' -newer \"$marker\" "
         "-exec ls -1t {} + 2>/dev/null | head -n 1)",
-        '  rm -f "$marker"',
         '  if [ -n "$csv" ]; then',
         f'    cp -f "$csv" {shlex.quote(out_dir_p)}/"$label.csv" && echo "csv $label -> $csv"',
         "  else",
         '    echo "WARNING: $label no CSV newer than the run start (see $log)" >&2',
         "  fi",
-        "  if ! grep -q 'GolmokDebugSubsystem: csv:' \"$log\" 2>/dev/null; then",
+        '  if [ -z "$(find "$log" -newer "$marker" 2>/dev/null)" ] || '
+        "! grep -q 'GolmokDebugSubsystem: csv:' \"$log\" 2>/dev/null; then",
         "    echo \"WARNING: $label log has no 'GolmokDebugSubsystem: csv:' line "
         '(ExecCmds timing? runbook #17)" >&2',
         "  fi",
+        '  rm -f "$marker"',
         "}",
         "golmok_failed=0",
     ]
