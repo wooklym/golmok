@@ -115,11 +115,16 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
     (QW, QX, QY, QZ, TX, TY, TZ) is world-to-camera, so the centre is C = -R^T t. NAME is the fields
     from the tenth on, joined by one space (how COLMAP itself treats spaces in names is unverified).
     A broken file (a header without its POINTS2D line) would shift the pairs, so: IMAGE_ID and CAMERA_ID
-    must be integers, a POINTS2D line must hold X Y POINT3D_ID triples, and when the file has COLMAP's
-    '# Number of images: N' comment (golmok-objcap does not write it) N must equal the images read.
+    must be unsigned integers in ASCII digits (str.isdigit alone also takes non-ASCII digits such as
+    U+00B2; COLMAP writes plain decimal), a POINTS2D line must hold a multiple of three values (only the
+    count is checked, not the values; a header on the last line counts as having an empty POINTS2D
+    line), and when the file has COLMAP's '# Number of images: N' comment (golmok-objcap does not write
+    it) N must equal the images read; only the first such comment counts. The file is read as
+    utf-8-sig like read_realityscan_csv, so a UTF-8 byte order mark (neither COLMAP nor golmok-objcap
+    writes one) is dropped instead of breaking the first line.
     """
     p = Path(path)
-    lines = p.read_text(encoding="utf-8").splitlines()
+    lines = p.read_text(encoding="utf-8-sig").splitlines()
     out: list[CameraPose] = []
     expected: int | None = None
     i = 0
@@ -142,7 +147,7 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
             rot = _quat_wxyz_to_rot(qw, qx, qy, qz)
         except ValueError as e:
             raise ValueError(f"{p}:{i + 1}: {e}") from e
-        if not (tok[0].isdigit() and tok[8].isdigit()):
+        if not (tok[0].isdigit() and tok[8].isdigit() and (tok[0] + tok[8]).isascii()):
             raise ValueError(
                 f"{p}:{i + 1}: IMAGE_ID and CAMERA_ID must be integers, got {tok[0]!r} and {tok[8]!r} "
                 "(a POINTS2D line read as an image header?)"
