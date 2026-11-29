@@ -132,6 +132,7 @@ RUST_LOG=info brush_app "$R/undistorted" --total-steps 30000 --sh-degree 3 \
 - 기본 `--max-resolution 1920`이 48 MP를 줄인다. 전체 해상도는 시도하지 않았다 [미확인]. `--max-splats`(기본 1천만)로 상한을 둔다. 전체 플래그는 `brush_app --help`.
 - 마스크: Brush는 이미지별 마스크를 읽는다(`find_mask_path`). 폴더 규칙 [미확인].
 - splat은 M3 COLMAP world 좌표 그대로다(재중심·재스케일 없음; 스모크에서 splat→SfM 점 거리 중앙값 0.0049 단위). M3에서 정합한 모델이면 zone-local로 나온다.
+- model_aligner ENU 정합 모델의 원점은 zone 원점이 아니라 참조 파일 첫 줄의 GPS(위 J-30a 줄)다. 그 위경도·높이로 `golmok-zone frame-matrix "$Z/manifest.json" --src-origin <lat>,<lon>,<타원체고> --matrix-only`가 zone-local 행렬(row-major 16개, 회전과 이동만)을 내고, 높이는 타원체고다(EXIF 고도면 지오이드 차를 더한다 — COLMAP이 EXIF 고도를 그대로 쓰는지는 [미확인]). 근거: PR #187.
 
 ### M6. 후처리 (저장소 도구, recon-postprocess §1~§7)
 ```bash
@@ -139,7 +140,7 @@ cd ~/projects/golmok/tools && source .venv/bin/activate
 golmok-zone init --id z_yeonnam_alley_001 --kind exterior --origin <lat>,<lon>,<타원체고> \
   --footprint ~/golmok_data/zones/fp.geojson --capture "$ID" --out "$Z"      # zone이 없을 때
 golmok-splat inspect --json "$R/brush/export_30000.ply"                     # 범위가 zone 원점 주변 m인지
-# golmok-splat transform "$R/brush/export_30000.ply" --matrix <row-major 16개> --out "$R/splat_zone.ply"   # 좌표가 다르면
+golmok-splat transform "$R/brush/export_30000.ply" --out "$R/splat_zone.ply" --matrix="$(golmok-zone frame-matrix "$Z/manifest.json" --src-origin <lat>,<lon>,<타원체고> --matrix-only)"   # 정합 모델이면
 golmok-splat crop "$R/brush/export_30000.ply" --manifest "$Z/manifest.json" --margin-m 2 --out "$R/splat_crop.ply"
 golmok-splat clean "$R/splat_crop.ply" --knn 16 --std 2.0 --min-opacity 0.02 --max-scale-m 1.0 --out "$Z/splat.ply"
 golmok-splat tiles "$Z/splat.ply" --out "$Z/splat_tiles" --manifest "$Z/manifest.json" --max-splats 500000

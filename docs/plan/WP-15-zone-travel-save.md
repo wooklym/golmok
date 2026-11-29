@@ -45,6 +45,7 @@
 - 지도 텍스처: `golmok-basemap map-texture`(정사영상 축소 PNG + 도로 레이어 옵션) → `Content/Golmok/Map/<area>.png`(UFS 스테이징, 런타임 `IImageWrapper` 로드, `.uasset` 없음). 공개 배포 조건은 D-009 자문 결과에 따른다(게임 내부 사용은 D-012로 허용).
 - UI: Slate `SGolmokMapWidget`(C++만, 위젯 BP 없음): 정사영상 위 Zone footprint/점·표시 이름·촬영일·방문 여부·현재 위치, 클릭/확인 → `TravelToZone`. 입력 액션 `IA_Map`(M)은 C++로 생성(규약). 미니맵은 기본 끔(옵션만). `Golmok.Build.cs`에 `Slate`·`SlateCore` 추가는 hot-spot 훅 블록(15b에서).
 - 순수 수학(`GolmokMapMath.h`: WGS84 bbox ↔ 텍스처 픽셀, 웹 메르카토르 z16 셀 ↔ 픽셀)은 15a에서 미리 만들고 g++ 교차검증한다(15b가 그대로 쓴다).
+- **2026-11-29 메모(영록, 재환 레인 문서 16 — J-42 [#185](https://github.com/wooklym/golmok/pull/185) `856fa48`)**: 15b 위젯의 순수 모델 `Map/GolmokMapModel.h`(마커·hit test·기수·팬/줌)는 J-42 PR로 들어왔다 — 위젯은 문자열을 자기 배열에 두고 인덱스로 짝지으며, 최소 마커 크기·클릭 반경·줌 상한·클릭 규칙은 15b가 정한다. 이 헤더를 처음 포함하는 15b 커밋이 첫 UE 컴파일이다(그때 `Golmok.Map.Model` 자동화를 더할지 정한다). 그 확인과 R185의 테스트 구멍·퇴화 입력은 재환 백로그 J-42b(설계 선행).
 
 ### 6. 테스트·문서 (15a)
 - pytest: 스키마 v2(`spawn`·`display_name` 형식·범위·v1 호환·알 수 없는 키 오류), `golmok-zone validate/init/bump` v2, 합성 zone 생성기 v2, Zone Index 불변 확인, `GolmokMapMath.h`·`GolmokTravelMath.h`(스폰 변환·폴백·yaw 부호) g++ 교차검증 표.
