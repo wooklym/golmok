@@ -1,0 +1,192 @@
+"""golmok-zone frame-matrix: source ENU frame -> zone-local 4x4 (J-44).
+
+The reference path is PROJ's own topocentric conversion (pyproj pipelines), not golmok's transform code:
+source ENU -> ECEF -> zone ENU, then the zone yaw. The fixture zone has no yaw; yawed zones are written
+with manifest.new_manifest.
+"""
+
+import json
+import math
+
+import numpy as np
+import pytest
+from pyproj import Transformer
+from zone_util import FIXTURE_ZONES, rect_footprint
+
+from golmok_tools.splat.cli import _floats
+from golmok_tools.zone import frame
+from golmok_tools.zone import manifest as zm
+from golmok_tools.zone import transform as T
+from golmok_tools.zone.cli import main
+
+FIXTURE = FIXTURE_ZONES / "z_synthetic_001" / "v1" / "manifest.json"
+ZONE = (37.5620, 126.9250, 50.0)  # the fixture z_synthetic_001 origin, yaw 0
+SRC = (37.5633, 126.9271, 74.5)  # about 235 m away, 24.5 m higher
+EXPECTED_TEXT = [
+    "frame-matrix: source ENU at lat 37.563300000 lon 126.927100000 h 74.500 yaw 0.000"
+    " -> zone-local of z_synthetic_001",
+    "rotation_deg 0.002470",
+    "translation_m 185.539 144.288 24.496",
+]
+
+
+def topo(lat, lon, h):
+    """PROJ pipeline ECEF <-> topocentric ENU at (lat, lon, h)."""
+    p = f"+proj=topocentric +ellps=WGS84 +lat_0={lat!r} +lon_0={lon!r} +h_0={h!r}"
+    return Transformer.from_pipeline(p)
+
+
+def reference(pts, src, src_yaw, zone, zone_yaw):
+    """Points in the source frame -> zone-local by PROJ only (plus the two yaw turns)."""
+    pts = np.asarray(pts, dtype=float)
+    c, s = math.cos(math.radians(src_yaw)), math.sin(math.radians(src_yaw))
+    e = c * pts[:, 0] - s * pts[:, 1]
+    n = s * pts[:, 0] + c * pts[:, 1]
+    x, y, z = topo(*src).transform(e, n, pts[:, 2], direction="INVERSE")
+    e2, n2, u2 = topo(*zone).transform(x, y, z)
+    c, s = math.cos(math.radians(zone_yaw)), math.sin(math.radians(zone_yaw))
+    return np.column_stack([c * e2 + s * n2, -s * e2 + c * n2, u2])
+
+
+def yawed_manifest(tmp_path, yaw):
+    lat, lon, h = ZONE
+    fp = rect_footprint(lat, lon, 40.0, 20.0)
+    m = zm.new_manifest("z_test_frame_001", "exterior", lat, lon, h, fp, yaw_deg=yaw)
+    out = tmp_path / "z_test_frame_001" / "v1" / "manifest.json"
+    out.parent.mkdir(parents=True)
+    zm.save(m, out)
+    return out
+
+
+def zone_t(path):
+    return T.from_row_major(zm.load(path)["transform"])
+
+
+def test_same_origin_is_identity():
+    m = frame.frame_matrix(zone_t(FIXTURE), ZONE)
+    assert np.allclose(m, np.eye(4), atol=1e-9)
+
+
+def test_height_only_offset_is_pure_up_translation():
+    m = frame.frame_matrix(zone_t(FIXTURE), (ZONE[0], ZONE[1], ZONE[2] + 10.0))
+    assert np.allclose(m[:3, :3], np.eye(3), atol=1e-12)
+    assert np.allclose(m[:3, 3], [0.0, 0.0, 10.0], atol=1e-6)
+
+
+def test_zone_yaw_turns_the_source_axes_back(tmp_path):
+    m = frame.frame_matrix(zone_t(yawed_manifest(tmp_path, 30.0)), ZONE)
+    c, s = math.cos(math.radians(30.0)), math.sin(math.radians(30.0))
+    assert np.allclose(m[:3, :3], [[c, s, 0], [-s, c, 0], [0, 0, 1]], atol=1e-9)
+    assert np.allclose(m[:3, 3], 0.0, atol=1e-6)
+
+
+@pytest.mark.parametrize("src_yaw,zone_yaw", [(0.0, 0.0), (0.0, 30.0), (-12.5, 0.0), (40.0, -75.0)])
+def test_matches_proj_topocentric(tmp_path, src_yaw, zone_yaw):
+    path = yawed_manifest(tmp_path, zone_yaw) if zone_yaw else FIXTURE
+    m = frame.frame_matrix(zone_t(path), SRC, src_yaw)
+    pts = np.random.default_rng(3).uniform([-150, -150, -20], [150, 150, 40], (50, 3))
+    got = T.apply(m, pts)
+    assert np.max(np.abs(got - reference(pts, SRC, src_yaw, ZONE, zone_yaw))) < 1e-6
+
+
+def test_matrix_is_rigid_and_inverse_swaps_the_frames():
+    m = frame.frame_matrix(zone_t(FIXTURE), SRC, 20.0)
+    assert np.allclose(m[:3, :3] @ m[:3, :3].T, np.eye(3), atol=1e-12)
+    assert np.linalg.det(m[:3, :3]) == pytest.approx(1.0, abs=1e-12)
+    assert np.allclose(m[3], [0, 0, 0, 1])
+    inv = frame.frame_matrix(T.zone_transform(*SRC, 20.0), ZONE)  # fixture frame -> the yawed SRC frame
+    assert np.allclose(m @ inv, np.eye(4), atol=1e-7)
+
+
+def test_rotation_deg_small_and_large():
+    assert frame.rotation_deg(np.eye(4)) == 0.0
+    m = np.eye(4)
+    m[:3, :3] = T.rot_z(1e-4)
+    assert frame.rotation_deg(m) == pytest.approx(1e-4, rel=1e-6)
+    m[:3, :3] = T.rot_z(170.0)
+    assert frame.rotation_deg(m) == pytest.approx(170.0, abs=1e-9)
+
+
+def test_matrix_text_round_trips_through_golmok_splat_matrix_parser():
+    m = frame.frame_matrix(zone_t(FIXTURE), SRC, 7.0)
+    vals = _floats(frame.matrix_text(m), 16, "--matrix")
+    assert np.array_equal(np.asarray(vals).reshape(4, 4), m)
+
+
+def test_cli_text_lines(capsys):
+    rc = main(["frame-matrix", str(FIXTURE), "--src-origin", ",".join(repr(v) for v in SRC)])
+    lines = capsys.readouterr().out.splitlines()
+    assert rc == 0
+    assert len(lines) == 4
+    assert [lines[0], lines[2], lines[3]] == EXPECTED_TEXT
+    assert lines[1].startswith("matrix ") and len(lines[1][7:].split(",")) == 16
+
+
+def test_cli_matrix_only_is_the_matrix_line(capsys):
+    args = ["frame-matrix", str(FIXTURE), "--src-origin", "37.5633,126.9271,74.5"]
+    main(args)
+    text = capsys.readouterr().out.splitlines()[1][len("matrix ") :]
+    assert main([*args, "--matrix-only"]) == 0
+    assert capsys.readouterr().out == text + "\n"
+
+
+def test_cli_json(capsys):
+    args = ["frame-matrix", str(FIXTURE), "--src-origin", "37.5633,126.9271,74.5", "--src-yaw", "5"]
+    assert main([*args, "--json"]) == 0
+    d = json.loads(capsys.readouterr().out)
+    assert d["schema"] == "golmok-frame-matrix/1"
+    assert d["zone_id"] == "z_synthetic_001"
+    assert d["src_origin"] == [37.5633, 126.9271, 74.5] and d["src_yaw_deg"] == 5.0
+    m = frame.frame_matrix(zone_t(FIXTURE), SRC, 5.0)
+    assert d["matrix_row_major"] == T.to_row_major(m)
+    assert d["translation_m"] == [float(v) for v in m[:3, 3]]
+
+
+def test_refuses_far_origin_swapped_lat_lon(capsys):
+    rc = main(["frame-matrix", str(FIXTURE), "--src-origin", "126.9271,37.5633,74.5"])
+    assert rc == 2
+    out = capsys.readouterr().out
+    assert out == "ERROR source origin lat 126.9271 lon 37.5633 is out of range\n"
+
+
+def test_refuses_origin_beyond_20_km(capsys):
+    assert frame.frame_matrix(zone_t(FIXTURE), (ZONE[0] + 0.17, ZONE[1], ZONE[2])) is not None  # ~18.9 km
+    rc = main(["frame-matrix", str(FIXTURE), "--src-origin", "37.7520,126.9250,50"])  # ~21.1 km
+    assert rc == 2
+    out = capsys.readouterr().out
+    assert (
+        out == "ERROR source origin is 21.1 km from the zone origin (limit 20 km); check the lat,lon order\n"
+    )
+
+
+def test_refuses_non_finite_origin(capsys):
+    assert main(["frame-matrix", str(FIXTURE), "--src-origin", "nan,126.9,50"]) == 2
+    assert capsys.readouterr().out == "ERROR source origin nan, 126.9, 50.0 or yaw 0.0 is not finite\n"
+
+
+@pytest.mark.parametrize(
+    "value,message",
+    [
+        ("37.5,126.9", "--src-origin: needs lat,lon,h (3 values): '37.5,126.9'"),
+        ("37.5,126.9,50,1", "--src-origin: needs lat,lon,h (3 values): '37.5,126.9,50,1'"),
+        ("37.5,east,50", "--src-origin: not a list of numbers: '37.5,east,50'"),
+    ],
+)
+def test_bad_origin_text_is_an_argparse_error(capsys, value, message):
+    with pytest.raises(SystemExit) as e:
+        main(["frame-matrix", str(FIXTURE), "--src-origin", value])
+    assert e.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_missing_manifest(tmp_path, capsys):
+    rc = main(["frame-matrix", str(tmp_path / "nope.json"), "--src-origin", "37.5,126.9,50"])
+    assert rc == 2
+    assert capsys.readouterr().out.startswith("ERROR [Errno 2] No such file or directory")
+
+
+def test_matrix_only_and_json_are_exclusive(capsys):
+    with pytest.raises(SystemExit) as e:
+        main(["frame-matrix", str(FIXTURE), "--src-origin", "37.5,126.9,50", "--json", "--matrix-only"])
+    assert e.value.code == 2
+    assert "not allowed with argument" in capsys.readouterr().err
