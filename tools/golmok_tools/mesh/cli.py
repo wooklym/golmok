@@ -360,6 +360,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--manifest", type=Path, help="zone manifest.json: layers.blockers 갱신")
     b.set_defaults(func=cmd_blockers_build)
     add_georef_parser(sub)
+    from . import walkcheck as wc
+
+    wc.add_subparser(sub)
     return ap
 
 
