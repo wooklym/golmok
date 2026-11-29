@@ -183,7 +183,7 @@ def test_report_records_the_fit(scene):
     assert rep["tilt_deg"] == 0.0 and rep["reflection"] is False and rep["rotation_det"] == pytest.approx(1.0)
     np.testing.assert_allclose(rep["translation_m"], SHIFT, atol=1e-6)
     assert rep["rmse_m"] < 1e-6 and rep["residual_inliers_m"]["max"] < 1e-6
-    m = np.array(rep["matrix_yup_to_zone_row_major"]).reshape(4, 4)
+    m = np.array(rep["matrix_input_to_zone_row_major"]).reshape(4, 4)
     p = np.array([[1.5, -2.0, 3.25], [-7.0, 4.0, 0.5]])
     np.testing.assert_allclose(p @ m[:3, :3].T + m[:3, 3], truth(p), atol=1e-6)
     assert (rep["vertices"], rep["normals"], rep["warnings"]) == (8, 6, [])
@@ -302,3 +302,161 @@ def test_end_to_end_then_chunk_on_the_output(scene, capsys):
     lo = np.min([e["bbox_enu"][0] for e in doc["chunks"]], axis=0)
     hi = np.max([e["bbox_enu"][1] for e in doc["chunks"]], axis=0)
     np.testing.assert_allclose([lo, hi], [truth(CORNERS).min(axis=0), truth(CORNERS).max(axis=0)], atol=1e-5)
+
+
+# -- J-40b: the claimed refusals and warnings, each once (R184) ----------------------------------------
+
+
+def argv_for(sc, mesh, out, *extra):
+    argv = ["georef", "--mesh", str(mesh), "--poses", str(sc["poses"]), "--gps", str(sc["gps"])]
+    argv += ["--manifest", str(sc["manifest"]), "--out", str(out), "--report", str(sc["tmp"] / "r.json")]
+    return [*argv, *extra]
+
+
+def test_reader_refuses_a_wrong_format_string_and_samples_that_are_not_a_list(tmp_path):
+    p = tmp_path / "poses.json"
+    p.write_text(json.dumps({"format": "golmok-objcap poses v2", "samples": []}), encoding="utf-8")
+    with pytest.raises(ValueError, match="이 아니다: 'golmok-objcap poses v2'"):
+        georef.read_objcap_poses(p)
+    p.write_text(json.dumps({"format": georef.FORMAT, "samples": {"image": "a"}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="samples 목록이 없다"):
+        georef.read_objcap_poses(p)
+
+
+BAD_T = [[1, 2, 3, 4], [1, float("nan"), 3], [float("inf"), 2, 3], [True, 2, 3], ["1", 2, 3], [10**400, 0, 0]]
+
+
+@pytest.mark.parametrize("t", BAD_T)
+def test_reader_refuses_translations_that_are_not_three_finite_numbers(tmp_path, t):
+    p = write_poses(tmp_path / "poses.json", camera_centres(3), extra=[{"image": "X.JPG", "translation": t}])
+    with pytest.raises(ValueError, match=r"samples\[3\]에 숫자 3개짜리 translation이 없다"):
+        georef.read_objcap_poses(p)
+
+
+def test_reader_counts_an_empty_image_name_as_without_image(tmp_path):
+    extra = [{"image": "", "translation": [1, 2, 3]}]
+    p = write_poses(tmp_path / "poses.json", camera_centres(3), extra=extra)
+    cams, no_image = georef.read_objcap_poses(p)
+    assert (len(cams), no_image) == (3, 1)
+
+
+def test_crlf_normal_line_keeps_its_ending():
+    out, _, _, _ = georef.georef_obj_lines(["vn 0 0 1\r\n"], 1.0, np.eye(3), np.zeros(3), "z", "a.obj")
+    assert out == ["vn 0.000000 0.000000 1.000000\r\n"]
+
+
+def test_same_file_and_missing_altitude_are_refused(scene, capsys):
+    before = scene["obj"].read_bytes()
+    assert mesh_main(argv_for(scene, scene["obj"], scene["obj"])) == 2
+    assert "--out이 입력 메시와 같은 파일이다" in capsys.readouterr().out
+    assert scene["obj"].read_bytes() == before
+    rows = scene["gps"].read_text(encoding="utf-8").splitlines()
+    noalt = [rows[0]] + [r.rsplit(",", 1)[0] + "," for r in rows[1:]]
+    (scene["tmp"] / "noalt.csv").write_text("\n".join(noalt) + "\n", encoding="utf-8")
+    scene["gps"] = scene["tmp"] / "noalt.csv"
+    assert mesh_main(argv_for(scene, scene["obj"], scene["tmp"] / "o.obj")) == 2
+    assert "noalt.csv: 짝지은 사진 24장에 고도(alt)가 없다(예: IMG_0000.jpg)" in capsys.readouterr().out
+    assert not (scene["tmp"] / "o.obj").exists() and not (scene["tmp"] / "r.json").exists()
+
+
+def test_warnings_for_samples_without_image_and_missing_texture_and_mtl(scene, capsys):
+    poses = write_poses(scene["tmp"] / "p.json", scene["centres"], extra=[{"translation": [0.0, 1.0, 2.0]}])
+    (scene["obj"].parent / "tex" / "box_tex0.png").unlink()
+    rc, rep, _ = run(scene, poses=poses)
+    assert rc == 0 and rep["samples_without_image"] == 1
+    assert rep["warnings"][0] == "image 이름이 없는 샘플 1개는 건너뛰었다"
+    assert len(rep["warnings"]) == 2 and rep["warnings"][1].startswith("텍스처 없음: ")
+    assert "WARN  텍스처 없음: " in capsys.readouterr().out
+    (scene["obj"].parent / "box.mtl").unlink()
+    rc, rep, _ = run(scene, out="out2/box.obj")
+    assert rc == 0 and len(rep["warnings"]) == 1 and rep["warnings"][0].startswith("MTL 없음: ")
+
+
+def test_outliers_do_not_decide_rmse_full3d_reflection_or_the_vertical_check(scene):
+    c = scene["centres"].copy()
+    c[[2, 9, 17], 1] += 30.0  # three cameras 30 units higher
+    e = np.column_stack([c[:, 0], -c[:, 2], c[:, 1]])  # the camera centres in ENU, as georef sees them
+    bad = truth(c)
+    z_in = np.delete(bad[:, 2], [2, 9, 17]).mean()
+    for i in (2, 9, 17):  # GPS mirrored in x 100 times larger and upside down: they rule any all-pairs sum
+        bad[i] = [SHIFT[0] - 100.0 * e[i, 0], SHIFT[1] + 100.0 * e[i, 1], 2 * z_in - bad[i, 2]]
+    poses = write_poses(scene["tmp"] / "p_high.json", c)
+    rc, rep, out = run(scene, poses=poses, gps=write_gps(scene["tmp"] / "gps_bad.csv", bad, scene["origin"]))
+    assert rc == 0 and (rep["inliers"], rep["reflection"], rep["warnings"]) == (21, False, [])
+    assert rep["rmse_m"] < 1e-6 and rep["vertical_check"]["upside_down"] is False
+    f3 = rep["full3d_check"]
+    assert f3["scale"] == pytest.approx(SCALE, abs=1e-9) and f3["tilt_deg"] < 1e-6
+    assert georef.needs_reflection(e, bad, True) is True  # the all-pairs checks would refuse
+    assert georef.vertical_check(e[:, 2], bad[:, 2], SCALE)["upside_down"] is True
+    np.testing.assert_allclose(obj_rows(out, "v"), truth(CORNERS), atol=1e-6)
+
+
+def test_level_refuses_an_upside_down_input_and_full_3d_refuses_it_as_a_reflection(scene, capsys):
+    poses = write_poses(scene["tmp"] / "p_down.json", scene["centres"] * [1.0, -1.0, 1.0])
+    rc, rep, out = run(scene, poses=poses)
+    assert rc == 2 and rep["status"] == "refused" and rep["reflection"] is False
+    vc = rep["vertical_check"]
+    assert vc["upside_down"] is True and vc["flipped_rmse_m"] < 1e-6 and vc["rmse_m"] > 4.0
+    assert "위아래가 뒤집힌 짝이다(높이 잔차: 뒤집으면 0.000 m, 그대로 " in capsys.readouterr().out
+    assert not out.exists()
+    rc, rep, out = run(scene, "--full-3d", poses=poses)
+    assert rc == 2 and rep["reflection"] is True and rep["vertical_check"] is None
+    assert "반사가 필요한 짝이다" in capsys.readouterr().out and not out.exists()
+
+
+def test_a_weak_negative_height_relation_is_not_refused(scene):
+    a = np.linspace(0.0, 2 * math.pi, 24, endpoint=False)
+    gps = truth(scene["centres"])
+    d = gps[:, 2] - gps[:, 2].mean()
+    gps[:, 2] += -1.3 * d + 2.0 * np.cos(5 * a)  # heights go -0.3 times the cameras' plus other noise
+    rc, rep, _ = run(scene, gps=write_gps(scene["tmp"] / "gps_weak.csv", gps, scene["origin"]))
+    vc = rep["vertical_check"]
+    assert rc == 0 and rep["status"] == "ok" and rep["inliers"] == 24
+    assert 0.5 * vc["rmse_m"] < vc["flipped_rmse_m"] < vc["rmse_m"] and vc["upside_down"] is False
+
+
+def test_low_inlier_fraction_warns_below_70_percent(scene, capsys):
+    rng = np.random.default_rng(40)
+    for k, want in ((8, True), (7, False)):
+        bad = truth(scene["centres"])
+        bad[:k, :2] += rng.uniform(60.0, 200.0, (k, 2)) * rng.choice([-1.0, 1.0], (k, 2))
+        rc, rep, _ = run(scene, gps=write_gps(scene["tmp"] / f"gps_{k}.csv", bad, scene["origin"]))
+        assert rc == 0 and rep["inliers"] == 24 - k
+        msg = f"inlier {24 - k}/24가 70% 아래다 — GPS·짝·--up·--inlier-m을 확인"
+        assert (msg in rep["warnings"]) is want and (f"WARN  {msg}" in capsys.readouterr().out) is want
+
+
+def test_far_warning_looks_at_both_corners(scene, capsys):
+    same = truth(scene["centres"], scale=1.0, yaw=0.0, shift=np.zeros(3))
+    scene["gps"] = write_gps(scene["tmp"] / "gps_id.csv", same, scene["origin"])
+    mesh = scene["tmp"] / "long.obj"
+    mesh.write_text("v -5 0 5\nv 2500 0 0\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")
+    assert mesh_main(argv_for(scene, mesh, scene["tmp"] / "o" / "long.obj")) == 0
+    lo, hi = json.loads((scene["tmp"] / "r.json").read_text(encoding="utf-8"))["bounds_zone_m"]
+    assert lo[0] == pytest.approx(-5.0, abs=1e-6) and hi[0] == pytest.approx(2500.0, abs=1e-6)
+    assert "WARN  zone 원점에서 2 km 넘게 떨어져 있다" in capsys.readouterr().out
+
+
+def test_reproject_far_warning_looks_at_both_corners(tmp_path, capsys):
+    pyproj = pytest.importorskip("pyproj")
+    manifest, d = make_zone(tmp_path / "zones", "z_far_001")
+    local = np.array([[-5.0, 0.0, 0.0], [2500.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    ecef = zt.enu_to_ecef(zt.from_row_major(d["transform"]), local)
+    lon, lat, h = pyproj.Transformer.from_crs(4978, 4979, always_xy=True).transform(*ecef.T)
+    e, n = pyproj.Transformer.from_crs(4326, 5186, always_xy=True).transform(lon, lat)
+    rows = "".join(f"v {a:.6f} {b:.6f} {c:.6f}\n" for a, b, c in zip(e, n, h, strict=True))
+    (tmp_path / "in.obj").write_text(rows + "f 1 2 3\n", encoding="utf-8")
+    argv = ["reproject", str(tmp_path / "in.obj"), "--src-crs", "EPSG:5186", "--manifest", str(manifest)]
+    assert mesh_main([*argv, "--out", str(tmp_path / "out.obj")]) == 0
+    assert "WARN  zone 원점에서 2 km 넘게 떨어져 있다" in capsys.readouterr().out
+
+
+def test_report_matrix_maps_z_up_input_coordinates(scene):
+    p = np.array([[1.5, -2.0, 3.25], [-7.0, 4.0, 0.5]])
+    c = scene["centres"]
+    poses = write_poses(scene["tmp"] / "p_zup.json", np.column_stack([c[:, 0], -c[:, 2], c[:, 1]]))
+    rc, rep, _ = run(scene, "--up", "z", poses=poses, out="outz/box.obj")
+    assert rc == 0 and rep["up"] == "z"
+    m = np.array(rep["matrix_input_to_zone_row_major"]).reshape(4, 4)
+    q = np.column_stack([p[:, 0], -p[:, 2], p[:, 1]])  # the same points given z-up
+    np.testing.assert_allclose(q @ m[:3, :3].T + m[:3, 3], truth(p), atol=1e-6)

@@ -12,6 +12,11 @@ the glTF Y-up rule (x, y, z) -> (x, -z, y) (objio.gltf_to_enu, det +1). GPS fixe
 s * R * v + t and normals R * n; every other OBJ line is copied byte for byte. The MTL is copied with texture
 paths rewritten for the output folder (objio.rewrite_mtl). The scale is baked into the vertices, so a later
 golmok-align run (rigid, scale only with --apply-scale) is a rigid refinement.
+
+Refused before any OBJ is written: a pair set that needs a reflection (level: in the horizontal plane,
+--full-3d: in 3D); in level mode, inlier heights that fit at least twice as well upside down (vertical_check:
+level keeps +z up, so a flipped input cannot be fixed by the fit); a scale outside 0.5-2. A level-mode
+vertical flip is only seen when the camera heights vary more than the GPS height noise (J-40b).
 """
 
 from __future__ import annotations
@@ -32,6 +37,8 @@ FORMAT = "golmok-objcap poses v1"
 SCALE_WARN = (0.9, 1.1)
 SCALE_REFUSE = (0.5, 2.0)  # the sanity range fit_prior uses for its RANSAC samples
 FAR_M = 2000.0
+INLIER_WARN = 0.7  # warn when fewer than 70% of the pairs are RANSAC inliers
+FLIP_RATIO = 0.5  # level: refuse when the upside-down height residual is below half the kept one
 # objio.gltf_to_enu as a matrix: objcap (x, y, z) Y-up -> ENU (x, -z, y)
 YUP_TO_ENU = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
 
@@ -58,7 +65,11 @@ def read_objcap_poses(path: str | Path) -> tuple[list[align_poses.CameraPose], i
         t = s.get("translation") if isinstance(s, dict) else None
         ok = isinstance(t, list) and len(t) == 3
         ok = ok and all(isinstance(x, int | float) and not isinstance(x, bool) for x in t)
-        if not ok or not all(math.isfinite(x) for x in t):
+        try:
+            ok = ok and all(math.isfinite(x) for x in t)
+        except OverflowError:  # a JSON integer too large for a float
+            ok = False
+        if not ok:
             raise ValueError(f"{p.name}: samples[{i}]에 숫자 3개짜리 translation이 없다")
         name = s.get("image")
         if not isinstance(name, str) or not name:
@@ -88,6 +99,15 @@ def needs_reflection(src: np.ndarray, dst: np.ndarray, level: bool) -> bool:
     return bool(np.linalg.det(u) * np.linalg.det(vt) < 0)
 
 
+def vertical_check(src_z: np.ndarray, dst_z: np.ndarray, scale: float) -> dict:
+    """Level mode keeps +z up: RMS height residual as fitted and with the input turned upside down."""
+    dzs = scale * (src_z - src_z.mean())
+    dz = dst_z - dst_z.mean()
+    kept = float(np.sqrt(np.mean((dz - dzs) ** 2)))
+    flipped = float(np.sqrt(np.mean((dz + dzs) ** 2)))
+    return {"rmse_m": kept, "flipped_rmse_m": flipped, "upside_down": flipped < FLIP_RATIO * kept}
+
+
 def _stats(x: np.ndarray) -> dict:
     return {
         "median": float(np.median(x)),
@@ -97,7 +117,7 @@ def _stats(x: np.ndarray) -> dict:
 
 
 def fit(
-    cams_enu: np.ndarray, gps_local: np.ndarray, level: bool, inlier_m: float
+    cams_enu: np.ndarray, gps_local: np.ndarray, level: bool, inlier_m: float, up: str
 ) -> tuple[prior.Similarity, dict]:
     """Similarity camera centres (ENU, objcap units) -> GPS (zone-local m) and the report numbers."""
     sim = prior.fit_prior(cams_enu, gps_local, with_scale=True, inlier_m=inlier_m, level=level)
@@ -105,7 +125,8 @@ def fit(
     inl = sim.inliers
     r = sim.rotation
     m = sim.matrix()
-    m[:3, :3] = m[:3, :3] @ YUP_TO_ENU
+    if up == "y":  # the matrix takes input coordinates (--up), so only a Y-up input goes through YUP_TO_ENU
+        m[:3, :3] = m[:3, :3] @ YUP_TO_ENU
     try:
         s3, r3, _ = prior.umeyama(cams_enu[inl], gps_local[inl])
         full3d = {"scale": float(s3), "tilt_deg": float(np.degrees(np.arccos(np.clip(r3[2, 2], -1.0, 1.0))))}
@@ -123,8 +144,9 @@ def fit(
         "translation_m": [float(v) for v in sim.translation],
         "rotation_det": float(np.linalg.det(r)),
         "reflection": needs_reflection(cams_enu[inl], gps_local[inl], level),
+        "vertical_check": vertical_check(cams_enu[inl, 2], gps_local[inl, 2], sim.scale) if level else None,
         "full3d_check": full3d,
-        "matrix_yup_to_zone_row_major": [float(v) for v in m.reshape(16)],
+        "matrix_input_to_zone_row_major": [float(v) for v in m.reshape(16)],
     }
     return sim, rep
 
@@ -209,7 +231,7 @@ def cmd_georef(args) -> int:
     manifest = zm.load(args.manifest)
     cams_enu = _to_enu(np.array([c.position for c, _ in pairs]), args.up)
     gps_local, h = gps_zone_local([f for _, f in pairs], manifest, args.gps_alt_offset)
-    sim, fitrep = fit(cams_enu, gps_local, level, args.inlier_m)
+    sim, fitrep = fit(cams_enu, gps_local, level, args.inlier_m, args.up)
     warnings: list[str] = []
     rep = {
         "tool": "golmok-mesh georef",
@@ -235,9 +257,15 @@ def cmd_georef(args) -> int:
         "warnings": warnings,
     }
     s = fitrep["scale"]
+    vc = fitrep["vertical_check"]
     refusal = None
     if fitrep["reflection"]:
         refusal = "반사가 필요한 짝이다(손잡이 방향이 다르다) — 축(--up)이나 짝이 틀렸을 수 있다"
+    elif vc and vc["upside_down"]:
+        refusal = (
+            f"위아래가 뒤집힌 짝이다(높이 잔차: 뒤집으면 {vc['flipped_rmse_m']:.3f} m,"
+            f" 그대로 {vc['rmse_m']:.3f} m) — level은 위쪽을 고치지 않는다: --up이나 poses의 위쪽을 확인"
+        )
     elif not SCALE_REFUSE[0] <= s <= SCALE_REFUSE[1]:
         refusal = f"축척 {s:.4f}이 {SCALE_REFUSE[0]}~{SCALE_REFUSE[1]} 밖이다 — 짝이나 단위가 틀렸을 수 있다"
     if refusal:
@@ -248,6 +276,11 @@ def cmd_georef(args) -> int:
         warnings.append(f"image 이름이 없는 샘플 {no_image}개는 건너뛰었다")
     if not SCALE_WARN[0] <= s <= SCALE_WARN[1]:
         warnings.append(f"축척 {s:.4f}이 {SCALE_WARN[0]}~{SCALE_WARN[1]} 밖이다 — 짝·GPS·--up을 확인")
+    if fitrep["inliers"] < INLIER_WARN * fitrep["pairs"]:
+        warnings.append(
+            f"inlier {fitrep['inliers']}/{fitrep['pairs']}가 {INLIER_WARN:.0%} 아래다"
+            " — GPS·짝·--up·--inlier-m을 확인"
+        )
 
     with open(mesh, encoding="utf-8", errors="surrogateescape", newline="") as fh:
         lines = fh.readlines()
@@ -263,7 +296,7 @@ def cmd_georef(args) -> int:
                     warnings.append(f"텍스처 없음: {tex}")
     lo = v_new.min(axis=0) if nv else np.zeros(3)
     hi = v_new.max(axis=0) if nv else np.zeros(3)
-    if np.abs(np.concatenate([lo, hi])[:2]).max() > FAR_M:
+    if np.abs(np.concatenate([lo[:2], hi[:2]])).max() > FAR_M:
         warnings.append("zone 원점에서 2 km 넘게 떨어져 있다 — --manifest나 --gps가 맞는지 확인")
     head = (
         f"# golmok-mesh georef: {Path(args.poses).name} + {Path(args.gps).name} -> zone {rep['zone_id']}"
