@@ -1,7 +1,8 @@
-"""golmok-align --poses-format colmap: COLMAP images.txt camera centres (J-38, Mac path D-023; J-45)."""
+"""golmok-align --poses-format colmap: COLMAP images.txt camera centres (J-38, Mac path D-023; J-45/J-45b)."""
 
 import json
 import math
+import re
 
 import numpy as np
 import pytest
@@ -16,6 +17,9 @@ HEADER = (
     "# (no image count line here: J-45 checks COLMAP's count line in its own tests)\n"
 )
 COUNT = "# Number of images: {}, mean observations per image: 1.5\n"  # COLMAP 4.x wording
+ID_HINT = "(a POINTS2D line read as an image header?)"
+PTS_HINT = "(an image header without its POINTS2D line?)"
+COUNT_HINT = "(a truncated or edited file?)"
 
 
 def random_rotation(rng):
@@ -216,8 +220,26 @@ def test_header_without_points2d_line_is_refused(tmp_path):
     lines = [image_line(i + 1, c, r, f"c{i}.jpg") for i, (c, r) in enumerate(zip(centres, rots, strict=True))]
     body = lines[0] + "\n\n" + lines[1] + "\n" + lines[2] + "\n\n"
     (tmp_path / "images.txt").write_text(HEADER + body, encoding="utf-8")
-    with pytest.raises(ValueError, match=r"images\.txt:8: POINTS2D line has 10 values, not X Y POINT3D_ID"):
+    msg = f"images.txt:8: POINTS2D line has 10 values, not X Y POINT3D_ID triples {PTS_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+@pytest.mark.parametrize("values", ["1", "1 2 -1 3", "1 2 -1 3 4"], ids=["1", "4", "5"])
+def test_points2d_value_count_must_be_a_multiple_of_three(tmp_path, values):
+    text = HEADER + "1 1 0 0 0 0 0 0 1 a.jpg\n" + values + "\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    n = len(values.split())
+    msg = f"images.txt:6: POINTS2D line has {n} values, not X Y POINT3D_ID triples {PTS_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+@pytest.mark.parametrize("end", ["", "\n"], ids=["no-newline", "newline"])
+def test_header_on_the_last_line_counts_as_an_empty_points2d_line(tmp_path, end):
+    text = HEADER + COUNT.format(2) + "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg" + end
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
 
 
 @pytest.mark.parametrize(
@@ -225,13 +247,25 @@ def test_header_without_points2d_line_is_refused(tmp_path):
     [
         ("10.5 20.25 -1 30.0 40.0 7 1.5 2.5 3 4.5 5.5 6", "'10.5' and '3'"),  # a POINTS2D line, 12 values
         ("1 1 0 0 0 0 0 0 cam a.jpg", "'1' and 'cam'"),
+        ("-1 1 0 0 0 0 0 0 1 a.jpg", "'-1' and '1'"),
+        ("+1 1 0 0 0 0 0 0 1 a.jpg", "'+1' and '1'"),
+        ("1 1 0 0 0 0 0 0 -3 a.jpg", "'1' and '-3'"),
+        ("\u0663 1 0 0 0 0 0 0 1 a.jpg", "'\u0663' and '1'"),  # ARABIC-INDIC DIGIT THREE: isdigit, not ASCII
+        ("1 1 0 0 0 0 0 0 \u00b2 a.jpg", "'1' and '\u00b2'"),  # SUPERSCRIPT TWO: isdigit, not ASCII
     ],
+    ids=["points2d-12", "camera-word", "minus", "plus", "camera-minus", "arabic-indic", "superscript"],
 )
 def test_non_integer_ids_are_refused(tmp_path, header, got):
     (tmp_path / "images.txt").write_text(HEADER + header + "\n\n", encoding="utf-8")
-    with pytest.raises(
-        ValueError, match=rf"images\.txt:5: IMAGE_ID and CAMERA_ID must be integers, got {got} "
-    ):
+    msg = f"images.txt:5: IMAGE_ID and CAMERA_ID must be integers, got {got} {ID_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+def test_float_error_comes_before_the_id_check(tmp_path):
+    # QX is not a number and CAMERA_ID is not an integer: the float message, as before J-45
+    (tmp_path / "images.txt").write_text(HEADER + "x 1 y 0 0 0 0 0 cam a.jpg\n\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"images\.txt:5: could not convert string to float: 'y'$"):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
 
 
@@ -243,6 +277,36 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
     )
     with pytest.raises(ValueError, match=r"the header says 12 images but 1 were read"):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+@pytest.mark.parametrize(
+    "count_line,images,says",
+    [
+        ("#Number of images:3\n", 2, 3),  # no spaces and no comma
+        ("# Number of images: 120, mean observations per image: 1.5\n", 2, 120),  # three digits
+        ("# Number of images: 3, mean observations per image: 1.5\n", 0, 3),  # no image at all
+    ],
+    ids=["no-spaces", "three-digits", "zero-images"],
+)
+def test_count_line_forms_and_a_file_without_images(tmp_path, count_line, images, says):
+    body = "".join(f"{i + 1} 1 0 0 0 0 0 0 1 c{i}.jpg\n\n" for i in range(images))
+    (tmp_path / "images.txt").write_text(HEADER + count_line + body, encoding="utf-8")
+    msg = f"images.txt: the header says {says} images but {images} were read {COUNT_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+def test_count_phrase_later_in_a_comment_is_not_a_count_line(tmp_path):
+    text = HEADER + "# copied from another model: # Number of images: 9\n" + "1 1 0 0 0 0 0 0 1 a.jpg\n\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg"]
+
+
+@pytest.mark.parametrize("head", [HEADER + COUNT.format(2), ""], ids=["comments", "no-comments"])
+def test_utf8_byte_order_mark_is_dropped(tmp_path, head):
+    text = head + "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
+    (tmp_path / "images.txt").write_bytes(b"\xef\xbb\xbf" + text.encode("utf-8"))
+    assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
 
 
 def test_poses_format_default_is_realityscan():
