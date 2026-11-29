@@ -115,7 +115,10 @@ def cmd_reproject(args) -> int:
     write_obj(mesh, out, " ".join(names) or None, header=f"golmok-mesh reproject from {args.src_crs}")
     print(f"zone-local 범위(m) {np.round(lo, 2).tolist()} ~ {np.round(hi, 2).tolist()} → {out}")
     if np.abs(np.concatenate([lo[:2], hi[:2]])).max() > 2000:
-        print("WARN  zone 원점에서 2 km 넘게 떨어져 있다 — --src-crs나 manifest가 맞는지 확인")
+        print(
+            "WARN  zone 원점에서 x나 y로 2 km 넘게 떨어진 정점이 있다(높이는 보지 않는다)"
+            " — --src-crs나 manifest가 맞는지 확인"
+        )
     return 0
 
 

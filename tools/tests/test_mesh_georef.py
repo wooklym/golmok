@@ -17,6 +17,7 @@ SCALE = 1.02
 YAW = 35.0
 SHIFT = np.array([1500.0, -900.0, 20.0])
 GEOID = 25.0  # EXIF altitude above sea level = ellipsoidal height - GEOID in the offset tests
+FAR_MSG = "zone 원점에서 x나 y로 2 km 넘게 떨어진 정점이 있다(높이는 보지 않는다)"
 
 # A box in objcap's own frame (Y-up): 8 corners, 6 faces as quads, one UV per corner, one normal per face.
 CORNERS = np.array([[x, y, z] for x in (-4.0, 4.0) for y in (0.0, 3.0) for z in (-2.5, 2.5)])
@@ -275,7 +276,7 @@ def test_far_mesh_warns_like_reproject(scene, capsys):
     gps = write_gps(scene["tmp"] / "gps_far.csv", far, scene["origin"])
     rc, rep, _ = run(scene, gps=gps)
     assert rc == 0
-    assert "WARN  zone 원점에서 2 km 넘게 떨어져 있다" in capsys.readouterr().out
+    assert f"WARN  {FAR_MSG}" in capsys.readouterr().out
 
 
 def test_too_few_pairs_and_empty_gps_are_refused(scene, capsys):
@@ -426,21 +427,56 @@ def test_low_inlier_fraction_warns_below_70_percent(scene, capsys):
         assert (msg in rep["warnings"]) is want and (f"WARN  {msg}" in capsys.readouterr().out) is want
 
 
-def test_far_warning_looks_at_both_corners(scene, capsys):
+# J-40c: one zone-local vertex sets a corner; the other two vertices, (5, 5, 0) and (0, 0, 1), keep the
+# rest of the box near the origin. Far minimum and maximum corners in x and y, the 1.9 / 2.1 km boundary,
+# a corner 2687 m away whose x and y are both 1.9 km (no warning: x and y are looked at one by one) and a
+# height of 2.5 km (no warning: the height is not looked at).
+FAR_CASES = [
+    ((-2500.0, 0.0, 0.0), True),
+    ((2500.0, 0.0, 0.0), True),
+    ((-2100.0, 0.0, 0.0), True),
+    ((2100.0, 0.0, 0.0), True),
+    ((0.0, -2100.0, 0.0), True),
+    ((0.0, 2100.0, 0.0), True),
+    ((-1900.0, 0.0, 0.0), False),
+    ((1900.0, 0.0, 0.0), False),
+    ((1900.0, -1900.0, 0.0), False),
+    ((0.0, 0.0, 2500.0), False),
+]
+
+
+@pytest.mark.parametrize(("corner", "warns"), FAR_CASES)
+def test_far_warning_looks_at_both_corners(scene, capsys, corner, warns):
     same = truth(scene["centres"], scale=1.0, yaw=0.0, shift=np.zeros(3))
     scene["gps"] = write_gps(scene["tmp"] / "gps_id.csv", same, scene["origin"])
+    x, y, z = corner  # objcap is Y-up: zone-local (x, y, z) is written as (x, z, -y)
     mesh = scene["tmp"] / "long.obj"
-    mesh.write_text("v -5 0 5\nv 2500 0 0\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")
+    mesh.write_text(f"v 5 0 -5\nv {x:g} {z:g} {-y:g}\nv 0 1 0\nf 1 2 3\n", encoding="utf-8")
     assert mesh_main(argv_for(scene, mesh, scene["tmp"] / "o" / "long.obj")) == 0
-    lo, hi = json.loads((scene["tmp"] / "r.json").read_text(encoding="utf-8"))["bounds_zone_m"]
-    assert lo[0] == pytest.approx(-5.0, abs=1e-6) and hi[0] == pytest.approx(2500.0, abs=1e-6)
-    assert "WARN  zone 원점에서 2 km 넘게 떨어져 있다" in capsys.readouterr().out
+    rep = json.loads((scene["tmp"] / "r.json").read_text(encoding="utf-8"))
+    want = [np.minimum(corner, 0.0), np.maximum(corner, [5.0, 5.0, 1.0])]
+    np.testing.assert_allclose(rep["bounds_zone_m"], want, atol=1e-5)
+    assert (FAR_MSG in "".join(rep["warnings"])) is warns
+    assert (f"WARN  {FAR_MSG}" in capsys.readouterr().out) is warns
 
 
-def test_reproject_far_warning_looks_at_both_corners(tmp_path, capsys):
+REPROJECT_CASES = [
+    ((-2100.0, 0.0, 0.0), True),
+    ((2100.0, 0.0, 0.0), True),
+    ((0.0, -2100.0, 0.0), True),
+    ((0.0, 2100.0, 0.0), True),
+    ((-1900.0, 0.0, 0.0), False),
+    ((1900.0, 0.0, 0.0), False),
+    ((1900.0, -1900.0, 0.0), False),
+    ((0.0, 0.0, 2500.0), False),
+]
+
+
+@pytest.mark.parametrize(("corner", "warns"), REPROJECT_CASES)
+def test_reproject_far_warning_looks_at_both_corners(tmp_path, capsys, corner, warns):
     pyproj = pytest.importorskip("pyproj")
     manifest, d = make_zone(tmp_path / "zones", "z_far_001")
-    local = np.array([[-5.0, 0.0, 0.0], [2500.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    local = np.array([corner, [5.0, 5.0, 0.0], [0.0, 0.0, 1.0]])
     ecef = zt.enu_to_ecef(zt.from_row_major(d["transform"]), local)
     lon, lat, h = pyproj.Transformer.from_crs(4978, 4979, always_xy=True).transform(*ecef.T)
     e, n = pyproj.Transformer.from_crs(4326, 5186, always_xy=True).transform(lon, lat)
@@ -448,7 +484,8 @@ def test_reproject_far_warning_looks_at_both_corners(tmp_path, capsys):
     (tmp_path / "in.obj").write_text(rows + "f 1 2 3\n", encoding="utf-8")
     argv = ["reproject", str(tmp_path / "in.obj"), "--src-crs", "EPSG:5186", "--manifest", str(manifest)]
     assert mesh_main([*argv, "--out", str(tmp_path / "out.obj")]) == 0
-    assert "WARN  zone 원점에서 2 km 넘게 떨어져 있다" in capsys.readouterr().out
+    np.testing.assert_allclose(obj_rows(tmp_path / "out.obj", "v")[0], corner, atol=1e-3)
+    assert (f"WARN  {FAR_MSG}" in capsys.readouterr().out) is warns
 
 
 def test_report_matrix_maps_z_up_input_coordinates(scene):
@@ -460,3 +497,79 @@ def test_report_matrix_maps_z_up_input_coordinates(scene):
     m = np.array(rep["matrix_input_to_zone_row_major"]).reshape(4, 4)
     q = np.column_stack([p[:, 0], -p[:, 2], p[:, 1]])  # the same points given z-up
     np.testing.assert_allclose(q @ m[:3, :3].T + m[:3, 3], truth(p), atol=1e-6)
+
+
+# -- J-40c: boundaries of the checks J-40b added (R192) -----------------------------------------------
+
+# (camera heights, GPS heights, scale, kept, flipped, upside_down), all exact in binary: a flat set (both
+# residuals 0 — not refused), exactly half (the comparison is strict), 13/27 (just under half), a small
+# flip (kept 0.6 m), a skewed set (centred on the mean, not the median) and the scale applied.
+VERTICAL_CASES = [
+    ([12.0, 12.0, 12.0], [3.0, 3.0, 3.0], 1.02, 0.0, 0.0, False),
+    ([7.0, 13.0], [6.0, 4.0], 1.0, 4.0, 2.0, False),
+    ([-20.0, 20.0], [7.0, -7.0], 1.0, 27.0, 13.0, True),
+    ([0.0, 0.6], [0.3, -0.3], 1.0, 0.6, 0.0, True),
+    ([0.0, 0.0, 0.0, 4.0], [0.0, 0.0, 0.0, 4.0], 1.0, 0.0, math.sqrt(12.0), False),
+    ([0.0, 2.0], [0.0, 4.0], 2.0, 0.0, 4.0, False),
+]
+
+
+@pytest.mark.parametrize(("src", "dst", "scale", "kept", "flipped", "down"), VERTICAL_CASES)
+def test_vertical_check_values_at_its_boundaries(src, dst, scale, kept, flipped, down):
+    vc = georef.vertical_check(np.array(src), np.array(dst), scale)
+    assert vc["rmse_m"] == pytest.approx(kept, abs=1e-12)
+    assert vc["flipped_rmse_m"] == pytest.approx(flipped, abs=1e-12)
+    assert vc["upside_down"] is down
+
+
+def test_flat_camera_and_gps_heights_pass_level(scene):
+    c = scene["centres"].copy()
+    c[:, 1] = 12.0  # every camera at one objcap height, so both height residuals are the same
+    poses = write_poses(scene["tmp"] / "p_flat.json", c)
+    gps = write_gps(scene["tmp"] / "g_flat.csv", truth(c), scene["origin"])
+    rc, rep, out = run(scene, poses=poses, gps=gps)
+    vc = rep["vertical_check"]
+    assert rc == 0 and rep["status"] == "ok" and vc["upside_down"] is False
+    assert vc["rmse_m"] == vc["flipped_rmse_m"] and vc["rmse_m"] < 1e-5
+    np.testing.assert_allclose(obj_rows(out, "v"), truth(CORNERS), atol=1e-5)
+
+
+INLIER_CASES = [(10, 3, False), (10, 4, True), (100, 30, False), (100, 31, True)]
+
+
+@pytest.mark.parametrize(("n", "bad", "warns"), INLIER_CASES)
+def test_inlier_warning_is_below_70_percent_of_the_pairs(scene, capsys, n, bad, warns):
+    rng = np.random.default_rng(n + bad)
+    c = camera_centres(n)
+    extra = [{"image": "IMG_9999.JPG", "translation": [0.0, 12.0, 0.0]}]  # a camera without a GPS row
+    gps = truth(c)
+    gps[:bad, :2] += rng.uniform(60.0, 200.0, (bad, 2)) * rng.choice([-1.0, 1.0], (bad, 2))
+    poses = write_poses(scene["tmp"] / "p_n.json", c, extra=extra)
+    rc, rep, _ = run(scene, poses=poses, gps=write_gps(scene["tmp"] / "g_n.csv", gps, scene["origin"]))
+    assert rc == 0 and (rep["samples_used"], rep["pairs"], rep["inliers"]) == (n + 1, n, n - bad)
+    msg = f"inlier {n - bad}/{n}가 70% 아래다 — GPS·짝·--up·--inlier-m을 확인"
+    assert (msg in rep["warnings"]) is warns and (f"WARN  {msg}" in capsys.readouterr().out) is warns
+
+
+def test_same_file_check_resolves_a_relative_out_path(scene, capsys, monkeypatch):
+    before = scene["obj"].read_bytes()
+    monkeypatch.chdir(scene["obj"].parent)
+    for out in ("box.obj", "./box.obj", "../obj/box.obj"):
+        assert mesh_main(argv_for(scene, scene["obj"], out)) == 2
+        assert "--out이 입력 메시와 같은 파일이다" in capsys.readouterr().out
+    assert scene["obj"].read_bytes() == before and not (scene["tmp"] / "r.json").exists()
+
+
+def test_reader_keeps_large_integers_as_the_nearest_float(tmp_path):
+    extra = [{"image": "X.JPG", "translation": [2**53 + 1, 16777217, 10**300]}]
+    p = write_poses(tmp_path / "poses.json", camera_centres(3), extra=extra)
+    cams, _ = georef.read_objcap_poses(p)
+    assert cams[3].position.tolist() == [2.0**53, 16777217.0, 1e300]
+
+
+def test_a_mirrored_and_upside_down_input_is_refused_as_a_reflection_first(scene, capsys):
+    poses = write_poses(scene["tmp"] / "p_both.json", scene["centres"] * [-1.0, -1.0, 1.0])
+    rc, rep, out = run(scene, poses=poses)
+    assert rc == 2 and rep["reflection"] is True and rep["vertical_check"]["upside_down"] is True
+    assert rep["refusal"].startswith("반사가 필요한 짝이다") and not out.exists()
+    assert "반사가 필요한 짝이다" in capsys.readouterr().out

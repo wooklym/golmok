@@ -14,9 +14,11 @@ paths rewritten for the output folder (objio.rewrite_mtl). The scale is baked in
 golmok-align run (rigid, scale only with --apply-scale) is a rigid refinement.
 
 Refused before any OBJ is written: a pair set that needs a reflection (level: in the horizontal plane,
---full-3d: in 3D); in level mode, inlier heights that fit at least twice as well upside down (vertical_check:
-level keeps +z up, so a flipped input cannot be fixed by the fit); a scale outside 0.5-2. A level-mode
-vertical flip is only seen when the camera heights vary more than the GPS height noise (J-40b).
+--full-3d: in 3D); in level mode, inlier heights whose upside-down residual is below half the kept one
+(vertical_check, a strict comparison, so a flat pair set with both residuals 0 passes: level keeps +z up, so
+a flipped input cannot be fixed by the fit); a scale outside 0.5-2. A level-mode vertical flip is only seen
+when the camera heights vary more than the GPS height noise (J-40b). The far warning looks at x and y of
+every output vertex (|x| or |y| over 2 km from the zone origin), not at the distance or the height (J-40c).
 """
 
 from __future__ import annotations
@@ -50,7 +52,11 @@ def _to_enu(a: np.ndarray, up: str) -> np.ndarray:
 
 
 def read_objcap_poses(path: str | Path) -> tuple[list[align_poses.CameraPose], int]:
-    """Camera centres (Pose.translation) by image name, and the number of samples without an image name."""
+    """Camera centres (Pose.translation) by image name, and the number of samples without an image name.
+
+    A translation is three finite JSON numbers. An integer too large for a float is refused; any other
+    integer becomes the nearest float64, which rounds above 2**53 as a long JSON float does (J-40c).
+    """
     p = Path(path)
     d = json.loads(p.read_text(encoding="utf-8"))
     got = d.get("format") if isinstance(d, dict) else None
@@ -297,7 +303,10 @@ def cmd_georef(args) -> int:
     lo = v_new.min(axis=0) if nv else np.zeros(3)
     hi = v_new.max(axis=0) if nv else np.zeros(3)
     if np.abs(np.concatenate([lo[:2], hi[:2]])).max() > FAR_M:
-        warnings.append("zone 원점에서 2 km 넘게 떨어져 있다 — --manifest나 --gps가 맞는지 확인")
+        warnings.append(
+            "zone 원점에서 x나 y로 2 km 넘게 떨어진 정점이 있다(높이는 보지 않는다)"
+            " — --manifest나 --gps가 맞는지 확인"
+        )
     head = (
         f"# golmok-mesh georef: {Path(args.poses).name} + {Path(args.gps).name} -> zone {rep['zone_id']}"
         f" (scale {s:.6f}, yaw {fitrep['yaw_deg']:.4f} deg, {rep['mode']})\n"
