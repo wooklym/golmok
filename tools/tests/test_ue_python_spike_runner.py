@@ -1267,7 +1267,8 @@ def test_platform_is_sys_platform(monkeypatch):
 
 def test_game_scripts_written_on_mac(fake, unreal, monkeypatch, tmp_path):
     """WP-20 (D-022): on darwin game_scripts writes run_game_perf.sh (LF, no BOM, executable) from
-    pure.shell_script, with the editor binary inside UnrealEditor.app and the $HOME candidate ([미확인])."""
+    pure.shell_script, with the editor binary inside UnrealEditor.app and the $HOME candidate (kept although
+    the 2026-11-28 and 2026-11-29 Mac runs wrote their CSV under the project, runbook mac-setup §8 #27)."""
     monkeypatch.setattr(sr, "_platform", lambda: "darwin")
     home = tmp_path / "home"
     monkeypatch.setenv("HOME", str(home))
