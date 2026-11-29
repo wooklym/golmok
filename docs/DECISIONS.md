@@ -380,6 +380,7 @@
 - 이 결정은 소유자가 언제든 뒤집을 수 있다.
 
 ### D-026 | 승인(오케스트레이터 설계 결정, D-019 — Opus 판단, D-020) | 2026-11-29 — V-16 §2c: 헤드리스로 만든 `MPC_GolmokWeather`(J-25 사본)를 그대로 커밋한다. 커밋은 영록 카드, 머티리얼 바인딩 확인은 그 뒤 재환 J-46
+- (번호 메모: D-025는 J-29 "병합 시 반영"이 영록 몫으로 잡아 둔 번호라 비워 둔다.)
 - **물음**: J-25가 창 없는 편집기(`UnrealEditor-Cmd -nullrhi`)로 만든 MPC 파일(`~/golmok-tools/kept/J-25-2026-11-28/MPC_GolmokWeather.uasset`, 1995바이트, sha256 `cf7251ed897cf98bad6839d2c7fc0981d0e1a02469f1788fb962cf110333dd76`)을 V-16 §2c대로 그대로 커밋해도 되는가, 아니면 GUI로 다시 만들거나 더 확인한 뒤에 커밋하는가.
 - **근거**:
   - J-25([#170](https://github.com/wooklym/golmok/pull/170), `46cf175`): 생성기 `weather_setup.run()`이 첫 프로세스에서 `created`, 둘째 프로세스에서 `ok`(파일 바뀜 없음). 셋째 프로세스가 읽은 스칼라는 3개(`RainIntensity`·`Wetness`·`PuddleAmount`, 이 순서, 기본값 0), 벡터는 0개. MPC가 있을 때 `Golmok.Weather.Runtime`의 MPC 단계는 실패 0(`-nullrhi`, 게임 스레드 값만 — pc-verify-wp16a §12 #9·#10).
