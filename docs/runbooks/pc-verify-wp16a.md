@@ -374,6 +374,8 @@ Mac 부분 선행(J-25, MPC만 있음(헤드리스 생성, 커밋 안 함), NS �
 
 Mac 부분 선행(J-43, J-25가 헤드리스로 만든 `MPC_GolmokWeather` 사본(sha256 `cf7251ed…dd76`, 커밋 안 함), NS 없음, 2026-11-29, SHA 3cf4504, `UnrealEditor-Cmd -nullrhi`): §2c 커밋 전 확인 — 파일을 UE 없이 태그로 읽으면 GUID 네 개(StateId `65B152F32546EB4F82FF14A79596545A`, Id `RainIntensity` `E8C525F2804FC6EA4AFAD7A7105467CA`·`Wetness` `48963AD30343DF94AEA9F09F78B5381A`·`PuddleAmount` `FB32151EAC467992A8707DBBF7931CF8`, 서로 다르고 0 아님). 새 편집기 프로세스 두 번이 읽은 Id 세 개(`export_text`)가 파일과 같았고 파일은 바뀌지 않았다. 셋째 프로세스가 `save_loaded_asset`로 다시 저장한 뒤 파일은 바이트까지 같았고(sha256 같음) 파일의 Id 세 개와 StateId는 그대로였고, 넷째 프로세스의 읽기도 같았다. 머티리얼 바인딩(엔진은 Id로 묶는다)·GUI 저장·다른 장치는 [미확인]. 근거: PR #182.
 
+Mac 부분 선행(J-46, D-026으로 커밋된 `MPC_GolmokWeather`(sha256 `cf7251ed…dd76`), NS 없음, 2026-11-29, SHA 49a80be, `UnrealEditor-Cmd -nullrhi`): §2a — 새 편집기 프로세스의 `weather_setup.run()`이 `ok`(만들지 않음, MPC 파일 그대로). 머티리얼 바인딩 — 커밋하지 않은 시험 머티리얼 하나에 이 MPC의 Collection Parameter 노드 넷을 Python으로 만들어 저장했다: `RainIntensity`, `Wetness`, `PuddleAmount`에 묶은 뒤 알림 없이 이름만 `J46Stale`로 바꾼 노드, 없는 이름 `J46Missing`. 저장된 파일에는 세 파라미터 Id의 바이트와 이름 `J46Stale`이 있었고, 새 편집기 프로세스 두 번이 읽은 노드 이름은 `RainIntensity`·`Wetness`·`PuddleAmount`·`None`이었다 — 노드는 저장된 이름이 아니라 이 MPC의 파라미터 Id로 묶인다. 셰이더 컴파일과 렌더 값(`-nullrhi`), GUI 머티리얼 편집기, 다른 장치는 [미확인]. 근거: J-46 PR.
+
 성능 표(§10):
 
 | 레벨 | 조건 | Frame | Game | Draw | GPU | Niagara GPU | 입자 수 |
