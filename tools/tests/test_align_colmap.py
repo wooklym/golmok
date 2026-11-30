@@ -292,6 +292,8 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         ("# Number of images: 12349, mean observations per image: 1.5\n", 2, 12349),  # five digits, a 9
         ("# Number of images: 123459, mean observations per image: 1.5\n", 2, 123459),  # six digits
         ("   # Number of images: 3, mean observations per image: 1.5\n", 2, 3),  # indented
+        ("# Number of images: 1234567, mean observations per image: 1.5\n", 2, 1234567),  # seven digits
+        ("\t# Number of images: 3, mean observations per image: 1.5\n", 2, 3),  # tab-indented
     ],
     ids=[
         "no-spaces",
@@ -304,12 +306,40 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         "five-digits",
         "six-digits",
         "indented",
+        "seven-digits",
+        "tab-indented",
     ],
 )
 def test_count_line_forms_and_a_file_without_images(tmp_path, count_line, images, says):
     body = "".join(f"{i + 1} 1 0 0 0 0 0 0 1 c{i}.jpg\n\n" for i in range(images))
     (tmp_path / "images.txt").write_text(HEADER + count_line + body, encoding="utf-8")
     msg = f"images.txt: the header says {says} images but {images} were read {COUNT_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+@pytest.mark.parametrize(
+    "count_line",
+    [
+        "# Number of images: 3abc\n",
+        "#\u00a0Number of images: 3\n",
+        "# Number of images:\u00a03\n",
+        "\u00a0# Number of images: 3\n",
+    ],
+    ids=[
+        "text-after-digits",
+        "no-break-space-after-hash",
+        "no-break-space-after-colon",
+        "no-break-space-indent",
+    ],
+)
+def test_count_line_start_is_all_that_is_matched(tmp_path, count_line):
+    # J-45e decision (R218): today's behaviour, kept and written in the docstring - text right after the
+    # digits is not checked, and the indent and the gaps after '#' and after the colon may be Unicode
+    # whitespace (here U+00A0 NO-BREAK SPACE)
+    body = "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
+    (tmp_path / "images.txt").write_text(HEADER + count_line + body, encoding="utf-8")
+    msg = f"images.txt: the header says 3 images but 2 were read {COUNT_HINT}"
     with pytest.raises(ValueError, match=re.escape(msg) + "$"):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
 
@@ -360,11 +390,18 @@ def test_count_in_non_ascii_digits_is_not_a_count_line(tmp_path):
 
 @pytest.mark.parametrize(
     "line",
-    ["# Number of images: ３\n", "# number of images: 3\n", "# NUMBER OF IMAGES: 3\n"],
-    ids=["fullwidth-digit", "lower-case", "upper-case"],
+    [
+        "# Number of images: ３\n",
+        "# number of images: 3\n",
+        "# NUMBER OF IMAGES: 3\n",
+        "# Number of IMAGES: 3\n",
+        "# Number of images 3\n",
+    ],
+    ids=["fullwidth-digit", "lower-case", "upper-case", "mixed-case", "missing-colon"],
 )
 def test_other_count_comments_are_ordinary_comments(tmp_path, line):
-    # FULLWIDTH DIGIT THREE is not an ASCII digit, and the phrase is matched case-sensitively
+    # FULLWIDTH DIGIT THREE is not an ASCII digit, the phrase is matched case-sensitively, and the colon is
+    # part of it
     text = HEADER + line + "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
     (tmp_path / "images.txt").write_text(text, encoding="utf-8")
     assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
