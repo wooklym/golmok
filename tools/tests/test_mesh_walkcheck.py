@@ -41,9 +41,9 @@ SYNTH_LINES = [
     "input: chunks files 2 blocker_planes 1 triangles 144",
     "grid: spacing_m 0.10 cells 54891 inside 54400",
     "start: spawn -8.000 3.000 -0.159",
-    "reachable_m2 423.48",
+    "reachable_m2 425.64",
     "components 4 (>= 1.0 m2)",
-    "  component 423.48 m2 bbox -15.00,0.00..15.00,15.00 spawn",
+    "  component 425.64 m2 bbox -15.00,0.00..15.00,15.00 spawn",
     "  component 6.00 m2 bbox 10.00,2.00..13.00,4.00",
     "  component 1.60 m2 bbox 1.00,7.00..9.00,7.20",
     "  component 1.20 m2 bbox -11.00,5.00..-5.00,5.20",
@@ -51,8 +51,8 @@ SYNTH_LINES = [
     "  hole 4568 bbox -15.50,-0.50..15.50,15.50 edge",
     "snag_cells 0 clusters 0",
     "steep_cells 0 clusters 0",
-    "low_clearance_cells 61 clusters 1",
-    "  low_clearance 61 bbox -11.00,5.00..-5.00,5.20",
+    "low_clearance_cells 120 clusters 1",
+    "  low_clearance 120 bbox -11.00,5.00..-5.00,5.20",
 ]
 
 
@@ -147,15 +147,15 @@ def test_ramp_50_deg_is_steep():
 
 def test_low_ceiling_slab():
     rep = run([rect(0, 0, 10, 4), box((5, 3, 1.6), (2, 2, 0.2))])
-    assert summary(rep) == (33.16, 2, 0, 0, 0, 0, 39)
-    assert rep["defects"]["low_clearance"]["clusters"] == [{"cells": 39, "bbox": [4.0, 2.0, 6.0, 4.0]}]
+    assert summary(rep) == (33.38, 2, 0, 0, 0, 0, 58)
+    assert rep["defects"]["low_clearance"]["clusters"] == [{"cells": 58, "bbox": [4.0, 2.0, 6.0, 4.0]}]
 
 
 def test_blocker_plane_splits_the_street():
     plane = {"center_enu": [5, 2, 1.5], "normal_enu": [1, 0, 0], "size_m": [4, 3], "kind": "glass"}
     rep = run([rect(0, 0, 10, 4), bl.blockers_mesh({"planes": [plane]})])
-    assert summary(rep) == (18.0, 2, 0, 0, 0, 0, 0)
-    assert [(c["area_m2"], c["spawn"]) for c in rep["components"]] == [(18.0, True), (18.0, False)]
+    assert summary(rep) == (18.4, 2, 0, 0, 0, 0, 0)
+    assert [(c["area_m2"], c["spawn"]) for c in rep["components"]] == [(18.4, True), (18.4, False)]
 
 
 def test_fill_uses_four_neighbours():
@@ -352,3 +352,108 @@ def test_low_clearance_needs_a_walkable_floor():
     rise = np.tan(np.radians(50))
     rep = run([ribbon([(0, 0), (4, 0), (5, rise), (10, rise)]), box((4.5, 2, 2.1), (1, 4, 0.2))])
     assert summary(rep) == (15.2, 3, 0, 0, 0, 40, 0)
+
+
+# -- J-41b: stairs, narrow passages, wall bands, --spacing and the unit warning (R190) -----------------------
+
+
+def stairs(tread, riser):
+    """Flat to x = 3, then steps of the given tread and riser up to x = 7, then flat at the top to x = 10."""
+    pts, x, z = [(0, 0), (3, 0)], 3.0, 0.0
+    while x + tread <= 7 + 1e-9:
+        z += riser
+        pts += [(x, z), (x + tread, z)]
+        x += tread
+    return ribbon([*pts, (10, z)])
+
+
+@pytest.mark.parametrize(
+    ("tread", "riser"), [(0.28, 0.17), (0.3, 0.15), (0.45, 0.17), (0.35, 0.12), (0.25, 0.2), (0.28, 0.25)]
+)
+def test_stairs_with_risers_up_to_25_cm_are_climbed(tread, riser):
+    assert summary(run([stairs(tread, riser)])) == (40.0, 1, 0, 0, 0, 0, 0)
+
+
+@pytest.mark.parametrize(("tread", "riser"), [(0.28, 0.26), (0.3, 0.3)])
+def test_stairs_with_a_riser_over_25_cm_are_not(tread, riser):
+    assert summary(run([stairs(tread, riser)])) == (10.4, 2, 0, 0, 0, 0, 0)
+
+
+SQUARE = [np.array([[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]], float)]
+
+
+def passage(width, centre, axis):
+    """A 3 m high, 0.3 m thick wall across a 10 x 10 m square at x = 5 (axis 0) or y = 5 (axis 1), opened."""
+    a, b = centre - width / 2, centre + width / 2
+    if axis == 0:
+        walls = [box((5, a / 2, 1.5), (0.3, a, 3)), box((5, (b + 10) / 2, 1.5), (0.3, 10 - b, 3))]
+    else:
+        walls = [box((a / 2, 5, 1.5), (a, 0.3, 3)), box(((b + 10) / 2, 5, 1.5), (10 - b, 0.3, 3))]
+    v, f = join(rect(0, 0, 10, 10), *walls)
+    rep = wc.check(v, f, SQUARE, (1.0, 1.0, 0.0))
+    (bx,) = [c["bbox"] for c in rep["components"] if c["spawn"]]
+    return bx[2] > 9 and bx[3] > 9
+
+
+@pytest.mark.parametrize(("width", "opens"), [(0.8, 0), (0.9, 20)])
+def test_passage_width_at_any_grid_alignment(width, opens):
+    got = [passage(width, 5.0013 + k * 0.01, axis) for axis in (0, 1) for k in range(10)]
+    assert sum(got) == opens
+
+
+KERB_WALL = (19.2, 2, 0, 0, 0, 0, 0)
+BAND_IDS = "wall-1.5 wall-0.24 beam-1.70 beam-1.75 beam-1.90 ceiling-1.75 kerb-0.27 offset-0.26 offset-0.30"
+BAND_IDS = (BAND_IDS + " ledge-0.55 ledge-0.65 kerb-0.2-wall").split()
+
+
+@pytest.mark.parametrize(
+    ("parts", "want"),
+    [
+        ([rect(0, 0, 10, 4), box((5, 2, 0.75), (0.2, 4, 1.5))], (18.0, 2, 0, 0, 0, 0, 0)),
+        ([rect(0, 0, 10, 4), box((5, 2, 0.12), (0.2, 4, 0.24))], (40.0, 1, 0, 0, 0, 0, 0)),
+        ([rect(0, 0, 10, 4), box((5, 2, 1.8), (0.2, 4, 0.2))], (18.0, 2, 0, 0, 0, 0, 40)),
+        ([rect(0, 0, 10, 4), box((5, 2, 1.85), (0.2, 4, 0.2))], (18.0, 2, 0, 0, 0, 0, 40)),
+        ([rect(0, 0, 10, 4), box((5, 2, 2.0), (0.2, 4, 0.2))], (40.0, 1, 0, 0, 0, 0, 0)),
+        ([rect(0, 0, 10, 4), box((7, 2, 1.85), (2, 4, 0.2))], (22.4, 3, 0, 0, 0, 0, 40)),
+        ([ribbon([(0, 0), (5, 0), (5, 0.27), (10, 0.27)])], (18.4, 2, 0, 0, 40, 0, 0)),
+        ([rect(0, 0, 5, 4), rect(5, 0, 10, 4, z=0.26)], (20.0, 2, 0, 0, 200, 0, 0)),
+        ([rect(0, 0, 5, 4), rect(5, 0, 10, 4, z=0.3)], (20.0, 2, 0, 0, 200, 0, 0)),
+        ([ribbon([(0, 0), (5, 0), (5, 0.55), (10, 0.55)])], (18.4, 2, 0, 0, 40, 0, 0)),
+        ([ribbon([(0, 0), (5, 0), (5, 0.65), (10, 0.65)])], (18.4, 2, 0, 0, 0, 0, 0)),
+        ([ribbon([(0, 0), (5, 0), (5, 0.2), (10, 0.2)]), box((5.3, 2, 0.75), (0.2, 4, 1.5))], KERB_WALL),
+    ],
+    ids=BAND_IDS,
+)
+def test_walls_beams_kerbs_and_ledges(parts, want):
+    assert summary(run(parts)) == want
+
+
+@pytest.mark.parametrize("spacing", ["0", "-0.1", "nan", "inf", "x"])
+def test_spacing_must_be_finite_and_positive(spacing, tmp_path, capsys):
+    with pytest.raises(SystemExit) as e:
+        main(["walkcheck", str(tmp_path / "manifest.json"), "--spacing", spacing])
+    assert e.value.code == 2
+    assert f"--spacing must be a finite number of metres above 0, not {spacing!r}" in capsys.readouterr().err
+
+
+def test_centimetre_mesh_warning():
+    v, f = join(rect(0, 0, 10, 4))
+    assert wc.check(v, f, STREET, START)["warnings"] == []
+    rep = wc.check(v * 100, f, STREET, START)
+    msg = "collision mesh XY bbox diagonal 1077.0 m is over 10x the footprint's 10.8 m"
+    assert rep["warnings"] == [msg + " (units? a centimetre mesh reads as all reachable)"]
+    assert wc.format_report(rep)[3] == "warning: " + rep["warnings"][0]
+    assert wc.check(v * 10, f, STREET, START)["warnings"] == []
+
+
+def test_fail_on_a_single_cell(synth, monkeypatch, capsys):
+    real = wc.check
+
+    def one_steep(*a, **k):
+        rep = real(*a, **k)
+        rep["defects"]["steep"]["cells"] = 1
+        return rep
+
+    monkeypatch.setattr(wc, "check", one_steep)
+    assert main(["walkcheck", str(synth / "manifest.json"), "--fail-on", "steep"]) == 1
+    assert capsys.readouterr().out.splitlines()[-1] == "fail-on: steep"
