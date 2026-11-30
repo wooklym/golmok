@@ -141,11 +141,16 @@ def cmd_inspect(args) -> int:
 
 
 def _read_part(path: Path, up: str | None) -> Mesh:
-    """read_mesh for chunk; a file type trimesh cannot read is an ERROR line, not a traceback (J-40g)."""
+    """read_mesh for chunk; a file type trimesh cannot read is an ERROR line, not a traceback (J-40g). A part
+    with no faces (a 0-byte OBJ from an interrupted export, or v lines only) is an ERROR line in every mode
+    (J-40h): there is nothing to chunk, and --overwrite would delete the old set and write 0 chunks, rc 0."""
     try:
-        return read_mesh(path, up=up)
+        mesh = read_mesh(path, up=up)
     except NotImplementedError as e:  # trimesh: "file_type 'csv' not supported"
         raise ValueError(f"{path}: {e}") from e
+    if not mesh.n_faces:
+        raise ValueError(f"{path}: 면이 0개 — 빈 메시는 청크로 나누지 않는다(끊긴 내보내기인지 본다)")
+    return mesh
 
 
 def cmd_chunk(args) -> int:
@@ -156,9 +161,9 @@ def cmd_chunk(args) -> int:
         return 2
     line = centerline_local(args.along, manifest_doc) if args.along else None
     if mode == "overwrite":
-        # Read every part before prepare_out_dir deletes the old chunk set (J-40g): a missing, unreadable or
-        # unsupported input stops here with the folder as it was. One part at a time (memory), so --overwrite
-        # reads each part twice.
+        # Read every part before prepare_out_dir deletes the old chunk set (J-40g): a missing, unreadable,
+        # unsupported or empty (0 faces, J-40h) input stops here with the folder as it was. One part at a time
+        # (memory), so --overwrite reads each part twice.
         for inp in args.input:
             _read_part(inp, args.up)
     doc = ch.prepare_out_dir(args.out, mode)

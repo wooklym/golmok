@@ -4,7 +4,7 @@ The JSON input files hold no JSON on purpose: a check that ran after reading the
 blockers file would print that read's error instead of the refusal, so the exact ERROR line pins the check
 before those reads (R214). The OBJ reader takes 'keep in.obj' as an empty mesh, so the check before the mesh
 read is pinned by its own test with a face line the reader refuses (R220 k05). chunk --overwrite reads every
-part before it deletes the old chunk set (J-40g).
+part before it deletes the old chunk set (J-40g); a part with no faces is refused in every mode (J-40h).
 """
 
 import os
@@ -263,26 +263,56 @@ def test_chunk_out_at_or_under_a_regular_file_is_an_error_line(chunked, tmp_path
     assert got.count("\n") == 1 and afile.read_bytes() == b"keep\n"
 
 
-UNREAD = ["missing", "unreadable OBJ", "unsupported type", "second of two"]
+UNREAD = [
+    "missing",
+    "unreadable OBJ",
+    "unsupported type",
+    "second of two",
+    "first of two",
+    "empty OBJ",
+    "only v",
+]
+EMPTY = "면이 0개 — 빈 메시는 청크로 나누지 않는다(끊긴 내보내기인지 본다)"
 
 
 @pytest.mark.parametrize("bad", UNREAD)
 def test_chunk_overwrite_reads_every_part_before_it_deletes(chunked, tmp_path, capsys, bad):
-    """A part that cannot be read stops --overwrite with the old chunk set kept (J-40g, R220 111 and 112)."""
+    """A part that cannot be read stops --overwrite with the old chunk set kept (J-40g, R220 111 and 112), the
+    first of two parts too (R228 q04), and a part with no faces: a 0-byte OBJ or v lines only (J-40h)."""
     obj, vis, own = chunked
     (tmp_path / "bad.obj").write_bytes(b"f 1 2 3\n")
     (tmp_path / "gps.csv").write_bytes(b"keep gps.csv\n")
-    inp = tmp_path / {"missing": "no.obj", "unsupported type": "gps.csv"}.get(bad, "bad.obj")
+    (tmp_path / "empty.obj").write_bytes(b"")
+    (tmp_path / "v.obj").write_bytes(b"v 0 0 0\nv 1 0 0\nv 0 1 0\n")
+    names = {"missing": "no.obj", "unsupported type": "gps.csv", "empty OBJ": "empty.obj", "only v": "v.obj"}
+    inp = tmp_path / names.get(bad, "bad.obj")
     line = {
         "missing": f"[Errno 2] No such file or directory: {str(inp)!r}",
         "unsupported type": f"{inp}: file_type 'csv' not supported",
+        "empty OBJ": f"{inp}: {EMPTY}",
+        "only v": f"{inp}: {EMPTY}",
     }.get(bad, f"{inp}: face v index 3 out of range (0 v lines)")
     capsys.readouterr()
     before = snapshot(vis)
-    parts = [obj, inp] if bad == "second of two" else [inp]
+    parts = {"second of two": [obj, inp], "first of two": [inp, obj]}.get(bad, [inp])
     assert main(["chunk", *map(str, parts), "--size", "15", "--out", str(vis), "--overwrite"]) == 2
     assert capsys.readouterr().out == f"ERROR {line}\n"
     assert snapshot(vis) == before
+
+
+@pytest.mark.parametrize("how", ["new folder", "--append"])
+def test_chunk_part_with_no_faces_is_an_error_line_in_every_mode(chunked, tmp_path, capsys, how):
+    """Without --overwrite a part with no faces is refused too, before any of it is written (J-40h): a new
+    folder is not made, and --append keeps the folder and its manifest as they were (R228: rc 0 before)."""
+    obj, vis, own = chunked
+    (tmp_path / "empty.obj").write_bytes(b"")
+    out = tmp_path / "visual2" if how == "new folder" else vis
+    capsys.readouterr()
+    before = snapshot(vis)
+    argv = ["chunk", str(tmp_path / "empty.obj"), "--size", "15", "--out", str(out)]
+    assert main(argv + (["--append"] if how == "--append" else [])) == 2
+    assert capsys.readouterr().out == f"ERROR {tmp_path / 'empty.obj'}: {EMPTY}\n"
+    assert snapshot(vis) == before and not (tmp_path / "visual2").exists()
 
 
 def test_chunk_unsupported_type_is_an_error_line_without_overwrite(tmp_path, capsys):
