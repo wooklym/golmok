@@ -19,7 +19,8 @@ Refused before any OBJ is written: a pair set that needs a reflection (level: in
 a flipped input cannot be fixed by the fit); a scale outside 0.5-2. A level-mode vertical flip is only seen
 when the camera heights vary more than the GPS height noise (J-40b). The far warning looks at x and y of
 every output vertex (|x| or |y| over 2 km from the zone origin), not at the distance or the height (J-40c).
-An --out that names the input mesh is refused before anything is read or written: same_file below (J-40e).
+An --out or --report that is a folder or names the mesh, poses, GPS CSV or manifest is refused before anything
+is read or written: golmok-mesh's main calls cli.check_outputs (same_file below) first (J-40e, J-40f).
 """
 
 from __future__ import annotations
@@ -211,7 +212,8 @@ def _mtllibs(lines: list[str], folder: Path) -> list[Path]:
 def same_file(a: Path, b: Path) -> bool:
     """True when both paths exist and name one file: os.path.samefile compares the device and inode numbers
     (on Windows the volume and file index), so the same path, a relative path, a path with '..', a symlink at
-    either end and a hard link all count (J-40e). False when either path does not exist (yet)."""
+    either end and a hard link all count (J-40e). False when either path cannot be stat-ed: it does not exist
+    (yet), a part of it is not a folder, or it is not permitted (J-40f)."""
     try:
         return os.path.samefile(a, b)
     except OSError:
@@ -226,8 +228,6 @@ def _write_report(path: Path, rep: dict) -> None:
 
 def cmd_georef(args) -> int:
     mesh, out, report = Path(args.mesh), Path(args.out), Path(args.report)
-    if same_file(out, mesh):
-        raise ValueError(f"--out이 입력 메시와 같은 파일이다: {out}")
     level = not args.full_3d
     cams, no_image = read_objcap_poses(args.poses)
     fixes = align_poses.read_gps_csv(args.gps)

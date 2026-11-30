@@ -675,7 +675,8 @@ def test_reproject_refuses_an_out_that_is_the_input(tmp_path, capsys, monkeypatc
 
 @pytest.mark.parametrize("sign", [1.0, -1.0])
 def test_reproject_range_line_away_from_the_origin(tmp_path, capsys, sign):
-    local = sign * np.array([[100.0, 200.0, 30.0], [110.0, 230.0, 35.0], [104.0, 215.0, 42.0]])
+    # two decimals on every axis, so a range line rounded to 1 or 0 decimals differs (R214 k18, k19)
+    local = sign * np.array([[100.37, 200.84, 30.12], [110.26, 230.48, 35.0], [104.0, 215.0, 42.53]])
     assert reproject_local(tmp_path, local.tolist(), "f 1 2 3\n") == 0
     lo, hi = local.min(axis=0).tolist(), local.max(axis=0).tolist()  # every axis away from 0
     out = capsys.readouterr().out
