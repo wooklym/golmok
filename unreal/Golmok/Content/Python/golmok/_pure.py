@@ -2015,7 +2015,12 @@ def shell_script(
     2026-11-29, PR #181): a normal -ExitAfterCsvProfiling exit of the editor binary ended this script with
     0, so that game exited 0 (a crash's code is still an engine reading: _Exit(1), MacPlatformMisc.cpp).
     A failed mktemp also makes the script exit 1, and the log check only counts a log written after the
-    run's marker file (an older log of the same label may still hold a csv: line)."""
+    run's marker file (an older log of the same label may still hold a csv: line). J-16c (R197): a run
+    whose game exited 0 also fails (exit 1) when it has no CSV of its own (none newer than the marker
+    file, or the copy failed) or its log has no csv: line; the 2026-11-29 J-27c Mac run wrote both and
+    ended with 0. Before each run out_dir/<label>.csv of an earlier run is removed (the Profile*.csv it
+    was copied from stays in Profiling/CSV), so with exit 0 the golmok-perf line names only CSVs that
+    this script copied."""
     out_dir_p = _posix(out_dir).rstrip("/")
     copy_dirs = copy_path_dirs(path_files, candidates, posix=True)
     finds = " ".join(shlex.quote(d) for d in csv_dirs(candidates))
@@ -2036,6 +2041,7 @@ def shell_script(
         "golmok_run() {",
         "  label=$1 timeout_s=$2 log=$3",
         "  shift 3",
+        f'  rm -f {shlex.quote(out_dir_p)}/"$label.csv"',
         '  marker=$(mktemp "${TMPDIR:-/tmp}/golmok_run.XXXXXX") || {',
         '    echo "WARNING: $label cannot make a marker file (mktemp); the game was not started" >&2',
         "    golmok_failed=1",
@@ -2064,15 +2070,19 @@ def shell_script(
         '  if [ "$timed_out" = 1 ] || [ "$game_rc" -ne 0 ]; then golmok_failed=1; fi',
         f"  csv=$(find {finds} -maxdepth 1 -type f -name 'Profile*.csv' -newer \"$marker\" "
         "-exec ls -1t {} + 2>/dev/null | head -n 1)",
-        '  if [ -n "$csv" ]; then',
-        f'    cp -f "$csv" {shlex.quote(out_dir_p)}/"$label.csv" && echo "csv $label -> $csv"',
-        "  else",
+        '  if [ -z "$csv" ]; then',
         '    echo "WARNING: $label no CSV newer than the run start (see $log)" >&2',
+        "    golmok_failed=1",
+        f'  elif cp -f "$csv" {shlex.quote(out_dir_p)}/"$label.csv"; then',
+        '    echo "csv $label -> $csv"',
+        "  else",
+        "    golmok_failed=1",
         "  fi",
         '  if [ -z "$(find "$log" -newer "$marker" 2>/dev/null)" ] || '
         "! grep -q 'GolmokDebugSubsystem: csv:' \"$log\" 2>/dev/null; then",
         "    echo \"WARNING: $label log has no 'GolmokDebugSubsystem: csv:' line "
         '(ExecCmds timing? runbook #17)" >&2',
+        "    golmok_failed=1",
         "  fi",
         '  rm -f "$marker"',
         "}",
