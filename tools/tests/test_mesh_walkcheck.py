@@ -517,3 +517,68 @@ def small_passage(width, centre, axis, spacing):
 def test_passage_width_at_spacing_5_cm(width, opens):
     got = [small_passage(width, 2.0013 + k * 0.01, axis, 0.05) for axis in (0, 1) for k in range(10)]
     assert sum(got) == opens
+
+
+# -- J-41d: the J-41c link rule mirrored and turned, tops just over a step, feet search on every side (R212)
+
+
+def turned(how, parts, rings, start):
+    """A 10 x 4 m street scene mirrored about x = 5 ("mirror"), then with x and y swapped ("swap" - a 4 x 10 m
+    street along +y). Each is a reflection, so the faces are reversed once per reflection (floors stay up)."""
+    mirror, swap = "mirror" in how, "swap" in how
+
+    def xy(a):
+        a = np.array(a, float)
+        if mirror:
+            a[..., 0] = 10.0 - a[..., 0]
+        if swap:
+            a[..., [0, 1]] = a[..., [1, 0]]
+        return a
+
+    out = [(xy(v), np.asarray(f)[:, ::-1] if mirror != swap else np.asarray(f)) for v, f, *_ in parts]
+    return out, [xy(r) for r in rings], (*xy(start[:2]), start[2])
+
+
+EDGES = [(4.975, [20.0, 19.6]), (5.0, [20.0, 19.6]), (5.025, [20.0, 20.0])]
+
+
+@pytest.mark.parametrize(("edge", "want"), EDGES)
+@pytest.mark.parametrize("how", ["mirror", "swap"])
+def test_thin_wall_on_a_kerb_edge_turned(how, edge, want):
+    """test_thin_wall_on_a_kerb_edge_splits_the_street with the low side at +x (mirror: the lower floor is the
+    +x cell) and with the wall along x (swap: the links across it are y links). Edge 5.025 stands for 5.03:
+    the wall's faces stay off the cell centres, so the mirrored scene sees the same samples."""
+    parts = [ribbon([(0, 0), (edge, 0), (edge, 0.2), (10, 0.2)]), box((edge, 2, 0.2), (0.04, 4, 0.4))]
+    parts, rings, start = turned(how, parts, STREET, START)
+    rep = run(parts, rings=rings, start=start)
+    assert summary(rep) == (want[1], 2, 0, 0, 0, 0, 0)
+    assert [c["area_m2"] for c in rep["components"]] == want
+
+
+@pytest.mark.parametrize(("kerb", "top"), [(0.1, 0.3), (0.25, 0.26)], ids=["kerb-0.10", "kerb-0.25"])
+def test_thin_wall_just_over_a_step_above_the_low_side(kerb, top):
+    """A 0.04 m wall on a kerb edge, its top 0.30 or 0.26 m above the low side (0.05 and 0.01 m over a step):
+    the street is split, so the bound is one step above the lower floor and no more."""
+    parts = [ribbon([(0, 0), (5, 0), (5, kerb), (10, kerb)]), box((5, 2, top / 2), (0.04, 4, top))]
+    rep = run(parts)
+    assert summary(rep) == (19.6, 2, 0, 0, 0, 0, 0)
+    assert [c["area_m2"] for c in rep["components"]] == [20.0, 19.6]
+
+
+@pytest.mark.parametrize(
+    ("kerb", "standable"),
+    [((0.7, 4), True), ((0.6, 4), False), ((0.8, 1.8), False)],
+    ids=["in", "out", "corner"],
+)
+@pytest.mark.parametrize("how", ["mirror", "swap", "mirror swap"], ids=["kerb+x", "kerb-y", "kerb+y"])
+def test_feet_search_radius_on_every_side(how, kerb, standable):
+    """test_feet_search_radius with the kerb on the +x side (mirror), the -y side (swap) and the +y side."""
+    x1, y1 = kerb
+    parts = [rect(0, 0, 10, 4), box((x1 / 2, y1 / 2, 0.1), (x1, y1, 0.2)), ribbon([(1.25, 0), (1.25, 0.3)])]
+    parts, rings, start = turned(how, parts, STREET, (1.05, 2.05, 0.0))
+    if standable:
+        want = [round(float(c), 4) for c in start[:2]] + [0.0]
+        assert run(parts, rings=rings, start=start)["start"]["xyz"] == want
+    else:
+        with pytest.raises(wc.WalkcheckError, match="^start floor at z 0.000 is not standable"):
+            run(parts, rings=rings, start=start)
