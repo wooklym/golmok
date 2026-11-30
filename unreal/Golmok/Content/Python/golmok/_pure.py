@@ -2024,7 +2024,8 @@ def shell_script(
     checks. Before each run out_dir/<label>.csv of an earlier run is removed (the Profile*.csv it was
     copied from stays in Profiling/CSV), so with exit 0 the golmok-perf line names only CSVs that this
     script copied. J-16d (R206): kill and kill -9 reach only the game's own process, not its children
-    (the editor binary is one process; a wrapper that starts the game as a child would leave it running)."""
+    (the editor binary is one process; a wrapper script that runs the game as a child process, without
+    exec and without passing the signals on, would leave the game running)."""
     out_dir_p = _posix(out_dir).rstrip("/")
     copy_dirs = copy_path_dirs(path_files, candidates, posix=True)
     finds = " ".join(shlex.quote(d) for d in csv_dirs(candidates))
