@@ -53,6 +53,8 @@ golmok-mesh inspect D:\recon\alley01\local\alley01.obj
 ```
 `inspect`에서 확인할 것: 범위가 zone 원점 주변 수십~수백 m인지, 바닥 높이 z가 0 근처인지(원점 높이 기준), **위를 향한 면**이 20~50%인지, UDIM 타일 목록이 내보낸 텍스처와 맞는지, 비매니폴드 에지가 많지 않은지.
 
+2026-11-30 메모(J-40d 병합 기록, PR #209 리뷰 R209): `reproject`의 `--out`에 입력 OBJ와 같은 파일(같은 경로·상대 경로·`..`·심볼릭 링크·하드 링크)을 주지 않는다 — 지금 `reproject`는 같은 파일인지 보지 않아 rc 0으로 EPSG:5186 원본을 zone-local 좌표로 덮어쓴다(git·LFS에 올려 두지 않은 원본은 RealityScan에서 다시 내보내야 한다; 덮어쓴 파일로 한 번 더 돌리면 zone-local 미터를 EPSG:5186으로 읽고 2 km 경고 하나만 낸다). 위 예처럼 결과는 다른 폴더(`local\`)에 둔다. 거부로 고치는 것은 J-40e다.
+
 ## 3. 청크 (시각 레이어)
 
 ```powershell
