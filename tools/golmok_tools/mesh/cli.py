@@ -22,7 +22,7 @@ import numpy as np
 from . import blockers as bl
 from . import chunk as ch
 from . import collision as col
-from .georef import add_georef_parser
+from .georef import add_georef_parser, same_file
 from .objio import Mesh, read_mesh, stats, write_obj
 
 
@@ -88,6 +88,9 @@ def reproject_to_zone(v: np.ndarray, src_crs: str, manifest: dict, height_offset
 def cmd_reproject(args) -> int:
     from .objio import rewrite_mtl, texture_exists
 
+    # the input is read whole and then replaced, so an --out that names it would lose the EPSG source (J-40e)
+    if same_file(Path(args.out), Path(args.input)):
+        raise ValueError(f"--out이 입력 메시와 같은 파일이다: {args.out}")
     mesh = read_mesh(args.input, up="z")
     manifest = _load_manifest(args.manifest)
     src = mesh.v
