@@ -140,6 +140,14 @@ def cmd_inspect(args) -> int:
     return 0
 
 
+def _read_part(path: Path, up: str | None) -> Mesh:
+    """read_mesh for chunk; a file type trimesh cannot read is an ERROR line, not a traceback (J-40g)."""
+    try:
+        return read_mesh(path, up=up)
+    except NotImplementedError as e:  # trimesh: "file_type 'csv' not supported"
+        raise ValueError(f"{path}: {e}") from e
+
+
 def cmd_chunk(args) -> int:
     mode = "append" if args.append else "overwrite" if args.overwrite else "new"
     manifest_doc = _load_manifest(args.manifest) if args.manifest else None
@@ -147,9 +155,15 @@ def cmd_chunk(args) -> int:
         print("ERROR --along은 경위도 중심선을 zone-local로 바꾸려고 --manifest가 필요하다")
         return 2
     line = centerline_local(args.along, manifest_doc) if args.along else None
+    if mode == "overwrite":
+        # Read every part before prepare_out_dir deletes the old chunk set (J-40g): a missing, unreadable or
+        # unsupported input stops here with the folder as it was. One part at a time (memory), so --overwrite
+        # reads each part twice.
+        for inp in args.input:
+            _read_part(inp, args.up)
     doc = ch.prepare_out_dir(args.out, mode)
     for inp in args.input:  # export parts one at a time (memory), all into the same folder
-        mesh = read_mesh(inp, up=args.up)
+        mesh = _read_part(inp, args.up)
         chunks = (
             ch.polyline_chunks(mesh, line, args.size) if line is not None else ch.grid_chunks(mesh, args.size)
         )
