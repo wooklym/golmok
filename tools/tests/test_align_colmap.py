@@ -257,7 +257,7 @@ def test_header_on_the_last_line_counts_as_an_empty_points2d_line(tmp_path, end)
 )
 def test_non_integer_ids_are_refused(tmp_path, header, got):
     (tmp_path / "images.txt").write_text(HEADER + header + "\n\n", encoding="utf-8")
-    msg = f"images.txt:5: IMAGE_ID and CAMERA_ID must be integers, got {got} {ID_HINT}"
+    msg = f"images.txt:5: IMAGE_ID and CAMERA_ID must be unsigned ASCII integers, got {got} {ID_HINT}"
     with pytest.raises(ValueError, match=re.escape(msg) + "$"):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
 
@@ -285,8 +285,12 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         ("#Number of images:3\n", 2, 3),  # no spaces and no comma
         ("# Number of images: 120, mean observations per image: 1.5\n", 2, 120),  # three digits
         ("# Number of images: 3, mean observations per image: 1.5\n", 0, 3),  # no image at all
+        ("# Number of images: 1234, mean observations per image: 1.5\n", 2, 1234),  # four digits
+        ("#\tNumber of images:\t3\n", 2, 3),  # tabs
+        ("#   Number of images:   3, mean observations per image: 1.5\n", 2, 3),  # several spaces
+        ("# Number of images: 0, mean observations per image: 1.5\n", 1, 0),  # 0 is a count too
     ],
-    ids=["no-spaces", "three-digits", "zero-images"],
+    ids=["no-spaces", "three-digits", "zero-images", "four-digits", "tabs", "spaces", "zero-count"],
 )
 def test_count_line_forms_and_a_file_without_images(tmp_path, count_line, images, says):
     body = "".join(f"{i + 1} 1 0 0 0 0 0 0 1 c{i}.jpg\n\n" for i in range(images))
@@ -300,6 +304,47 @@ def test_count_phrase_later_in_a_comment_is_not_a_count_line(tmp_path):
     text = HEADER + "# copied from another model: # Number of images: 9\n" + "1 1 0 0 0 0 0 0 1 a.jpg\n\n"
     (tmp_path / "images.txt").write_text(text, encoding="utf-8")
     assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg"]
+
+
+def test_four_digit_count_line_that_matches_is_accepted(tmp_path):
+    body = "".join(f"{i + 1} 1 0 0 0 0 0 0 1 c{i}.jpg\n\n" for i in range(1000))
+    (tmp_path / "images.txt").write_text(HEADER + COUNT.format(1000) + body, encoding="utf-8")
+    got = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert len(got) == 1000
+    assert got[-1].name == "c999.jpg"
+
+
+def test_count_line_after_the_first_image_still_counts(tmp_path):
+    text = HEADER + "1 1 0 0 0 0 0 0 1 a.jpg\n\n" + COUNT.format(3) + "2 1 0 0 0 0 0 0 1 b.jpg\n\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    msg = f"images.txt: the header says 3 images but 2 were read {COUNT_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
+def test_count_in_non_ascii_digits_is_not_a_count_line(tmp_path):
+    # ARABIC-INDIC DIGIT THREE: COLMAP writes ASCII digits, so this is an ordinary comment
+    text = HEADER + "# Number of images: ٣\n" + "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
+
+
+def test_non_ascii_image_name_is_read_as_written(tmp_path):
+    # the ASCII check is for IMAGE_ID and CAMERA_ID only; NAME is any text
+    centres, rots = sim3_scene(n=1, seed=17)
+    text = HEADER + image_line(1, centres[0], rots[0], "골목_001.jpg") + "\n\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    (got,) = poses.read_colmap_images_txt(tmp_path / "images.txt")
+    assert got.name == "골목_001.jpg"
+    assert np.allclose(got.position, centres[0], atol=1e-9)
+
+
+def test_id_check_comes_before_the_finite_centre_check(tmp_path):
+    # IMAGE_ID is not an integer and TX is inf: the ID message, not "camera centre is not finite"
+    (tmp_path / "images.txt").write_text(HEADER + "x 1 0 0 0 inf 2 3 1 a.jpg\n\n", encoding="utf-8")
+    msg = f"images.txt:5: IMAGE_ID and CAMERA_ID must be unsigned ASCII integers, got 'x' and '1' {ID_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
 
 
 @pytest.mark.parametrize("head", [HEADER + COUNT.format(2), ""], ids=["comments", "no-comments"])

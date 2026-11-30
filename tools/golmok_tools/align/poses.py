@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 
 # COLMAP's own comment line, e.g. "# Number of images: 67, mean observations per image: 2516.1"
-_IMAGE_COUNT = re.compile(r"#\s*Number of images:\s*(\d+)")
+_IMAGE_COUNT = re.compile(r"#\s*Number of images:\s*([0-9]+)")
 
 
 @dataclass
@@ -119,9 +119,11 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
     U+00B2; COLMAP writes plain decimal), a POINTS2D line must hold a multiple of three values (only the
     count is checked, not the values; a header on the last line counts as having an empty POINTS2D
     line), and when the file has COLMAP's '# Number of images: N' comment (golmok-objcap does not write
-    it) N must equal the images read; only the first such comment counts. The file is read as
-    utf-8-sig like read_realityscan_csv, so a UTF-8 byte order mark (neither COLMAP nor golmok-objcap
-    writes one) is dropped instead of breaking the first line.
+    it) N must equal the images read, N = 0 included; only the first such comment counts, at any
+    header position (COLMAP writes it before the first image), and N is read from ASCII digits only,
+    like the IDs. The IDs are checked after the seven pose values are parsed and before the camera
+    centre. The file is read as utf-8-sig like read_realityscan_csv, so a UTF-8 byte order mark
+    (neither COLMAP nor golmok-objcap writes one) is dropped instead of breaking the first line.
     """
     p = Path(path)
     lines = p.read_text(encoding="utf-8-sig").splitlines()
@@ -149,7 +151,8 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
             raise ValueError(f"{p}:{i + 1}: {e}") from e
         if not (tok[0].isdigit() and tok[8].isdigit() and (tok[0] + tok[8]).isascii()):
             raise ValueError(
-                f"{p}:{i + 1}: IMAGE_ID and CAMERA_ID must be integers, got {tok[0]!r} and {tok[8]!r} "
+                f"{p}:{i + 1}: IMAGE_ID and CAMERA_ID must be unsigned ASCII integers, "
+                f"got {tok[0]!r} and {tok[8]!r} "
                 "(a POINTS2D line read as an image header?)"
             )
         centre = -rot.T @ np.array([tx, ty, tz], dtype=np.float64)
