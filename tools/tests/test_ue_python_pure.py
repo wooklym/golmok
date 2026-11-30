@@ -1772,14 +1772,16 @@ _FAKE_EDITOR = """#!/bin/sh
 # or exits STUB_EXIT right after the CSV without the log line (crash, J-16; with STUB_EXIT_MATCH only a run
 # whose -abslog path contains it, J-16b); STUB_TERM0: the hang ends with exit 0 on SIGTERM (J-16b);
 # J-16c: STUB_TERM9 ignores SIGTERM for 15 s (only kill -9 ends it sooner), STUB_NOCSV writes no CSV,
-# STUB_NOLOG no log line, STUB_TWO an older CSV (a smaller name) a second before the real one
+# STUB_NOLOG no log line, STUB_TWO an older CSV (a smaller name) a second before the real one;
+# J-16d: STUB_TERM9 is a file that gets a TERM line for each SIGTERM (the stub keeps running),
+# STUB_EXIT_LATE exits with that code after the CSV and the log line
 for a in "$@"; do printf '%s\\n' "$a"; done > "$STUB_ARGS"
 log=
 for a in "$@"; do case "$a" in -abslog=*) log=${a#-abslog=};; esac; done
 if [ -n "$STUB_TERM9" ]; then
-  trap '' TERM
+  trap 'echo TERM >> "$STUB_TERM9"' TERM
   i=0
-  while [ "$i" -lt 15 ]; do sleep 1 > /dev/null 2>&1; i=$((i + 1)); done
+  while [ "$i" -lt 150 ]; do sleep 0.1 > /dev/null 2>&1; i=$((i + 1)); done
   exit 3
 fi
 if [ -n "$STUB_SLEEP" ] && [ -n "$STUB_TERM0" ]; then
@@ -1796,16 +1798,18 @@ if [ -n "$STUB_TWO" ]; then echo older > "$STUB_CSV_DIR/Profile(20261127_101009)
 if [ -z "$STUB_NOCSV" ]; then echo FrameTime > "$STUB_CSV_DIR/Profile(20261127_101010).csv"; fi
 if [ -n "$STUB_EXIT" ]; then case "$log" in *"$STUB_EXIT_MATCH"*) exit "$STUB_EXIT";; esac; fi
 if [ -z "$STUB_NOLOG" ]; then echo "LogGolmok: GolmokDebugSubsystem: csv: stop" > "$log"; fi
+if [ -n "$STUB_EXIT_LATE" ]; then exit "$STUB_EXIT_LATE"; fi
 """
 
 _STUB_KEYS = ("STUB_SLEEP", "STUB_EXIT", "STUB_EXIT_MATCH", "STUB_TERM0")
 _STUB_KEYS += ("STUB_TERM9", "STUB_NOCSV", "STUB_NOLOG", "STUB_TWO")  # J-16c
+_STUB_KEYS += ("STUB_EXIT_LATE",)  # J-16d
+_SH_CASES = ["ok", "timeout", "timeout0", "timeout9", "crash", "crash1", "nocsv", "nolog", "two", "readonly"]
+_SH_CASES += ["late1"]  # J-16d
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX sh script")
-@pytest.mark.parametrize(
-    "case", ["ok", "timeout", "timeout0", "timeout9", "crash", "crash1", "nocsv", "nolog", "two", "readonly"]
-)
+@pytest.mark.parametrize("case", _SH_CASES)
 def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     """Execute a generated run_game_perf.sh (WP-20): a fake editor in a folder with a space writes a CSV into
     the per-user candidate; an older CSV in the project candidate is ignored; the newest CSV lands in
@@ -1820,7 +1824,10 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     out_dir and that file are read-only, the copy fails and the script exits 1; timeout9 - the hang ignores
     SIGTERM, so only the kill -9 after the 2 s grace ends it; nocsv / nolog - the game exits 0 without
     a CSV / without the log line and the run counts as failed; two - of two CSVs newer than the start
-    the newest (by time, not by name) is taken."""
+    the newest (by time, not by name) is taken. J-16d (R206): timeout9 - the stub logs each SIGTERM and
+    keeps running, so the order is pinned: one TERM line, written about the 2 s grace before the script
+    ends (TERM first, kill -9 last); late1 - the game exits 1 after the CSV and the csv: line, so only
+    the exit code makes the script exit 1."""
     import subprocess
     import time as _time
 
@@ -1862,9 +1869,12 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     switch.update(nolog="STUB_NOLOG", two="STUB_TWO")
     if case in switch:
         env[switch[case]] = "1"
-    code = {"crash": "3", "crash1": "1"}.get(case)
+    signals = tmp_path / "signals.txt"
+    if case == "timeout9":
+        env["STUB_TERM9"] = str(signals)  # J-16d: the stub logs each SIGTERM there
+    code = {"crash": "3", "crash1": "1", "late1": "1"}.get(case)
     if code:
-        env["STUB_EXIT"] = code
+        env["STUB_EXIT_LATE" if case == "late1" else "STUB_EXIT"] = code
     if case == "readonly":
         stale.chmod(0o444)
         out_dir.chmod(0o555)
@@ -1874,6 +1884,7 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     finally:
         out_dir.chmod(0o755)
     elapsed = _time.monotonic() - started
+    ended = _time.time()
     assert elapsed < (10 if case == "timeout9" else 30)  # timeout9: about 3 s with kill -9, 15 s without
     assert res.returncode == (0 if case in ("ok", "two") else 1), res.stderr
     assert (user / "Golmok" / "Paths" / "walk_01.json").read_text(encoding="utf-8") == "{}"  # copied
@@ -1890,6 +1901,10 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
         warnings = [x for x in res.stderr.splitlines() if x.startswith("WARNING: ")]  # sh adds job lines
         assert warnings == [f"WARNING: {label} timeout after 1 s", no_csv, no_line]
         assert not stale.exists()  # the old CSVs are not taken: neither the project one nor out_dir's
+        if case == "timeout9":  # J-16d (R206 r11 r12 r14): TERM, the 2 s grace, then kill -9
+            assert signals.is_file() and signals.read_text(encoding="utf-8") == "TERM\n"
+            gap = ended - signals.stat().st_mtime
+            assert 1.5 < gap < 4, gap
     elif case == "nocsv":
         assert res.stderr.splitlines() == [no_csv] and len(res.stdout.splitlines()) == 1
         assert not stale.exists()
@@ -1906,6 +1921,10 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
             assert res.stderr == ""
         elif case == "nolog":
             assert res.stderr.splitlines() == [no_line]
+        elif case == "late1":  # J-16d (R206 r28): the CSV and the csv: line are there, the exit code is 1
+            assert res.stderr.splitlines() == [
+                f"WARNING: {label} game exited with code 1 (crash? its CSV may be partial; see {log})"
+            ]
         else:
             assert res.stderr.splitlines() == [
                 f"WARNING: {label} game exited with code {code} (crash? its CSV may be partial; see {log})",
@@ -1949,7 +1968,8 @@ def _fake_setup(pure, tmp_path, n_runs):
 def test_shell_script_failure_survives_a_later_run(mods, tmp_path, crashed):
     """J-16b (R175): two runs; the game of run <crashed> exits 1 before the csv: log line, the other exits 0.
     The script exits 1 either way (a later successful run does not reset golmok_failed) and warns only for
-    the crashed run."""
+    the crashed run. J-16d (R206 r07): each run removes only its own out_dir copy, so both copies are
+    there after the two runs."""
     import subprocess
 
     f = _fake_setup(mods.pure, tmp_path, 2)
@@ -1966,6 +1986,8 @@ def test_shell_script_failure_survives_a_later_run(mods, tmp_path, crashed):
     out = res.stdout.splitlines()
     assert [x.split(" -> ")[0] for x in out[:2]] == ["csv a_clear_noon_walk_01", "csv b_clear_noon_walk_01"]
     assert out[-1].startswith("golmok-perf ")
+    copies = sorted(p.name for p in (f.saved / "Golmok" / "spike" / "csv").iterdir())
+    assert copies == ["a_clear_noon_walk_01.csv", "b_clear_noon_walk_01.csv"]
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX sh script")

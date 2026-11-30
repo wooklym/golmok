@@ -2017,10 +2017,14 @@ def shell_script(
     A failed mktemp also makes the script exit 1, and the log check only counts a log written after the
     run's marker file (an older log of the same label may still hold a csv: line). J-16c (R197): a run
     whose game exited 0 also fails (exit 1) when it has no CSV of its own (none newer than the marker
-    file, or the copy failed) or its log has no csv: line; the 2026-11-29 J-27c Mac run wrote both and
-    ended with 0. Before each run out_dir/<label>.csv of an earlier run is removed (the Profile*.csv it
-    was copied from stays in Profiling/CSV), so with exit 0 the golmok-perf line names only CSVs that
-    this script copied."""
+    file, or the copy failed) or its log has no end-of-capture csv: line. GolmokDebugSubsystem logs a
+    csv: line whenever the capture stops, also "csv: no Profile*.csv yet" when there is no CSV, so the
+    line marks the end of the capture and only the CSV check proves a CSV. The 2026-11-29 J-27c Mac run
+    wrote both and ended with 0; it was made with the generator from before J-16b (R206), not with these
+    checks. Before each run out_dir/<label>.csv of an earlier run is removed (the Profile*.csv it was
+    copied from stays in Profiling/CSV), so with exit 0 the golmok-perf line names only CSVs that this
+    script copied. J-16d (R206): kill and kill -9 reach only the game's own process, not its children
+    (the editor binary is one process; a wrapper that starts the game as a child would leave it running)."""
     out_dir_p = _posix(out_dir).rstrip("/")
     copy_dirs = copy_path_dirs(path_files, candidates, posix=True)
     finds = " ".join(shlex.quote(d) for d in csv_dirs(candidates))
