@@ -1776,7 +1776,9 @@ _FAKE_EDITOR = """#!/bin/sh
 # J-16d: STUB_TERM9 is a file that gets a TERM line for each SIGTERM (the stub keeps running),
 # STUB_EXIT_LATE exits with that code after the CSV and the log line;
 # J-16e: STUB_LOGNOCSV writes the CSV and a new log without the 'GolmokDebugSubsystem: csv:' line
-# (one GolmokDebugSubsystem line and one csv: line of another logger)
+# (one GolmokDebugSubsystem line and one csv: line of another logger);
+# J-16f: STUB_LOGNOYET writes the CSV and only the subsystem's other csv: line ("csv: no Profile*.csv yet"),
+# STUB_LOGNEAR the CSV and four lines that are not the csv: line (each matches one weakened grep)
 for a in "$@"; do printf '%s\\n' "$a"; done > "$STUB_ARGS"
 log=
 for a in "$@"; do case "$a" in -abslog=*) log=${a#-abslog=};; esac; done
@@ -1802,6 +1804,13 @@ if [ -n "$STUB_EXIT" ]; then case "$log" in *"$STUB_EXIT_MATCH"*) exit "$STUB_EX
 if [ -n "$STUB_LOGNOCSV" ]; then
   echo "LogGolmok: GolmokDebugSubsystem: path play walk_01 --csv" > "$log"
   echo "LogCsvProfiler: Display: csv: capture ended" >> "$log"
+elif [ -n "$STUB_LOGNOYET" ]; then
+  echo "LogGolmok: GolmokDebugSubsystem: csv: no Profile*.csv yet in $STUB_CSV_DIR (...)" > "$log"
+elif [ -n "$STUB_LOGNEAR" ]; then
+  echo "LogGolmok: GolmokDebugSubsystem: CsvProfile Start (path 'walk_01')" > "$log"
+  echo "LogGolmok: GolmokDebugSubsystem: csv capture walk_01" >> "$log"
+  echo "LogGolmok: GolmokDebugSubsystem: CSV: walk_01" >> "$log"
+  echo "LogGolmok: GolmokPerfSubsystem: csv: walk_01" >> "$log"
 elif [ -z "$STUB_NOLOG" ]; then echo "LogGolmok: GolmokDebugSubsystem: csv: stop" > "$log"; fi
 if [ -n "$STUB_EXIT_LATE" ]; then exit "$STUB_EXIT_LATE"; fi
 """
@@ -1810,9 +1819,11 @@ _STUB_KEYS = ("STUB_SLEEP", "STUB_EXIT", "STUB_EXIT_MATCH", "STUB_TERM0")
 _STUB_KEYS += ("STUB_TERM9", "STUB_NOCSV", "STUB_NOLOG", "STUB_TWO")  # J-16c
 _STUB_KEYS += ("STUB_EXIT_LATE",)  # J-16d
 _STUB_KEYS += ("STUB_LOGNOCSV",)  # J-16e
+_STUB_KEYS += ("STUB_LOGNOYET", "STUB_LOGNEAR")  # J-16f
 _SH_CASES = ["ok", "timeout", "timeout0", "timeout9", "crash", "crash1", "nocsv", "nolog", "two", "readonly"]
 _SH_CASES += ["late1"]  # J-16d
 _SH_CASES += ["nocsvline"]  # J-16e
+_SH_CASES += ["noyet", "near"]  # J-16f
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX sh script")
@@ -1835,10 +1846,16 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     keeps running, so the order is pinned: one TERM line, written about the 2 s grace before the script
     ends (TERM first, kill -9 last); late1 - the game exits 1 after the CSV and the csv: line, so only
     the exit code makes the script exit 1. J-16e (R213): timeout9 - the gap from the TERM line to the
-    end of the script is the 2 s grace (1.8 < gap < 2.5 s, halfway to a grace of 1.6 s and of 3 s;
+    end of the script is about the 2 s grace (1.8 < gap < 2.5 s, halfway to a grace of 1.6 s and of 3 s;
     1.93-2.12 s measured idle and under load on the J-16e design Mac), so a grace of 1.6 s or 3 s
-    fails; nocsvline - the game writes the CSV and a new log without the
-    'GolmokDebugSubsystem: csv:' line, so only that grep makes the run fail."""
+    fails (the window pins the grace only roughly: R224 found graces of 1.85-2.4 s still pass);
+    nocsvline - the game writes the CSV and a new log without the 'GolmokDebugSubsystem: csv:' line,
+    so only that grep makes the run fail. J-16f (R224): timeout9 - the TERM line comes about 1 s after
+    the game's start (0.5 < term < 1.5 s), so the timeout check is -ge: a run is killed once timeout_s
+    one-second waits have passed, not one wait later (-gt would send TERM about 2 s after the start);
+    noyet - the subsystem's other csv: line ("csv: no Profile*.csv yet", GolmokDebugSubsystem.cpp) is
+    the only log line, and it counts; near - four lines that are not that line (the capture-start line,
+    "csv" without the colon, "CSV:" in capitals, another subsystem's "csv:") do not count."""
     import subprocess
     import time as _time
 
@@ -1878,6 +1895,7 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
         env["STUB_SLEEP"] = "60"
     switch = {"timeout0": "STUB_TERM0", "timeout9": "STUB_TERM9", "nocsv": "STUB_NOCSV"}
     switch.update(nolog="STUB_NOLOG", two="STUB_TWO", nocsvline="STUB_LOGNOCSV")
+    switch.update(noyet="STUB_LOGNOYET", near="STUB_LOGNEAR")  # J-16f
     if case in switch:
         env[switch[case]] = "1"
     signals = tmp_path / "signals.txt"
@@ -1897,7 +1915,7 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     elapsed = _time.monotonic() - started
     ended = _time.time()
     assert elapsed < (10 if case == "timeout9" else 30)  # timeout9: about 3 s with kill -9, 15 s without
-    assert res.returncode == (0 if case in ("ok", "two") else 1), res.stderr
+    assert res.returncode == (0 if case in ("ok", "two", "noyet") else 1), res.stderr
     assert (user / "Golmok" / "Paths" / "walk_01.json").read_text(encoding="utf-8") == "{}"  # copied
     args = (tmp_path / "args.txt").read_text(encoding="utf-8").splitlines()
     assert args == [a.replace('-ExecCmds="', "-ExecCmds=").rstrip('"') for a in runs[0]["argv"][1:]]
@@ -1916,6 +1934,8 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
             assert signals.is_file() and signals.read_text(encoding="utf-8") == "TERM\n"
             gap = ended - signals.stat().st_mtime
             assert 1.8 < gap < 2.5, gap  # J-16e (R213): the 2 s grace, not 1.6 s or 3 s
+            term = signals.stat().st_mtime - (tmp_path / "args.txt").stat().st_mtime  # from the game's start
+            assert 0.5 < term < 1.5, term  # J-16f (R224): -ge kills after timeout_s 1 s waits, not 2
     elif case == "nocsv":
         assert res.stderr.splitlines() == [no_csv] and len(res.stdout.splitlines()) == 1
         assert not stale.exists()
@@ -1928,9 +1948,9 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
         assert res.stdout.splitlines()[0] == f"csv {label} -> {new_csv}"
         assert out_dir.joinpath(f"{label}.csv").read_text(encoding="utf-8") == "FrameTime\n"
         assert len(res.stdout.splitlines()) == 2
-        if case in ("ok", "two"):
+        if case in ("ok", "two", "noyet"):
             assert res.stderr == ""
-        elif case in ("nolog", "nocsvline"):  # J-16e: a new log without the csv: line
+        elif case in ("nolog", "nocsvline", "near"):  # J-16e, J-16f: a new log without the csv: line
             assert res.stderr.splitlines() == [no_line]
         elif case == "late1":  # J-16d (R206 r28): the CSV and the csv: line are there, the exit code is 1
             assert res.stderr.splitlines() == [
