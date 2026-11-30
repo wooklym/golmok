@@ -88,9 +88,6 @@ def reproject_to_zone(v: np.ndarray, src_crs: str, manifest: dict, height_offset
 def cmd_reproject(args) -> int:
     from .objio import rewrite_mtl, texture_exists
 
-    # the input is read whole and then replaced, so an --out that names it would lose the EPSG source (J-40e)
-    if same_file(Path(args.out), Path(args.input)):
-        raise ValueError(f"--out이 입력 메시와 같은 파일이다: {args.out}")
     mesh = read_mesh(args.input, up="z")
     manifest = _load_manifest(args.manifest)
     src = mesh.v
@@ -291,6 +288,55 @@ def cmd_blockers_build(args) -> int:
     return 0
 
 
+# The files each subcommand writes and reads, by argparse dest, with the words of the refusal (J-40e, J-40f):
+# check_outputs refuses an output that is a folder or names one of the inputs (same_file: the same path, a
+# relative path, '..', a symlink, a hard link). blockers add rewrites its own file on purpose, inspect writes
+# nothing, and chunk writes a folder (its --overwrite check is in check_outputs too).
+OUTPUTS = {
+    "reproject": [("out", "--out이")],
+    "georef": [("out", "--out이"), ("report", "--report가")],
+    "collision": [("out", "--out이"), ("report", "--report가")],
+    "blockers build": [("out", "--out이")],
+    "walkcheck": [("json", "--json이")],
+}
+INPUTS = {
+    "reproject": [("input", "입력 메시와"), ("manifest", "--manifest와")],
+    "georef": [
+        ("mesh", "입력 메시와"),
+        ("poses", "--poses와"),
+        ("gps", "--gps와"),
+        ("manifest", "--manifest와"),
+    ],
+    "collision": [("input", "입력 메시와"), ("manifest", "--manifest와")],
+    "blockers build": [("file", "blockers 파일과"), ("manifest", "--manifest와")],
+    "walkcheck": [("manifest", "입력 manifest와")],
+}
+
+
+def check_outputs(args) -> None:
+    """Refuse before anything is read or written (main calls this first): an output path that is a folder or
+    names one of the subcommand's input files, and chunk --overwrite with an input in the --out folder itself,
+    whose chunk files --overwrite deletes (J-40f)."""
+    key = f"{args.cmd} {args.blockers_cmd}" if args.cmd == "blockers" else args.cmd
+    for dest, who in OUTPUTS.get(key, []):
+        out = getattr(args, dest)
+        if out is None:
+            continue
+        if Path(out).is_dir():
+            raise ValueError(f"{who} 파일이 아니라 폴더다: {out}")
+        for idest, what in INPUTS[key]:
+            given = getattr(args, idest)
+            for inp in given if isinstance(given, list) else [given]:
+                if inp is not None and same_file(Path(out), Path(inp)):
+                    raise ValueError(f"{who} {what} 같은 파일이다: {out}")
+    if key == "chunk" and args.overwrite:
+        for inp in args.input:
+            if same_file(Path(inp).resolve().parent, Path(args.out)):
+                raise ValueError(
+                    f"--overwrite는 --out 폴더의 청크 파일을 지운다 — 입력이 그 폴더 안에 있다: {inp}"
+                )
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="golmok-mesh", description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -376,8 +422,9 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        check_outputs(args)
         return args.func(args)
-    except (argparse.ArgumentTypeError, ValueError, FileNotFoundError) as e:
+    except (argparse.ArgumentTypeError, ValueError, OSError) as e:
         print(f"ERROR {e}")
         return 2
 
