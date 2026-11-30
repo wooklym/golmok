@@ -582,3 +582,64 @@ def test_feet_search_radius_on_every_side(how, kerb, standable):
     else:
         with pytest.raises(wc.WalkcheckError, match="^start floor at z 0.000 is not standable"):
             run(parts, rings=rings, start=start)
+
+
+# -- J-41e: walls behind a kerb edge, the feet search out to the disc rim on every side (R216) ------------
+
+
+def kerb_wall(kerb, face, top):
+    """A 0.04 m wall along a kerb edge at x = 5: front face `face` m behind the edge, top `top` m above the
+    kerb top."""
+    wall = box((5 + face + 0.02, 2, kerb + top / 2), (0.04, 4, top))
+    return [ribbon([(0, 0), (5, 0), (5, kerb), (10, kerb)]), wall]
+
+
+@pytest.mark.parametrize(
+    ("kerb", "face"),
+    [(0.1, 0.15), (0.2, 0.15), (0.2, 0.2), (0.25, 0.15)],
+    ids=["k10-f15", "k20-f15", "k20-f20", "k25-f15"],
+)
+def test_wall_behind_a_kerb_edge_within_a_step_is_passable(kerb, face):
+    """The front face 0.15 m or more behind the edge, the top 0.24 m above the kerb top: passable. UE's StepUp
+    measures each step from the floor contact point (street to kerb corner, kerb corner to wall top), so the
+    capsule's sag over the kerb corner does not count (R216 read it as a false pass by that sag)."""
+    assert summary(run(kerb_wall(kerb, face, 0.24))) == (40.0, 1, 0, 0, 0, 0, 0)
+
+
+@pytest.mark.parametrize(("face", "want"), [(0.03, [20.0, 18.4, 1.2]), (0.08, [20.0, 20.0]), (0.12, [40.0])])
+def test_wall_near_a_kerb_edge_reads_by_face_distance(face, want):
+    """The limit the docstring states, axis-aligned (kerb 0.25 m, top 0.08 m above it, which StepUp climbs at
+    all three distances): the face 0.03 and 0.08 m behind the edge reads blocked, 0.12 m passable."""
+    rep = run(kerb_wall(0.25, face, 0.08))
+    assert [c["area_m2"] for c in rep["components"]] == want
+
+
+def rim_scene(pad):
+    """A 0.45 m post 0.3 m from the start cell's centre and a 0.2 m pad (one cell each) at `pad`."""
+    return [
+        rect(0, 0, 10, 4),
+        box((pad[0], pad[1], 0.1), (0.08, 0.08, 0.2)),
+        box((1.35, 2.05, 0.225), (0.08, 0.08, 0.45)),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("pad", "standable"),
+    [((0.65, 1.95), True), ((0.65, 2.15), True), ((0.55, 1.95), False)],
+    ids=["rim-a", "rim-b", "out"],
+)
+@pytest.mark.parametrize(
+    "how", ["", "mirror", "swap", "mirror swap"], ids=["pad-x", "pad+x", "pad-y", "pad+y"]
+)
+def test_feet_search_reaches_the_disc_rim_on_every_side(how, pad, standable):
+    """The start (1.05, 2.05) stands next to the post only when the feet search finds the pad 4 cells along
+    and 1 across (0.41 m; rim-a is the disc's first point in the plain scene), not 5 along (0.51 m, out).
+    The turned scenes put the pad at the other ends of the disc (+x, -y, +y): the eight rim points with a 4
+    and a 1."""
+    parts, rings, start = turned(how, rim_scene(pad), STREET, (1.05, 2.05, 0.0))
+    if standable:
+        want = [round(float(c), 4) for c in start[:2]] + [0.0]
+        assert run(parts, rings=rings, start=start)["start"]["xyz"] == want
+    else:
+        with pytest.raises(wc.WalkcheckError, match="^start floor at z 0.000 is not standable"):
+            run(parts, rings=rings, start=start)

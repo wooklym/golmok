@@ -13,11 +13,18 @@ a step and at most the capsule height (1.84 m) above the lower of their floors (
 edge no longer reads as passable).
 Not handled: a drop that can be walked down but not up splits the area (reachable means within a step both
 ways), a hole's edge flag follows the footprint and not the mesh boundary, slanted passages open less than
-axis-aligned ones, a passage 0.84 to 0.87 m wide opens or not with the grid alignment, the low side of a
-thin wall on a kerb edge counts 0 to about 0.4 m times the wall length too much area (by grid position),
-and a thin wall about 0.05 to 0.15 m behind a kerb edge and at most a step above the kerb top reads as
-passable at some grid alignments and blocked at others (the capsule would first rest on the kerb corner;
-that two-step climb is not modelled).
+axis-aligned ones, a passage 0.84 to 0.87 m wide opens or not with the grid alignment, and the low side of
+a thin wall on a kerb edge counts 0 to about 0.4 m times the wall length too much area (by grid position).
+J-41e: a wall behind a kerb edge (kerb 0.10 to 0.25 m, top more than a step above the street and at most a
+step above the kerb top) reads by the distance of its front face from the edge and not by its height: 0.03 to
+0.04 m blocked, 0.05 to 0.10 m blocked when axis-aligned and passable at some (0.05 m) or all (0.06 to 0.10 m)
+30 and 45 degree placements, 0.11 m and more passable (a top at most a step above the street reads passable).
+UE's StepUp measures a step from the floor contact point (street to kerb corner, then kerb corner to wall top)
+unless the capsule meets the wall with its side, so from 0.15 m such walls are climbable, as read. Nearer, the
+answer turns on centimetres the grid does not resolve; by a 2D reading of StepUp (not a PIE walk) a 0.10 m
+kerb with the face 0.11 to 0.14 m behind and the top more than 0.15 to 0.24 m above it (by distance) cannot be
+climbed although it reads passable, and on 0.20 and 0.25 m kerbs a face 0.03 to 0.10 m behind with a low top
+can be although it reads blocked when axis-aligned.
 
 Limits are the numbers in unreal/Golmok/Source/Golmok/Player/GolmokCharacter.cpp (InitCapsuleSize(42, 92),
 MaxStepHeight 25, SetWalkableFloorAngle(45)); tests/test_mesh_walkcheck.py pins them to those lines.
