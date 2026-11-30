@@ -121,9 +121,13 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
     line), and when the file has COLMAP's '# Number of images: N' comment (golmok-objcap does not write
     it) N must equal the images read, N = 0 included; only the first such comment counts, at any
     header position (COLMAP writes it before the first image), and N is read from ASCII digits only,
-    like the IDs. The IDs are checked after the seven pose values are parsed and before the camera
-    centre. The file is read as utf-8-sig like read_realityscan_csv, so a UTF-8 byte order mark
-    (neither COLMAP nor golmok-objcap writes one) is dropped instead of breaking the first line.
+    any number of them, like the IDs. The comment is matched case-sensitively and may be indented (an
+    indented '# Number of images: 3' counts; '# number of images: 3' is an ordinary comment). The line
+    right after an image header is that image's POINTS2D line, so a count comment there is not read as
+    a count: it is taken as POINTS2D values (refused unless their number is a multiple of three). The
+    IDs are checked after the seven pose values are parsed and before the camera centre. The file is
+    read as utf-8-sig like read_realityscan_csv, so a UTF-8 byte order mark (neither COLMAP nor
+    golmok-objcap writes one) is dropped instead of breaking the first line.
     """
     p = Path(path)
     lines = p.read_text(encoding="utf-8-sig").splitlines()

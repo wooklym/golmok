@@ -289,8 +289,22 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         ("#\tNumber of images:\t3\n", 2, 3),  # tabs
         ("#   Number of images:   3, mean observations per image: 1.5\n", 2, 3),  # several spaces
         ("# Number of images: 0, mean observations per image: 1.5\n", 1, 0),  # 0 is a count too
+        ("# Number of images: 12349, mean observations per image: 1.5\n", 2, 12349),  # five digits, a 9
+        ("# Number of images: 123459, mean observations per image: 1.5\n", 2, 123459),  # six digits
+        ("   # Number of images: 3, mean observations per image: 1.5\n", 2, 3),  # indented
     ],
-    ids=["no-spaces", "three-digits", "zero-images", "four-digits", "tabs", "spaces", "zero-count"],
+    ids=[
+        "no-spaces",
+        "three-digits",
+        "zero-images",
+        "four-digits",
+        "tabs",
+        "spaces",
+        "zero-count",
+        "five-digits",
+        "six-digits",
+        "indented",
+    ],
 )
 def test_count_line_forms_and_a_file_without_images(tmp_path, count_line, images, says):
     body = "".join(f"{i + 1} 1 0 0 0 0 0 0 1 c{i}.jpg\n\n" for i in range(images))
@@ -322,11 +336,49 @@ def test_count_line_after_the_first_image_still_counts(tmp_path):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
 
 
+@pytest.mark.parametrize(
+    "before,after,says",
+    [(2, 1, 5), (3, 0, 4), (1000, 0, 1001)],
+    ids=["after-second-image", "end-of-file", "after-1000-images"],
+)
+def test_count_line_later_in_the_file_still_counts(tmp_path, before, after, says):
+    # "at any header position": after the second image, after the last one, and after 1000 images
+    images = [f"{i + 1} 1 0 0 0 0 0 0 1 c{i}.jpg\n\n" for i in range(before + after)]
+    text = HEADER + "".join(images[:before]) + COUNT.format(says) + "".join(images[before:])
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    msg = f"images.txt: the header says {says} images but {before + after} were read {COUNT_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
+
+
 def test_count_in_non_ascii_digits_is_not_a_count_line(tmp_path):
     # ARABIC-INDIC DIGIT THREE: COLMAP writes ASCII digits, so this is an ordinary comment
     text = HEADER + "# Number of images: ٣\n" + "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
     (tmp_path / "images.txt").write_text(text, encoding="utf-8")
     assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["# Number of images: ３\n", "# number of images: 3\n", "# NUMBER OF IMAGES: 3\n"],
+    ids=["fullwidth-digit", "lower-case", "upper-case"],
+)
+def test_other_count_comments_are_ordinary_comments(tmp_path, line):
+    # FULLWIDTH DIGIT THREE is not an ASCII digit, and the phrase is matched case-sensitively
+    text = HEADER + line + "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
+    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
+    assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
+
+
+def test_count_comment_in_the_points2d_slot_is_not_a_count(tmp_path):
+    # the line right after a header is that image's POINTS2D line whatever it holds
+    a, b = "1 1 0 0 0 0 0 0 1 a.jpg\n", "2 1 0 0 0 0 0 0 1 b.jpg\n\n"
+    (tmp_path / "images.txt").write_text(HEADER + a + "#Number of images:5\n" + b, encoding="utf-8")
+    assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
+    (tmp_path / "images.txt").write_text(HEADER + a + COUNT.format(5) + b, encoding="utf-8")
+    msg = f"images.txt:6: POINTS2D line has 10 values, not X Y POINT3D_ID triples {PTS_HINT}"
+    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(tmp_path / "images.txt")
 
 
 def test_non_ascii_image_name_is_read_as_written(tmp_path):
