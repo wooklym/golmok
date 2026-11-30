@@ -5,8 +5,14 @@ holes, snag steps, steep floors and low clearance next to the area reachable fro
 sweep a capsule and has no perching, ledge or jitter logic; gate G2 stays a walk in PIE (V-06).
 J-41b: the wall band starts one step above the feet, the highest walkable floor within the radius that is at
 most one step above the cell's floor (so stairs with risers up to 0.25 m are not blocked by the riser after
-next), and a floor counts as standable when one of nine capsule positions in its cell is clear (so a 0.9 m
-passage is open at any grid alignment; wall samples are rounded to a ninth of the cell, about 1.7 cm).
+next), and a floor counts as standable when one of nine capsule positions in its cell is clear (so an
+axis-aligned 0.9 m passage is open at any grid alignment at the default spacing; the cell is split into 3 x 3
+squares a third of the cell on a side, and a wall sample is moved to the centre of its square, at most 1.7 cm
+per axis at 0.10 m). J-41c: two neighbouring cells are not linked when either holds a wall sample more than
+a step above the lower of their floors (a thin low wall on a kerb edge no longer reads as passable).
+Not handled: a drop that can be walked down but not up splits the area (reachable means within a step both
+ways), a hole's edge flag follows the footprint and not the mesh boundary, slanted passages open less than
+axis-aligned ones, and a passage 0.84 to 0.87 m wide opens or not with the grid alignment.
 
 Limits are the numbers in unreal/Golmok/Source/Golmok/Player/GolmokCharacter.cpp (InitCapsuleSize(42, 92),
 MaxStepHeight 25, SetWalkableFloorAngle(45)); tests/test_mesh_walkcheck.py pins them to those lines.
@@ -151,7 +157,8 @@ def _hits(v, f, g):
 def _wall_samples(v, f, g):
     """Points every <= spacing/2 on non-walkable triangles (walls, steep and down-facing): (cell, z, part).
 
-    part is the ninth of the cell the point falls in (3 * row + column, 0..8), for the capsule positions.
+    part is which of the cell's 3 x 3 squares (a third of the cell on a side) the point falls in
+    (3 * row + column, 0..8), for the capsule positions.
     """
     x0, y0, s, nx, ny = g
     a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
@@ -277,8 +284,8 @@ def check(v, f, rings, start, source="spawn", spacing=SPACING_M) -> dict:
         n = np.searchsorted(fkeys, base + gz[ci[hi]] + STEP_M + EPS, "right") - 1
         up_ = ok & (n >= 0) & (fkeys[np.maximum(n, 0)] > base + gz[ci[hi]])
         feet[hi[up_]] = np.maximum(feet[hi[up_]], gz[fl[n[up_]]])
-    # nine capsule positions per cell (the centres of its ninths): a floor is blocked when each of them has a
-    # wall sample (at the centre of its ninth) within the radius, one step to HEIGHT_M above the feet
+    # nine capsule positions per cell (the centres of its 3 x 3 squares): a floor is blocked when each of them
+    # has a wall sample (at the centre of its square) within the radius, one step to HEIGHT_M above the feet
     sub = np.array([(ax, ay) for ay in (-1, 0, 1) for ax in (-1, 0, 1)])
     k = int(RADIUS_M / s) + 1
     offs = []
@@ -331,6 +338,8 @@ def check(v, f, rings, start, source="spawn", spacing=SPACING_M) -> dict:
     rows, cols = [], []
     ai, aj = np.meshgrid(np.arange(nx), np.arange(ny))
     ai, aj = ai.reshape(-1), aj.reshape(-1)
+    hw = np.zeros(nc, bool)
+    hw[wc] = True
     for di, dj in NEIGHBOURS:
         ok = (ai + di >= 0) & (ai + di < nx) & (aj + dj < ny)
         ta, tb = table[ok], table[np.nonzero(ok)[0] + dj * nx + di]
@@ -339,6 +348,14 @@ def check(v, f, rings, start, source="spawn", spacing=SPACING_M) -> dict:
                 p, q = ta[:, ka], tb[:, kb]
                 m = (p >= 0) & (q >= 0)
                 m[m] = np.abs(gz[sid[p[m]]] - gz[sid[q[m]]]) <= STEP_M + EPS
+                # J-41c: no link when either cell has a wall sample over a step above the lower floor
+                w = np.nonzero(m)[0]
+                w = w[hw[sc[p[w]]] | hw[sc[q[w]]]]
+                lo = np.minimum(gz[sid[p[w]]], gz[sid[q[w]]]) - zb
+                for cc in (sc[p[w]], sc[q[w]]):
+                    n_lo = np.searchsorted(keys, cc * big + lo + STEP_M + EPS, "right")
+                    n_hi = np.searchsorted(keys, cc * big + lo + HEIGHT_M, "right")
+                    m[w[n_hi > n_lo]] = False
                 rows.append(p[m])
                 cols.append(q[m])
     r, c = np.concatenate(rows), np.concatenate(cols)
