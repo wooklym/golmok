@@ -1778,7 +1778,11 @@ _FAKE_EDITOR = """#!/bin/sh
 # J-16e: STUB_LOGNOCSV writes the CSV and a new log without the 'GolmokDebugSubsystem: csv:' line
 # (one GolmokDebugSubsystem line and one csv: line of another logger);
 # J-16f: STUB_LOGNOYET writes the CSV and only the subsystem's other csv: line ("csv: no Profile*.csv yet"),
-# STUB_LOGNEAR the CSV and four lines that are not the csv: line (each matches one weakened grep)
+# STUB_LOGNEAR the CSV and four lines that are not the csv: line (each matches one weakened grep);
+# J-16g: STUB_LOGNEAR2 the CSV and four more such lines (each matches one broader grep), STUB_LOGUE the CSV
+# and a log in UE's -abslog form ([time][frame] before LogGolmok) with the csv: line between two others;
+# STUB_SLEEP_LOG is unset first, so the stub's own sleeps are real (only the script's sleeps are logged)
+unset STUB_SLEEP_LOG
 for a in "$@"; do printf '%s\\n' "$a"; done > "$STUB_ARGS"
 log=
 for a in "$@"; do case "$a" in -abslog=*) log=${a#-abslog=};; esac; done
@@ -1811,6 +1815,16 @@ elif [ -n "$STUB_LOGNEAR" ]; then
   echo "LogGolmok: GolmokDebugSubsystem: csv capture walk_01" >> "$log"
   echo "LogGolmok: GolmokDebugSubsystem: CSV: walk_01" >> "$log"
   echo "LogGolmok: GolmokPerfSubsystem: csv: walk_01" >> "$log"
+elif [ -n "$STUB_LOGNEAR2" ]; then
+  echo "LogGolmok: GolmokDebugSubsystem: path csv: walk_01" > "$log"
+  echo "LogGolmok: GolmokDebugSubsystem:  csv: walk_01" >> "$log"
+  echo "LogGolmok: GolmokDebugPerfSubsystem: csv: walk_01" >> "$log"
+  echo "LogEngine: EngineDebugSubsystem: csv: walk_01" >> "$log"
+elif [ -n "$STUB_LOGUE" ]; then
+  t="[2026.11.30-00.00.0"; new="$STUB_CSV_DIR/Profile(20261127_101010).csv"
+  echo "${t}0:000][  0]LogGolmok: GolmokDebugSubsystem: CsvProfile Start (path 'walk_01')" > "$log"
+  echo "${t}1:000][ 60]LogGolmok: GolmokDebugSubsystem: csv: $new  ->  golmok-perf \\"$new\\"" >> "$log"
+  echo "${t}2:000][120]LogExit: Exiting." >> "$log"
 elif [ -z "$STUB_NOLOG" ]; then echo "LogGolmok: GolmokDebugSubsystem: csv: stop" > "$log"; fi
 if [ -n "$STUB_EXIT_LATE" ]; then exit "$STUB_EXIT_LATE"; fi
 """
@@ -1820,10 +1834,12 @@ _STUB_KEYS += ("STUB_TERM9", "STUB_NOCSV", "STUB_NOLOG", "STUB_TWO")  # J-16c
 _STUB_KEYS += ("STUB_EXIT_LATE",)  # J-16d
 _STUB_KEYS += ("STUB_LOGNOCSV",)  # J-16e
 _STUB_KEYS += ("STUB_LOGNOYET", "STUB_LOGNEAR")  # J-16f
+_STUB_KEYS += ("STUB_LOGNEAR2", "STUB_LOGUE", "STUB_SLEEP_LOG")  # J-16g
 _SH_CASES = ["ok", "timeout", "timeout0", "timeout9", "crash", "crash1", "nocsv", "nolog", "two", "readonly"]
 _SH_CASES += ["late1"]  # J-16d
 _SH_CASES += ["nocsvline"]  # J-16e
 _SH_CASES += ["noyet", "near"]  # J-16f
+_SH_CASES += ["near2", "uelog"]  # J-16g
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="POSIX sh script")
@@ -1852,10 +1868,15 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     nocsvline - the game writes the CSV and a new log without the 'GolmokDebugSubsystem: csv:' line,
     so only that grep makes the run fail. J-16f (R224): timeout9 - the TERM line comes about 1 s after
     the game's start (0.5 < term < 1.5 s), so the timeout check is -ge: a run is killed once timeout_s
-    one-second waits have passed, not one wait later (-gt would send TERM about 2 s after the start);
+    one-second waits have passed, not one wait later (-gt would send TERM about 2 s after the start; J-16g,
+    R232: the lower bound is 0.25 s - 0.5 s was 0.12 s under a value seen under load);
     noyet - the subsystem's other csv: line ("csv: no Profile*.csv yet", GolmokDebugSubsystem.cpp) is
     the only log line, and it counts; near - four lines that are not that line (the capture-start line,
-    "csv" without the colon, "CSV:" in capitals, another subsystem's "csv:") do not count."""
+    "csv" without the colon, "CSV:" in capitals, another subsystem's "csv:") do not count. J-16g (R232):
+    near2 - four more lines that keep "csv:" but not the exact 'GolmokDebugSubsystem: csv:' (a word
+    between, two spaces, a longer subsystem name, another name before DebugSubsystem) do not count;
+    uelog - a log in UE's -abslog form ("[time][frame]LogGolmok: ...") whose csv: line is the second of
+    three lines counts (a grep anchored at LogGolmok, or on the first or the last line only, fails)."""
     import subprocess
     import time as _time
 
@@ -1896,6 +1917,7 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     switch = {"timeout0": "STUB_TERM0", "timeout9": "STUB_TERM9", "nocsv": "STUB_NOCSV"}
     switch.update(nolog="STUB_NOLOG", two="STUB_TWO", nocsvline="STUB_LOGNOCSV")
     switch.update(noyet="STUB_LOGNOYET", near="STUB_LOGNEAR")  # J-16f
+    switch.update(near2="STUB_LOGNEAR2", uelog="STUB_LOGUE")  # J-16g
     if case in switch:
         env[switch[case]] = "1"
     signals = tmp_path / "signals.txt"
@@ -1915,7 +1937,7 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
     elapsed = _time.monotonic() - started
     ended = _time.time()
     assert elapsed < (10 if case == "timeout9" else 30)  # timeout9: about 3 s with kill -9, 15 s without
-    assert res.returncode == (0 if case in ("ok", "two", "noyet") else 1), res.stderr
+    assert res.returncode == (0 if case in ("ok", "two", "noyet", "uelog") else 1), res.stderr
     assert (user / "Golmok" / "Paths" / "walk_01.json").read_text(encoding="utf-8") == "{}"  # copied
     args = (tmp_path / "args.txt").read_text(encoding="utf-8").splitlines()
     assert args == [a.replace('-ExecCmds="', "-ExecCmds=").rstrip('"') for a in runs[0]["argv"][1:]]
@@ -1935,7 +1957,7 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
             gap = ended - signals.stat().st_mtime
             assert 1.8 < gap < 2.5, gap  # J-16e (R213): the 2 s grace, not 1.6 s or 3 s
             term = signals.stat().st_mtime - (tmp_path / "args.txt").stat().st_mtime  # from the game's start
-            assert 0.5 < term < 1.5, term  # J-16f (R224): -ge kills after timeout_s 1 s waits, not 2
+            assert 0.25 < term < 1.5, term  # J-16f (R224): -ge kills after timeout_s 1 s waits, not 2
     elif case == "nocsv":
         assert res.stderr.splitlines() == [no_csv] and len(res.stdout.splitlines()) == 1
         assert not stale.exists()
@@ -1948,9 +1970,9 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
         assert res.stdout.splitlines()[0] == f"csv {label} -> {new_csv}"
         assert out_dir.joinpath(f"{label}.csv").read_text(encoding="utf-8") == "FrameTime\n"
         assert len(res.stdout.splitlines()) == 2
-        if case in ("ok", "two", "noyet"):
+        if case in ("ok", "two", "noyet", "uelog"):
             assert res.stderr == ""
-        elif case in ("nolog", "nocsvline", "near"):  # J-16e, J-16f: a new log without the csv: line
+        elif case in ("nolog", "nocsvline", "near", "near2"):  # J-16e, J-16f, J-16g: no csv: line
             assert res.stderr.splitlines() == [no_line]
         elif case == "late1":  # J-16d (R206 r28): the CSV and the csv: line are there, the exit code is 1
             assert res.stderr.splitlines() == [
@@ -1963,9 +1985,9 @@ def test_shell_script_runs_against_a_fake_editor(mods, tmp_path, case):
             ]
 
 
-def _fake_setup(pure, tmp_path, n_runs):
+def _fake_setup(pure, tmp_path, n_runs, timeout_s=60):
     """J-16b: the layout of test_shell_script_runs_against_a_fake_editor with the first n_runs runs; each
-    label's log is already there from an older run (an hour old, with the csv: line)."""
+    label's log is already there from an older run (an hour old, with the csv: line). J-16g: timeout_s."""
     import time as _time
 
     saved = tmp_path / "my project" / "Saved"
@@ -1986,7 +2008,7 @@ def _fake_setup(pure, tmp_path, n_runs):
         old_log.write_text("LogGolmok: GolmokDebugSubsystem: csv: old\n", encoding="utf-8")
         os.utime(old_log, (_time.time() - 3600, _time.time() - 3600))
     script = tmp_path / "run_game_perf.sh"
-    script.write_text(pure.shell_script(runs, [str(walk)], candidates, str(out_dir), 60), "utf-8")
+    script.write_text(pure.shell_script(runs, [str(walk)], candidates, str(out_dir), timeout_s), "utf-8")
     script.chmod(0o755)
     env = dict(os.environ, STUB_ARGS=str(tmp_path / "args.txt"), STUB_CSV_DIR=str(user / "Profiling" / "CSV"))
     for key in _STUB_KEYS:
@@ -2041,6 +2063,37 @@ def test_shell_script_exits_1_when_mktemp_fails(mods, tmp_path):
     assert not (tmp_path / "args.txt").exists()  # the fake editor never ran
     assert not stale.exists()
     assert res.stdout.splitlines()[-1].startswith("golmok-perf ")
+
+
+_SLEEP_STUB = """#!/bin/sh
+# J-16g: sleep for run_game_perf.sh on PATH; with STUB_SLEEP_LOG set it logs its argument and returns at once
+if [ -n "$STUB_SLEEP_LOG" ]; then printf '%s\\n' "$*" >> "$STUB_SLEEP_LOG"; exit 0; fi
+exec /bin/sleep "$@"
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX sh script")
+def test_shell_script_wait_loop_counts_sleeps(mods, tmp_path):
+    """J-16g (R232): the wait loop without a clock - a sleep stub first on PATH logs each argument and
+    returns at once (the fake editor unsets STUB_SLEEP_LOG, so its own sleeps are real), the game hangs and
+    timeout_s is 3: three passes of sleep 1 (waited + 1 each, -ge), then TERM, the sleep 2 grace and kill -9.
+    A shorter or longer loop sleep, waited + 2, -gt, a timeout_s one off or another grace logs another list.
+    /bin/sh runs sleep from PATH (it is no builtin of bash or dash)."""
+    import subprocess
+
+    f = _fake_setup(mods.pure, tmp_path, 1, timeout_s=3)
+    stub = tmp_path / "stub bin" / "sleep"
+    stub.parent.mkdir()
+    stub.write_text(_SLEEP_STUB, encoding="utf-8")
+    stub.chmod(0o755)
+    sleeps = tmp_path / "sleeps.txt"
+    path = f"{stub.parent}{os.pathsep}{f.env['PATH']}"
+    f.env.update(STUB_SLEEP="60", STUB_SLEEP_LOG=str(sleeps), PATH=path)
+    res = subprocess.run([str(f.script)], capture_output=True, text=True, env=f.env, timeout=40)
+    assert res.returncode == 1, res.stderr
+    assert sleeps.read_text(encoding="utf-8").splitlines() == ["1", "1", "1", "2"]
+    warnings = [x for x in res.stderr.splitlines() if x.startswith("WARNING: ")]  # sh adds job lines
+    assert warnings[0] == "WARNING: a_clear_noon_walk_01 timeout after 3 s"
 
 
 def test_game_command_line_discover_from_index(mods):
