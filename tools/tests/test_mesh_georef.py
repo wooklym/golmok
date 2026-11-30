@@ -5,6 +5,7 @@ import json
 import math
 import os
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -488,8 +489,8 @@ REPROJECT_CASES = [
 ]
 
 
-def reproject_local(tmp_path, local, faces):
-    """Write zone-local points as an EPSG:5186 OBJ (with the face lines), run reproject; rc and stdout."""
+def reproject_input(tmp_path, local, faces):
+    """Write zone-local points as an EPSG:5186 OBJ in.obj (with the face lines); reproject argv, no --out."""
     pyproj = pytest.importorskip("pyproj")
     manifest, d = make_zone(tmp_path / "zones", "z_far_001")
     ecef = zt.enu_to_ecef(zt.from_row_major(d["transform"]), np.array(local))
@@ -497,8 +498,12 @@ def reproject_local(tmp_path, local, faces):
     e, n = pyproj.Transformer.from_crs(4326, 5186, always_xy=True).transform(lon, lat)
     rows = "".join(f"v {a:.6f} {b:.6f} {c:.6f}\n" for a, b, c in zip(e, n, h, strict=True))
     (tmp_path / "in.obj").write_text(rows + faces, encoding="utf-8")
-    argv = ["reproject", str(tmp_path / "in.obj"), "--src-crs", "EPSG:5186", "--manifest", str(manifest)]
-    return mesh_main([*argv, "--out", str(tmp_path / "out.obj")])
+    return ["reproject", str(tmp_path / "in.obj"), "--src-crs", "EPSG:5186", "--manifest", str(manifest)]
+
+
+def reproject_local(tmp_path, local, faces):
+    """Run reproject on reproject_input's in.obj with --out out.obj; the return code."""
+    return mesh_main([*reproject_input(tmp_path, local, faces), "--out", str(tmp_path / "out.obj")])
 
 
 @pytest.mark.parametrize(("corner", "warns"), REPROJECT_CASES)
@@ -606,14 +611,75 @@ def test_same_file_check_follows_a_symlinked_out_path(scene, capsys):
     assert not (scene["tmp"] / "r.json").exists()
 
 
-def test_bounds_do_not_include_the_origin(scene):
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+def test_bounds_do_not_include_the_origin(scene, sign):
     same = truth(scene["centres"], scale=1.0, yaw=0.0, shift=np.zeros(3))
     scene["gps"] = write_gps(scene["tmp"] / "gps_id.csv", same, scene["origin"])
-    mesh = scene["tmp"] / "away.obj"  # zone-local x 10..12, y -25..-20, z 30..33: away from the origin
-    mesh.write_text("v 10 30 20\nv 12 31 21\nv 11 33 25\nf 1 2 3\n", encoding="utf-8")
+    mesh = scene["tmp"] / "away.obj"  # zone-local x 10..12, y -25..-20, z 30..33 (sign -1: all flipped)
+    rows = [[10, 30, 20], [12, 31, 21], [11, 33, 25]]  # so a clamp at 0 on any one axis side moves a bound
+    mesh.write_text("".join(f"v {sign * a:g} {sign * b:g} {sign * c:g}\n" for a, b, c in rows) + "f 1 2 3\n")
     assert mesh_main(argv_for(scene, mesh, scene["tmp"] / "o" / "away.obj")) == 0
     rep = json.loads((scene["tmp"] / "r.json").read_text(encoding="utf-8"))
-    np.testing.assert_allclose(rep["bounds_zone_m"], [[10.0, -25.0, 30.0], [12.0, -20.0, 33.0]], atol=1e-5)
+    lo, hi = np.array([10.0, -25.0, 30.0]), np.array([12.0, -20.0, 33.0])
+    want = [lo, hi] if sign > 0 else [-hi, -lo]
+    np.testing.assert_allclose(rep["bounds_zone_m"], want, atol=1e-5)
+
+
+@pytest.mark.parametrize("how", ["hard link", "symlinked mesh"])
+def test_same_file_check_finds_a_hard_link_and_a_symlinked_mesh(scene, capsys, how):
+    before = scene["obj"].read_bytes()
+    other = scene["tmp"] / "other.obj"
+    if how == "symlinked mesh" and sys.platform == "win32":
+        pytest.skip("Windows: os.symlink needs a privilege (J-40d)")
+    try:  # hard link: --out names the input through a second directory entry; symlink: --mesh does
+        if how == "hard link":
+            os.link(scene["obj"], other)
+        else:
+            os.symlink(scene["obj"], other)
+    except (OSError, NotImplementedError):
+        pytest.skip(f"{how} creation unavailable")
+    mesh, out = (scene["obj"], other) if how == "hard link" else (other, scene["obj"])
+    assert mesh_main(argv_for(scene, mesh, out)) == 2
+    assert f"ERROR --out이 입력 메시와 같은 파일이다: {out}\n" in capsys.readouterr().out
+    assert scene["obj"].read_bytes() == before and not (scene["tmp"] / "r.json").exists()
+
+
+REPROJECT_SAME = ["same path", "relative", "dot-dot", "symlink", "hard link", "symlinked input"]
+
+
+@pytest.mark.parametrize("how", REPROJECT_SAME)
+def test_reproject_refuses_an_out_that_is_the_input(tmp_path, capsys, monkeypatch, how):
+    argv = reproject_input(tmp_path, [[1.0, 2.0, 3.0], [5.0, 5.0, 0.0], [0.0, 0.0, 1.0]], "f 1 2 3\n")
+    src = tmp_path / "in.obj"
+    before = src.read_bytes()
+    other = tmp_path / "other.obj"
+    if how in ("symlink", "symlinked input") and sys.platform == "win32":
+        pytest.skip("Windows: os.symlink needs a privilege (J-40d)")
+    try:
+        if how == "hard link":
+            os.link(src, other)
+        elif how in ("symlink", "symlinked input"):
+            os.symlink(src, other)
+    except (OSError, NotImplementedError):
+        pytest.skip(f"{how} creation unavailable")
+    monkeypatch.chdir(tmp_path)
+    paths = {"same path": src, "relative": Path("in.obj"), "dot-dot": Path("..", tmp_path.name, "in.obj")}
+    out = paths.get(how, other)
+    if how == "symlinked input":
+        argv[1], out = str(other), src
+    assert mesh_main([*argv, "--out", str(out)]) == 2
+    assert f"ERROR --out이 입력 메시와 같은 파일이다: {out}\n" in capsys.readouterr().out
+    assert src.read_bytes() == before and not src.is_symlink()
+    assert other.is_symlink() is (how in ("symlink", "symlinked input"))
+
+
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+def test_reproject_range_line_away_from_the_origin(tmp_path, capsys, sign):
+    local = sign * np.array([[100.0, 200.0, 30.0], [110.0, 230.0, 35.0], [104.0, 215.0, 42.0]])
+    assert reproject_local(tmp_path, local.tolist(), "f 1 2 3\n") == 0
+    lo, hi = local.min(axis=0).tolist(), local.max(axis=0).tolist()  # every axis away from 0
+    out = capsys.readouterr().out
+    assert f"zone-local 범위(m) {lo} ~ {hi} → {tmp_path / 'out.obj'}\n" in out and "WARN" not in out
 
 
 def test_reader_keeps_large_integers_as_the_nearest_float(tmp_path):
