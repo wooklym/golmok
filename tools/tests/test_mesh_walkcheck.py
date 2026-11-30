@@ -457,3 +457,63 @@ def test_fail_on_a_single_cell(synth, monkeypatch, capsys):
     monkeypatch.setattr(wc, "check", one_steep)
     assert main(["walkcheck", str(synth / "manifest.json"), "--fail-on", "steep"]) == 1
     assert capsys.readouterr().out.splitlines()[-1] == "fail-on: steep"
+
+
+# -- J-41c: thin low walls on a kerb edge, the feet search radius, passages at --spacing 0.05 (R205) --------
+
+
+@pytest.mark.parametrize(("edge", "want"), [(4.975, [20.0, 19.6]), (5.0, [20.0, 19.6]), (5.03, [20.0, 20.0])])
+def test_thin_wall_on_a_kerb_edge_splits_the_street(edge, want):
+    """A 0.04 m wall on the edge of a 0.2 m kerb, 0.4 m high from the low side, so 0.4 m to climb from there.
+    Its samples lie in the low cell, in both cells or in the kerb cell (edge 4.975, 5.0, 5.03); the cells that
+    hold them join neither side, so the kerb side keeps 20 m2."""
+    parts = [ribbon([(0, 0), (edge, 0), (edge, 0.2), (10, 0.2)]), box((edge, 2, 0.2), (0.04, 4, 0.4))]
+    rep = run(parts)
+    assert summary(rep) == (want[1], 2, 0, 0, 0, 0, 0)
+    assert [c["area_m2"] for c in rep["components"]] == want
+
+
+@pytest.mark.parametrize(
+    ("height", "want"), [(0.44, (40.0, 1, 0, 0, 0, 0, 0)), (0.46, (19.6, 2, 0, 0, 0, 0, 0))]
+)
+def test_low_wall_on_the_kerb_top_counts_from_the_kerb(height, want):
+    """The same thin wall 0.3 m past the kerb edge: 0.24 m (passable) or 0.26 m above the kerb top."""
+    parts = [ribbon([(0, 0), (5, 0), (5, 0.2), (10, 0.2)]), box((5.3, 2, height / 2), (0.04, 4, height))]
+    assert summary(run(parts)) == want
+
+
+@pytest.mark.parametrize(
+    ("kerb", "standable"),
+    [((0.7, 4), True), ((0.6, 4), False), ((0.8, 1.8), False)],
+    ids=["in", "out", "corner"],
+)
+def test_feet_search_radius(kerb, standable):
+    """A start 0.2 m from a 0.3 m high sheet stands only when a 0.2 m kerb floor is within the radius: kerb
+    cells 0.40 m away (in), 0.50 m away (out), only diagonally 0.42 m or more away (out of the disc)."""
+    x1, y1 = kerb
+    parts = [rect(0, 0, 10, 4), box((x1 / 2, y1 / 2, 0.1), (x1, y1, 0.2)), ribbon([(1.25, 0), (1.25, 0.3)])]
+    if standable:
+        assert run(parts, start=(1.05, 2.05, 0.0))["start"]["xyz"] == [1.05, 2.05, 0.0]
+    else:
+        with pytest.raises(wc.WalkcheckError, match="^start floor at z 0.000 is not standable"):
+            run(parts, start=(1.05, 2.05, 0.0))
+
+
+def small_passage(width, centre, axis, spacing):
+    """passage() in a 4 x 4 m square (wall at 2 m), so that --spacing 0.05 stays quick."""
+    a, b = centre - width / 2, centre + width / 2
+    if axis == 0:
+        walls = [box((2, a / 2, 1.5), (0.3, a, 3)), box((2, (b + 4) / 2, 1.5), (0.3, 4 - b, 3))]
+    else:
+        walls = [box((a / 2, 2, 1.5), (a, 0.3, 3)), box(((b + 4) / 2, 2, 1.5), (4 - b, 0.3, 3))]
+    v, f = join(rect(0, 0, 4, 4), *walls)
+    ring = [np.array([[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]], float)]
+    rep = wc.check(v, f, ring, (0.5, 0.5, 0.0), spacing=spacing)
+    (bx,) = [c["bbox"] for c in rep["components"] if c["spawn"]]
+    return bx[2] > 3.5 and bx[3] > 3.5
+
+
+@pytest.mark.parametrize(("width", "opens"), [(0.85, 0), (0.87, 20)])
+def test_passage_width_at_spacing_5_cm(width, opens):
+    got = [small_passage(width, 2.0013 + k * 0.01, axis, 0.05) for axis in (0, 1) for k in range(10)]
+    assert sum(got) == opens
