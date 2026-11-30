@@ -294,6 +294,8 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         ("   # Number of images: 3, mean observations per image: 1.5\n", 2, 3),  # indented
         ("# Number of images: 1234567, mean observations per image: 1.5\n", 2, 1234567),  # seven digits
         ("\t# Number of images: 3, mean observations per image: 1.5\n", 2, 3),  # tab-indented
+        ("# Number of images: 18446744073709551616\n", 2, 2**64),  # twenty digits, past 64 bits
+        ("# Number of images: 123456789012345678901\n", 2, 123456789012345678901),  # twenty-one digits
     ],
     ids=[
         "no-spaces",
@@ -308,6 +310,8 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         "indented",
         "seven-digits",
         "tab-indented",
+        "twenty-digits",
+        "twenty-one-digits",
     ],
 )
 def test_count_line_forms_and_a_file_without_images(tmp_path, count_line, images, says):
@@ -325,18 +329,27 @@ def test_count_line_forms_and_a_file_without_images(tmp_path, count_line, images
         "#\u00a0Number of images: 3\n",
         "# Number of images:\u00a03\n",
         "\u00a0# Number of images: 3\n",
+        "# Number of images: 3.5\n",
+        "#\u2003Number of images: 3\n",
+        "# Number of images:\u30003\n",
+        "\u202f# Number of images: 3\n",
     ],
     ids=[
         "text-after-digits",
         "no-break-space-after-hash",
         "no-break-space-after-colon",
         "no-break-space-indent",
+        "decimal-point-after-digits",
+        "em-space-after-hash",
+        "ideographic-space-after-colon",
+        "narrow-no-break-space-indent",
     ],
 )
 def test_count_line_start_is_all_that_is_matched(tmp_path, count_line):
     # J-45e decision (R218): today's behaviour, kept and written in the docstring - text right after the
-    # digits is not checked, and the indent and the gaps after '#' and after the colon may be Unicode
-    # whitespace (here U+00A0 NO-BREAK SPACE)
+    # digits is not checked ('3.5' counts as 3), and the indent and the gaps after '#' and after the colon
+    # may be Unicode whitespace (U+00A0 NO-BREAK SPACE at all three places; J-45f, R222: also U+2003 EM
+    # SPACE after '#', U+3000 IDEOGRAPHIC SPACE after the colon and U+202F NARROW NO-BREAK SPACE as indent)
     body = "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
     (tmp_path / "images.txt").write_text(HEADER + count_line + body, encoding="utf-8")
     msg = f"images.txt: the header says 3 images but 2 were read {COUNT_HINT}"
@@ -396,12 +409,31 @@ def test_count_in_non_ascii_digits_is_not_a_count_line(tmp_path):
         "# NUMBER OF IMAGES: 3\n",
         "# Number of IMAGES: 3\n",
         "# Number of images 3\n",
+        "# Number of images= 3\n",
+        "# Number OF images: 3\n",
+        "# Number  of images: 3\n",
+        "# Number of images : 3\n",
+        "# Number of image: 3\n",
+        "## Number of images: 3\n",
     ],
-    ids=["fullwidth-digit", "lower-case", "upper-case", "mixed-case", "missing-colon"],
+    ids=[
+        "fullwidth-digit",
+        "lower-case",
+        "upper-case",
+        "mixed-case",
+        "missing-colon",
+        "equals-sign",
+        "upper-case-of",
+        "two-spaces-inside",
+        "space-before-colon",
+        "singular-image",
+        "double-hash",
+    ],
 )
 def test_other_count_comments_are_ordinary_comments(tmp_path, line):
     # FULLWIDTH DIGIT THREE is not an ASCII digit, the phrase is matched case-sensitively, and the colon is
-    # part of it
+    # part of it; J-45f (R222): '=' does not stand for the colon, and the phrase is matched letter for
+    # letter - one space between its words, none before the colon, 'images' plural, a single '#'
     text = HEADER + line + "1 1 0 0 0 0 0 0 1 a.jpg\n\n2 1 0 0 0 0 0 0 1 b.jpg\n\n"
     (tmp_path / "images.txt").write_text(text, encoding="utf-8")
     assert [p.name for p in poses.read_colmap_images_txt(tmp_path / "images.txt")] == ["a.jpg", "b.jpg"]
