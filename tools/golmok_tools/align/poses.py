@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import csv
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -121,7 +122,9 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
     line), and when the file has COLMAP's '# Number of images: N' comment (golmok-objcap does not write
     it) N must equal the images read, N = 0 included; only the first such comment counts, at any
     header position (COLMAP writes it before the first image), and N is read from ASCII digits only,
-    any number of them, like the IDs. The comment is matched case-sensitively and may be indented (an
+    like the IDs, up to Python's int string limit (sys.get_int_max_str_digits(): 4300 digits by default
+    on Python 3.11 and 3.12, leading zeros included); a longer N is refused with its file and line
+    instead of int()'s own error. The comment is matched case-sensitively and may be indented (an
     indented '# Number of images: 3' counts; '# number of images: 3' is an ordinary comment). Only the
     start is matched: '# Number of images: 3abc' counts as 3 (text right after the digits is not checked;
     COLMAP writes ', mean observations per image: ...' there), and the indent and the gaps after '#' and
@@ -143,7 +146,13 @@ def read_colmap_images_txt(path: str | Path) -> list[CameraPose]:
         if not s or s.startswith("#"):
             m = _IMAGE_COUNT.match(s)
             if m and expected is None:
-                expected = int(m.group(1))
+                try:
+                    expected = int(m.group(1))
+                except ValueError as e:  # more digits than sys.get_int_max_str_digits() (Python 3.11+)
+                    raise ValueError(
+                        f"{p}:{i + 1}: the image count has {len(m.group(1))} digits, "
+                        f"more than Python's int string limit of {sys.get_int_max_str_digits()}"
+                    ) from e
             i += 1
             continue
         tok = s.split()
