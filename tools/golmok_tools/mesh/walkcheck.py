@@ -9,10 +9,15 @@ next), and a floor counts as standable when one of nine capsule positions in its
 axis-aligned 0.9 m passage is open at any grid alignment at the default spacing; the cell is split into 3 x 3
 squares a third of the cell on a side, and a wall sample is moved to the centre of its square, at most 1.7 cm
 per axis at 0.10 m). J-41c: two neighbouring cells are not linked when either holds a wall sample more than
-a step above the lower of their floors (a thin low wall on a kerb edge no longer reads as passable).
+a step and at most the capsule height (1.84 m) above the lower of their floors (a thin low wall on a kerb
+edge no longer reads as passable).
 Not handled: a drop that can be walked down but not up splits the area (reachable means within a step both
 ways), a hole's edge flag follows the footprint and not the mesh boundary, slanted passages open less than
-axis-aligned ones, and a passage 0.84 to 0.87 m wide opens or not with the grid alignment.
+axis-aligned ones, a passage 0.84 to 0.87 m wide opens or not with the grid alignment, the low side of a
+thin wall on a kerb edge counts 0 to about 0.4 m times the wall length too much area (by grid position),
+and a thin wall about 0.05 to 0.15 m behind a kerb edge and at most a step above the kerb top reads as
+passable at some grid alignments and blocked at others (the capsule would first rest on the kerb corner;
+that two-step climb is not modelled).
 
 Limits are the numbers in unreal/Golmok/Source/Golmok/Player/GolmokCharacter.cpp (InitCapsuleSize(42, 92),
 MaxStepHeight 25, SetWalkableFloorAngle(45)); tests/test_mesh_walkcheck.py pins them to those lines.
@@ -348,7 +353,8 @@ def check(v, f, rings, start, source="spawn", spacing=SPACING_M) -> dict:
                 p, q = ta[:, ka], tb[:, kb]
                 m = (p >= 0) & (q >= 0)
                 m[m] = np.abs(gz[sid[p[m]]] - gz[sid[q[m]]]) <= STEP_M + EPS
-                # J-41c: no link when either cell has a wall sample over a step above the lower floor
+                # J-41c: no link when either cell has a wall sample over a step (and at most HEIGHT_M) above
+                # the lower floor
                 w = np.nonzero(m)[0]
                 w = w[hw[sc[p[w]]] | hw[sc[q[w]]]]
                 lo = np.minimum(gz[sid[p[w]]], gz[sid[q[w]]]) - zb
