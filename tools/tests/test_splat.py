@@ -5,6 +5,7 @@ import os
 import shutil
 import struct
 import subprocess
+import sys
 
 import numpy as np
 import pytest
@@ -387,3 +388,45 @@ def test_transform_rejects_non_affine_last_row():
     rt[:3, 3] = [10, 20, 0]
     with pytest.raises(ValueError, match="last row"):
         ops.transform(d, rt.T)  # column-major paste
+
+
+def test_transform_equals_form_takes_a_frame_matrix_with_a_negative_first_number(tmp_path, capsys):
+    """J-44e: with a source yaw of 180 degrees golmok-zone frame-matrix --matrix-only prints a matrix whose
+    first number is negative; the "=" form of the --matrix help example passes it to transform."""
+    from golmok_tools.zone.cli import main as zone_main
+
+    origin = ["--src-origin=37.5633,126.9271,74.5", "--src-yaw", "180", "--matrix-only"]
+    assert zone_main(["frame-matrix", str(FIXTURE), *origin]) == 0
+    text = capsys.readouterr().out.strip()
+    assert text.startswith("-")
+    src = ply.write_ply(ply.random_splats(50, 3), tmp_path / "a.ply")
+    assert main(["transform", str(src), f"--matrix={text}", "--out", str(tmp_path / "b.ply")]) == 0
+    m = np.array([float(v) for v in text.split(",")]).reshape(4, 4)
+    assert np.array_equal(ply.read_ply(tmp_path / "b.ply"), ops.transform(ply.read_ply(src), m))
+
+
+@pytest.mark.skipif(
+    sys.version_info >= (3, 13), reason="argparse 3.13+ is not run here or in CI (R248: 3.14 takes the value)"
+)
+def test_transform_matrix_with_a_negative_first_number_without_equals_exits_2(tmp_path, capsys):
+    """J-44e: without "=", argparse of the CI versions (3.11, 3.12) reads "-1,0,…" as an option: transform
+    exits 2, names --matrix in the error and writes no output."""
+    src = ply.write_ply(ply.random_splats(5, 0), tmp_path / "a.ply")
+    out = tmp_path / "b.ply"
+    with pytest.raises(SystemExit) as e:
+        main(["transform", str(src), "--matrix", "-1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1", "--out", str(out)])
+    assert e.value.code == 2
+    assert "argument --matrix: expected one argument" in capsys.readouterr().err
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("columns", ["80", "100", "120"])
+def test_transform_help_example_is_not_split_by_wrapping(monkeypatch, capsys, columns):
+    """J-44e: argparse wraps help text at spaces and after hyphens; the "=" example of the --matrix help
+    stays on one line at 80, 100 and 120 columns."""
+    monkeypatch.setenv("COLUMNS", columns)
+    with pytest.raises(SystemExit) as e:
+        main(["transform", "-h"])
+    assert e.value.code == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert sum('예: --matrix="$(golmok-zone frame-matrix … --matrix-only)"' in line for line in lines) == 1
