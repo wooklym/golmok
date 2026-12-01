@@ -4,7 +4,9 @@ The JSON input files hold no JSON on purpose: a check that ran after reading the
 blockers file would print that read's error instead of the refusal, so the exact ERROR line pins the check
 before those reads (R214). The OBJ reader takes 'keep in.obj' as an empty mesh, so the check before the mesh
 read is pinned by its own test with a face line the reader refuses (R220 k05). chunk --overwrite reads every
-part before it deletes the old chunk set (J-40g); a part with no faces is refused in every mode (J-40h).
+part before it deletes the old chunk set (J-40g); a part with no faces is refused in every mode (J-40h). A
+face line cut off (fewer than three corners, or corners of two forms) is refused by the OBJ reader with its
+line number, in every command that reads OBJ (J-40i).
 """
 
 import os
@@ -322,3 +324,163 @@ def test_chunk_unsupported_type_is_an_error_line_without_overwrite(tmp_path, cap
     assert main(["chunk", str(tmp_path / "gps.csv"), "--size", "15", "--out", str(vis)]) == 2
     assert capsys.readouterr().out == f"ERROR {tmp_path / 'gps.csv'}: file_type 'csv' not supported\n"
     assert not vis.exists()
+
+
+SHORT = "face with fewer than 3 vertex indices (cut off?)"
+MIXED = "face corners with and without vt/vn indices (cut off?)"
+CUT = {
+    "two corners": ("f 1/1 12/12\n", SHORT),
+    "one corner": ("f 1/1\n", SHORT),
+    "no corner": ("f\n", SHORT),
+    "third corner v only": ("f 1/1 12/12 13\n", MIXED),
+    "third corner v/ at the end": ("f 1/1 12/12 13/", MIXED),
+}
+
+
+def cut_obj(folder, last):
+    """The synthetic part cut off in its face lines: the lines up to its 600th face line, then `last` (J-40i).
+    Returns the file and the number of the cut line."""
+    src = write_synthetic_obj(folder)
+    lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
+    keep = lines[: next(i for i, ln in enumerate(lines) if ln.startswith("f ")) + 600]
+    src.write_text("".join(keep) + last, encoding="utf-8")
+    return src, len(keep) + 1
+
+
+@pytest.mark.parametrize("cut", CUT)
+def test_chunk_overwrite_refuses_a_part_cut_off_in_its_face_lines(chunked, tmp_path, capsys, cut):
+    """A part cut off in its face lines has faces, so the J-40h check let it through and --overwrite replaced
+    the set with a partial one, rc 0 (R235). The OBJ reader refuses the cut line, with its number (J-40i)."""
+    obj, vis, own = chunked
+    last, why = CUT[cut]
+    src, num = cut_obj(tmp_path / "cut", last)
+    capsys.readouterr()
+    before = snapshot(vis)
+    assert main(["chunk", str(src), "--size", "15", "--out", str(vis), "--overwrite"]) == 2
+    assert capsys.readouterr().out == f"ERROR {src}: line {num}: {why}\n"
+    assert snapshot(vis) == before
+
+
+READERS = ["inspect", "chunk new folder", "chunk --append", "collision", "reproject", "walkcheck"]
+
+
+@pytest.mark.parametrize("cmd", READERS)
+def test_every_command_that_reads_obj_refuses_a_cut_face_line(chunked, tmp_path, capsys, cmd):
+    """inspect, chunk, collision, reproject and walkcheck (OBJ collision layer) share the reader (J-40i)."""
+    obj, vis, own = chunked
+    src, num = cut_obj(tmp_path / "cut", "f 1/1 12/12\n")
+    (tmp_path / "zone.json").write_text(
+        '{"layers": {"collision": {"uri": "cut/alley.obj"}}}', encoding="utf-8"
+    )
+    out = tmp_path / "new-out"
+    argv = {
+        "inspect": ["inspect", src],
+        "chunk new folder": ["chunk", src, "--size", "15", "--out", out],
+        "chunk --append": ["chunk", src, "--size", "15", "--out", vis, "--append"],
+        "collision": ["collision", src, "--out", out],
+        "reproject": [
+            "reproject",
+            src,
+            "--src-crs",
+            "EPSG:5186",
+            "--manifest",
+            tmp_path / "zone.json",
+            "--out",
+            out,
+        ],
+        "walkcheck": ["walkcheck", tmp_path / "zone.json"],
+    }[cmd]
+    capsys.readouterr()
+    before = snapshot(vis)
+    assert main([str(a) for a in argv]) == 2
+    assert capsys.readouterr().out == f"ERROR {src}: line {num}: {SHORT}\n"
+    assert snapshot(vis) == before and not out.exists()
+
+
+FAST = {
+    "a quad, then two indices": ("v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\nf 1 2\n", 6, SHORT),
+    "one line, corners of two forms": (
+        "v 0 0 0\nv 1 0 0\nv 1 1 0\nvt 0 0\nvt 1 0\nvt 1 1\nf 1/1 2/2/2 3\n",
+        7,
+        MIXED,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", FAST)
+def test_the_fast_path_takes_no_short_or_mixed_face_line(tmp_path, capsys, case):
+    """The fast path took a batch whose count of indices matched three corners a line, so these two were read
+    as wrong triangles, rc 0; now a batch goes there only when every line is the first one with other numbers
+    and the first one is three corners of one form (J-40i)."""
+    text, num, why = FAST[case]
+    p = tmp_path / "odd.obj"
+    p.write_text(text, encoding="utf-8")
+    assert main(["inspect", str(p)]) == 2
+    assert capsys.readouterr().out == f"ERROR {p}: line {num}: {why}\n"
+
+
+def test_face_lines_off_the_fast_path_read_as_before(tmp_path):
+    """Valid lines that differ in form (a quad, a trailing space, two spaces, a negative index, no last
+    newline) go to the slow path and give the faces of the same mesh written plainly (J-40i)."""
+    from golmok_tools.mesh.objio import read_obj
+
+    v = "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\n"
+    (tmp_path / "plain.obj").write_text(v + "f 1 2 3\nf 1 3 4\nf 2 3 4\n", encoding="utf-8")
+    (tmp_path / "odd.obj").write_text(v + "f 1 2 3 4 \nf  2 3 -1", encoding="utf-8")
+    plain, odd = read_obj(tmp_path / "plain.obj"), read_obj(tmp_path / "odd.obj")
+    assert odd.f_v.tolist() == plain.f_v.tolist() == [[0, 1, 2], [0, 2, 3], [1, 2, 3]]
+
+
+MODES = ["new folder", "--overwrite", "--append"]
+
+
+@pytest.mark.parametrize("how", MODES)
+def test_chunk_takes_a_part_with_one_triangle_in_every_mode(chunked, tmp_path, capsys, how):
+    """The J-40h check refuses a part with no faces only: one triangle is a part (R235 x02, x03 survived)."""
+    obj, vis, own = chunked
+    one = tmp_path / "one" / "one.obj"
+    one.parent.mkdir()
+    one.write_bytes(b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+    out = tmp_path / "visual2" if how == "new folder" else vis
+    capsys.readouterr()
+    argv = ["chunk", str(one), "--size", "15", "--out", str(out)]
+    assert main(argv + ([] if how == "new folder" else [how])) == 0
+    assert f"one.obj: 청크 1개, 1 tris → {out}\n" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("how", MODES)
+def test_chunk_refuses_a_glb_part_with_no_faces_in_every_mode(chunked, tmp_path, capsys, how):
+    """A GLB part with no faces is refused like an OBJ with none (R235 x16: an OBJ-only check survived)."""
+    import numpy as np
+    import trimesh
+
+    obj, vis, own = chunked
+    glb = tmp_path / "nof.glb"
+    trimesh.Trimesh(vertices=np.eye(3), faces=np.zeros((0, 3), np.int64), process=False).export(glb)
+    out = tmp_path / "visual2" if how == "new folder" else vis
+    capsys.readouterr()
+    before = snapshot(vis)
+    argv = ["chunk", str(glb), "--size", "15", "--out", str(out)]
+    assert main(argv + ([] if how == "new folder" else [how])) == 2
+    assert capsys.readouterr().out == f"ERROR {glb}: {EMPTY}\n"
+    assert snapshot(vis) == before and not (tmp_path / "visual2").exists()
+
+
+@pytest.mark.parametrize("where", ["middle", "last"])
+def test_chunk_overwrite_refuses_an_empty_middle_or_last_of_three(chunked, tmp_path, capsys, where):
+    """--overwrite reads every part before it deletes, not only the first or the last (R235: every empty-part
+    case gave the empty file as the only input)."""
+    obj, vis, own = chunked
+    other = write_synthetic_obj(tmp_path / "other")
+    (other.parent / "alley.mtl").rename(other.parent / "alley2.mtl")
+    other.write_text(
+        other.read_text(encoding="utf-8").replace("mtllib alley.mtl", "mtllib alley2.mtl"), "utf-8"
+    )
+    empty = tmp_path / "empty.obj"
+    empty.write_bytes(b"")
+    parts = [obj, empty, other] if where == "middle" else [obj, other, empty]
+    capsys.readouterr()
+    before = snapshot(vis)
+    assert main(["chunk", *map(str, parts), "--size", "15", "--out", str(vis), "--overwrite"]) == 2
+    assert capsys.readouterr().out == f"ERROR {empty}: {EMPTY}\n"
+    assert snapshot(vis) == before

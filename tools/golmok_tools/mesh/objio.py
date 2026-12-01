@@ -96,6 +96,7 @@ class Mesh:
 _FACE_TOKEN = re.compile(r"^(-?\d+)(?:/(-?\d*)(?:/(-?\d+))?)?$")
 _BATCH = 200_000  # lines converted to arrays at a time: bounds the Python string/token lists while reading
 _TAGS = ("v ", "vt", "vn", "f ")
+_NO_DIGITS = str.maketrans("", "", "0123456789")  # a face line without its numbers: its form
 
 
 def _floats(lines: list[str], n: int) -> np.ndarray:
@@ -110,17 +111,20 @@ def _parse_faces(path, lines, meta) -> tuple[np.ndarray, np.ndarray]:
     """(F, 3, 3) indices [v, vt, vn] 0-based (-1 = missing) and (F,) material per triangle."""
     if not lines:
         return np.full((0, 3, 3), -1, np.int64), np.zeros(0, np.int64)
-    first = lines[0].split()[1]
+    toks = lines[0].split()
+    first = toks[1] if len(toks) > 1 else ""
     if "/" not in first:
         cols = [0]
     elif "//" in first:
         cols = [0, 2]
     else:
         cols = [0, 1, 2][: first.count("/") + 1]
-    # Fast path (RealityScan): all triangles, same token layout on every line, positive indices
-    n_slash, n_double = 3 * first.count("/"), 3 * first.count("//")
+    # Fast path (RealityScan): each line is the first one with other numbers (positive indices), and the first
+    # is three corners of one form; else the slow path reads the batch and checks each line (J-40i)
+    shape = lines[0].translate(_NO_DIGITS)
+    one_form = len(toks) == 4 and len({tok.translate(_NO_DIGITS) for tok in toks[1:]}) == 1
     arr = None
-    if all(ln.count("/") == n_slash and ln.count("//") == n_double for ln in lines):
+    if one_form and "".join(lines).translate(_NO_DIGITS) == shape * len(lines):
         try:
             flat = " ".join(ln[2:] for ln in lines).replace("/", " ").split()
             arr = np.asarray(flat, dtype=np.int64)
@@ -137,7 +141,7 @@ def _parse_faces(path, lines, meta) -> tuple[np.ndarray, np.ndarray]:
 
 def _parse_faces_slow(path, lines, meta):
     rows, mats = [], []
-    for line, (mat, nv, nvt, nvn) in zip(lines, meta, strict=True):
+    for line, (mat, nv, nvt, nvn, num) in zip(lines, meta, strict=True):
         toks = line.split()[1:]
         base = (nv, nvt, nvn)
         idx = []
@@ -154,6 +158,11 @@ def _parse_faces_slow(path, lines, meta):
                     if corner[k] < 0:
                         raise ValueError(f"{path}: face index {i} out of range in {line.strip()!r}")
             idx.append(corner)
+        # what an export cut off in the face lines leaves as its last line is refused, with its number (J-40i)
+        if len(idx) < 3:
+            raise ValueError(f"{path}: line {num}: face with fewer than 3 vertex indices (cut off?)")
+        if len({(c[1] >= 0, c[2] >= 0) for c in idx}) > 1:
+            raise ValueError(f"{path}: line {num}: face corners with and without vt/vn indices (cut off?)")
         for i in range(1, len(idx) - 1):  # fan triangulation
             rows.append([idx[0], idx[i], idx[i + 1]])
             mats.append(mat)
@@ -177,13 +186,17 @@ def read_obj(path: str | Path) -> Mesh:
     """Read a Wavefront OBJ (polygons are fan-triangulated; negative indices supported).
 
     Lines are converted to arrays every _BATCH lines, so peak memory stays near the size of the result.
+    A face line with fewer than three corners, or whose corners do not all have vt/vn indices alike - what an
+    export cut off in its face lines leaves as its last line - is a ValueError with the file and line number
+    (J-40i). A file cut exactly at a line end, or inside the last number of a line, reads as a valid shorter
+    mesh: nothing in the file tells, so compare the face count (inspect) with the exporter's.
     """
     path = Path(path)
     lines = {"v ": [], "vt": [], "vn": []}
     arrays = {"v ": [], "vt": [], "vn": []}
     width = {"v ": 3, "vt": 2, "vn": 3}
     face_lines: list[str] = []
-    face_meta: list[tuple[int, int, int, int]] = []  # material, v/vt/vn counts so far (negative indices)
+    face_meta: list[tuple[int, int, int, int, int]] = []  # material, v/vt/vn counts so far, line number
     f_cols: list[list[np.ndarray]] = [[], [], []]  # per batch: v, vt, vn index columns (F, 3)
     f_mats: list[np.ndarray] = []
     materials: list[str] = []
@@ -201,7 +214,7 @@ def read_obj(path: str | Path) -> Mesh:
         face_meta.clear()
 
     with open(path, encoding="utf-8-sig", errors="replace") as fh:  # -sig: drop a UTF-8 BOM
-        for line in fh:
+        for num, line in enumerate(fh, 1):
             tag = line[:2]
             if tag not in _TAGS:
                 # tabs / leading whitespace after or before the keyword are valid OBJ whitespace
@@ -225,7 +238,7 @@ def read_obj(path: str | Path) -> Mesh:
                 tag = line[:2]
             if tag == "f ":
                 face_lines.append(line)
-                face_meta.append((cur, nv, nvt, nvn))
+                face_meta.append((cur, nv, nvt, nvn, num))
                 if len(face_lines) >= _BATCH:
                     flush_faces()
                 continue
