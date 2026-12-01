@@ -16,12 +16,17 @@ comments, exhaustively over small lists:
 - HandleEvent: count 0 to 4, every mask and a null array, open and closed, cursor -2 to count + 1, the five
   events and two unknown values, current and default index -1 to count;
 - fixed tables written by hand (not from the mirror), and a walk through a six-entry roster whose last two
-  entries are unavailable.
-Skipped when no C++ compiler is on PATH (the purity check still runs).
+  entries are unavailable;
+- J-48b (R272): the header states that Available points at Count flags, the driver refuses a Count of real
+  flags above the 32 it holds, and every subprocess.run here has a time limit and fails with a message when a
+  compiler or driver hangs (time_limit) instead of blocking the CI job.
+Skipped when no C++ compiler is on PATH (the purity, contract and time limit checks still run).
 """
 
 from __future__ import annotations
 
+import ast
+import contextlib
 import re
 import shutil
 import subprocess
@@ -41,6 +46,18 @@ MACRO_NAMES = ("INDEX_NONE", "check", "verify", "ensure", "TEXT", "min", "max")
 OPEN, UP, DOWN, CONFIRM, CANCEL = range(5)
 EVENTS = (OPEN, UP, DOWN, CONFIRM, CANCEL, -1, 5)
 NULL = -1  # the driver's mask for a null Available pointer
+DRIVER_MAX_ROWS = 32  # MaxRows in the driver: the flags it holds
+COMPILE_TIMEOUT = 120  # seconds
+RUN_TIMEOUT = 60  # seconds; one driver run of the largest test takes well under a second
+
+
+@contextlib.contextmanager
+def time_limit(what: str):
+    """Turn a subprocess.run timeout into a test failure that says what hung."""
+    try:
+        yield
+    except subprocess.TimeoutExpired as e:
+        pytest.fail(f"{what} did not finish within {e.timeout} s: {e.cmd}", pytrace=False)
 
 
 @pytest.fixture(scope="module")
@@ -64,23 +81,29 @@ def driver(tmp_path_factory) -> Path:
         "-o",
         str(exe),
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    with time_limit("compiling the driver"):
+        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=COMPILE_TIMEOUT)
     assert res.returncode == 0 and not res.stderr.strip(), res.stdout + res.stderr
     return exe
 
 
+def run_text(driver: Path, lines: list[str]) -> list[str]:
+    with time_limit("the driver"):
+        out = subprocess.run(
+            [str(driver)],
+            input="\n".join(lines) + "\n",
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=True,
+            timeout=RUN_TIMEOUT,
+        ).stdout
+    assert len(out.splitlines()) == len(lines)
+    return out.splitlines()
+
+
 def run(driver: Path, lines: list[str]) -> list[list[int]]:
-    out = subprocess.run(
-        [str(driver)],
-        input="\n".join(lines) + "\n",
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        check=True,
-    ).stdout
-    rows = [[int(v) for v in line.split()] for line in out.splitlines()]
-    assert len(rows) == len(lines)
-    return rows
+    return [[int(v) for v in line.split()] for line in run_text(driver, lines)]
 
 
 def masks(count: int) -> list[int]:
@@ -188,6 +211,47 @@ def test_header_is_pure():
     assert tops and all(t.startswith(("inline ", "struct ", "enum class")) for t in tops), tops
 
 
+def test_header_states_the_flag_contract():
+    # R272: the header cannot check the length of Available; its comment is the contract that the screen (P8)
+    # and the driver keep
+    text = HEADER.read_text(encoding="utf-8")
+    assert "Available points at Count flags; it may be\n// nullptr, and then no row is available." in text
+
+
+# ---- time limits (J-48b, R272) -----------------------------------------------------------------------------
+
+
+def test_a_hung_subprocess_fails_with_a_message():
+    sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
+    with pytest.raises(pytest.fail.Exception, match=r"^a sleeper did not finish within 0\.5 s: \["):
+        with time_limit("a sleeper"):
+            subprocess.run(sleeper, capture_output=True, timeout=0.5)
+
+
+def test_every_subprocess_call_has_a_time_limit():
+    tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+
+    def runs(node: ast.AST) -> set[ast.Call]:
+        return {
+            n for n in ast.walk(node) if isinstance(n, ast.Call) and ast.unparse(n.func) == "subprocess.run"
+        }
+
+    def limited(node: ast.With) -> bool:
+        return any(
+            isinstance(i.context_expr, ast.Call) and ast.unparse(i.context_expr.func) == "time_limit"
+            for i in node.items
+        )
+
+    calls = runs(tree)
+    assert len(calls) == 3  # the compiler, the driver, the sleeper above
+    for call in calls:
+        [limit] = [k.value for k in call.keywords if k.arg == "timeout"]
+        value = limit.value if isinstance(limit, ast.Constant) else globals()[ast.unparse(limit)]
+        assert isinstance(value, (int, float)) and 0 < value <= COMPILE_TIMEOUT, ast.unparse(call)
+    inside = set().union(*(runs(w) for w in ast.walk(tree) if isinstance(w, ast.With) and limited(w)))
+    assert inside == calls
+
+
 # ---- exhaustive cross-checks -------------------------------------------------------------------------------
 
 
@@ -259,6 +323,29 @@ def test_handle_event_matches_mirror(driver):
 
 
 # ---- fixed tables (written by hand) ------------------------------------------------------------------------
+
+
+def test_driver_refuses_more_flags_than_it_holds(driver):
+    assert f"constexpr int MaxRows = {DRIVER_MAX_ROWS};" in DRIVER_SRC.read_text(encoding="utf-8")
+    over = DRIVER_MAX_ROWS + 1
+    cases = [
+        (f"first {over} 0", "refused count"),  # every flag command with more real flags than the driver holds
+        (f"sel {over} 1 0", "refused count"),
+        (f"init {over} 1 0 0", "refused count"),
+        (f"move {over} 1 0 1", "refused count"),
+        (f"event {over} 1 0 -1 0 0 0", "refused count"),
+        (f"first {over} {NULL}", "-1"),  # a null array holds no flags: any Count runs
+        (f"event {over} {NULL} 0 -1 0 0 0", "1 -1 -1"),
+        (f"win {over} 4 32 0", "29 4"),  # no flags at all
+        (f"first {DRIVER_MAX_ROWS} 0", "-1"),  # all the flags the driver holds
+        (f"sel {DRIVER_MAX_ROWS} {1 << 30} 30", "1"),
+        (f"move {DRIVER_MAX_ROWS} {1 << 30 | 1} 30 1", "0"),  # reads row 31, wraps to row 0
+        ("first 0 5", "-1"),  # Count 0: no rows
+        ("sel 0 5 0", "0"),
+        ("event 0 5 0 -1 0 0 0", "1 -1 -1"),
+        ("bogus 1", "unknown"),
+    ]
+    assert run_text(driver, [c for c, _ in cases]) == [w for _, w in cases]
 
 
 def test_move_wraps_and_skips_unavailable_rows(driver):
