@@ -120,6 +120,7 @@ D-019는 약관 동의·계정 가입·로그인·지출을 소유자 몫으로 
 | `.\tools\ue\build.ps1 [-Config Development]` | `tools/ue/build.sh [Config]` | `Engine/Build/BatchFiles/Mac/Build.sh GolmokEditor Mac <Config> -Project=… -WaitMutex` [미확인, §8 #4] |
 | `.\tools\ue\generate-project-files.ps1` | `tools/ue/generate-project-files.sh` | Xcode 워크스페이스 `Golmok (Mac).xcworkspace`를 만든다. 일상 빌드에는 필요 없다 |
 | `.\tools\ue\open-editor.ps1` | `tools/ue/open-editor.sh` | `open -a "<엔진>/Engine/Binaries/Mac/UnrealEditor.app" --args "<uproject>"`(기다리지 않음) |
+| (없음 — Mac 전용, J-47) | `tools/ue/play.sh [맵] [--res WxH]` | 에디터가 아니라 게임으로 창에 띄운다: `open -n -a "<엔진>/Engine/Binaries/Mac/UnrealEditor.app" --args "<uproject>" <맵> -game -windowed -ResX=… -ResY=…`(기다리지 않음, 기본 1920x1080). 맵을 주지 않으면 `L_Basemap_Yeonnam.umap`(생성 레벨, git에 없음)이 있으면 그것, 없으면 `L_Dev`, 둘 다 없으면 만드는 명령을 알리고 종료 코드 1. `/`로 시작하지 않는 이름은 `/Game/Golmok/Maps/` 아래로 읽고, `/Game/…` 맵은 `unreal/Golmok/Content` 아래 `.umap`이 대소문자까지 같아야 한다(`/Engine/…` 같은 다른 뿌리는 확인 없이 넘긴다). `play.ps1`은 없다 |
 | `.\tools\ue\test.ps1 [-Filter F] [-SetupDevLevel]` | `tools/ue/test.sh [--filter F] [--setup-dev-level] [--rhi]` | `--rhi`는 `-nullrhi` 없이 실제 Metal로 돌린다(nullrhi가 Mac에서 안 되거나 렌더가 필요한 테스트용). 결과 판정(index.json, 상태 열)은 같다 |
 | `.\tools\ue\package.ps1 [-Config C] [-OutDir D]` | `tools/ue/package.sh [Config] [--out-dir DIR]` | `RunUAT.sh BuildCookRun -platform=Mac`, 기본 출력 `build/Mac`. `GOLMOK_PKG_DIR` 규칙은 같다(끝의 `/`를 뗀다) |
 | `.\tools\ue\add-mannequin.ps1` | `tools/ue/add-mannequin.sh` | 같은 템플릿 폴더(`Templates/TemplateResources/High/Characters/Content`)를 `cp -R` |

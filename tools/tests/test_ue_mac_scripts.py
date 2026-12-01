@@ -6,6 +6,8 @@
   with spaces ("Epic Games"): stub Build.sh / RunUAT.sh / UnrealEditor-Cmd record their argv and the
   DEVELOPER_DIR they were called with, and the add-gasp job file; the editor stub writes the automation
   report or the add-gasp step report. Skipped on Windows.
+- play.sh (J-47) is Mac only: it has no .ps1, so it is in MAC_ONLY, not in SCRIPTS (the eight ports of the
+  .ps1 files stay pinned there); the text and syntax checks run on both tuples.
 """
 
 from __future__ import annotations
@@ -33,6 +35,8 @@ SCRIPTS = (
     "add-mannequin.sh",
     "add-gasp.sh",
 )
+MAC_ONLY = ("play.sh",)
+ALL_SCRIPTS = SCRIPTS + MAC_ONLY
 posix_only = pytest.mark.skipif(
     sys.platform == "win32" or not shutil.which("bash"), reason="needs POSIX bash"
 )
@@ -52,11 +56,12 @@ def _code(name: str) -> str:
 
 def test_every_ps1_has_a_bash_port():
     ports = {p.name for p in UE_DIR.glob("*.sh")}
-    assert ports == set(SCRIPTS)
+    assert ports == set(ALL_SCRIPTS)
     assert {p.stem for p in UE_DIR.glob("*.ps1")} == {Path(n).stem for n in SCRIPTS}
+    assert len(SCRIPTS) == 8 and not set(SCRIPTS) & set(MAC_ONLY)  # J-47: the eight ports stay pinned
 
 
-@pytest.mark.parametrize("name", SCRIPTS)
+@pytest.mark.parametrize("name", ALL_SCRIPTS)
 def test_scripts_are_lf_bash32_and_source_common(name):
     raw = (UE_DIR / name).read_bytes()
     assert b"\r" not in raw and not raw.startswith(b"\xef\xbb\xbf"), name
@@ -173,7 +178,7 @@ class Env:
         self.repo = tmp_path / repo_name
         ue = self.repo / "tools" / "ue"
         ue.mkdir(parents=True)
-        for name in SCRIPTS:
+        for name in ALL_SCRIPTS:
             shutil.copy2(UE_DIR / name, ue / name)
         shutil.copytree(UE_DIR / "gasp", ue / "gasp")
         project = self.repo / "unreal" / "Golmok"
@@ -274,7 +279,7 @@ def gasp_env(tmp_path):
 
 
 @posix_only
-@pytest.mark.parametrize("name", SCRIPTS)
+@pytest.mark.parametrize("name", ALL_SCRIPTS)
 def test_bash_syntax(name):
     result = subprocess.run(["bash", "-n", str(UE_DIR / name)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -314,7 +319,7 @@ def test_build_passes_config_and_project(env):
 
 @posix_only
 def test_scripts_never_set_developer_dir_themselves():
-    for name in SCRIPTS:
+    for name in ALL_SCRIPTS:
         assert not re.search(r"(?<![\w:])DEVELOPER_DIR=", _code(name)), name
         assert "export DEVELOPER_DIR" not in _code(name), name
         assert "unset DEVELOPER_DIR" not in _code(name), name
@@ -391,6 +396,107 @@ def test_open_editor_uses_open_without_waiting(env):
     assert call["exe"] == str(env.bin / "open")
     app = env.engine / "Engine" / "Binaries" / "Mac" / "UnrealEditor.app"
     assert call["argv"] == ["-n", "-a", str(app), "--args", env.project]
+
+
+# --- play.sh (J-47): the game in a window, through `open` like open-editor.sh ---
+
+
+def _umap(env: Env, *names: str) -> None:
+    for name in names:
+        path = env.content / f"{name}.umap"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x", encoding="utf-8")
+
+
+def _play_argv(env: Env, game_map: str, res_x: str = "1920", res_y: str = "1080") -> list[str]:
+    app = env.engine / "Engine" / "Binaries" / "Mac" / "UnrealEditor.app"
+    return ["-n", "-a", str(app), "--args", env.project, game_map, "-game", "-windowed", f"-ResX={res_x}",
+            f"-ResY={res_y}"]  # fmt: skip
+
+
+@posix_only
+def test_play_without_a_map_prefers_the_basemap_level(env):
+    _umap(env, "Golmok/Maps/L_Dev", "Golmok/Maps/L_Basemap_Yeonnam")
+    result = env.run("play.sh")
+    assert result.returncode == 0, result.stderr
+    (call,) = env.calls()
+    assert call["exe"] == str(env.bin / "open")
+    assert call["argv"] == _play_argv(env, "/Game/Golmok/Maps/L_Basemap_Yeonnam")
+    assert "Play: /Game/Golmok/Maps/L_Basemap_Yeonnam (1920x1080)" in result.stdout.splitlines()
+
+
+@posix_only
+def test_play_without_a_map_falls_back_to_l_dev(env):
+    _umap(env, "Golmok/Maps/L_Dev", "Golmok/Maps/L_Basemap_Seoul")
+    result = env.run_relative("play.sh", CDPATH=f".:{env.root}")
+    assert result.returncode == 0, result.stderr
+    assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/L_Dev")
+    assert "Play: /Game/Golmok/Maps/L_Dev (1920x1080)" in result.stdout.splitlines()
+
+
+@posix_only
+def test_play_without_any_level_names_the_commands_that_make_them(env):
+    _umap(env, "Golmok/Maps/L_ZoneTest", "Golmok/Maps/l_dev")
+    result = env.run("play.sh")
+    assert result.returncode == 1 and env.calls() == []
+    assert "play: no level to play - neither L_Basemap_Yeonnam.umap nor L_Dev.umap is in" in result.stderr
+    assert "  L_Dev:             ./tools/ue/test.sh --setup-dev-level\n" in result.stderr
+    assert 'b.run(r"<basemap folder>", level="/Game/Golmok/Maps/L_Basemap_Yeonnam")\n' in result.stderr
+
+
+@posix_only
+def test_play_named_map_and_window_size(env):
+    _umap(env, "Golmok/Maps/L_Dev", "Golmok/Maps/L_Basemap_Yeonnam", "Golmok/Maps/Sub/L_Sub", "L_Top")
+    cases = (
+        (("L_Dev",), "/Game/Golmok/Maps/L_Dev", "1920", "1080"),
+        (("/Game/Golmok/Maps/L_Dev",), "/Game/Golmok/Maps/L_Dev", "1920", "1080"),
+        (("--res", "1280x720", "L_Dev"), "/Game/Golmok/Maps/L_Dev", "1280", "720"),
+        (("L_Dev", "--res=2560x1440"), "/Game/Golmok/Maps/L_Dev", "2560", "1440"),
+        (("Sub/L_Sub",), "/Game/Golmok/Maps/Sub/L_Sub", "1920", "1080"),
+        (("/Game/L_Top",), "/Game/L_Top", "1920", "1080"),
+        (("/Engine/Maps/Entry",), "/Engine/Maps/Entry", "1920", "1080"),
+    )
+    for args, game_map, res_x, res_y in cases:
+        result = env.run("play.sh", *args)
+        assert result.returncode == 0, (args, result.stderr)
+        assert env.calls()[-1]["argv"] == _play_argv(env, game_map, res_x, res_y), args
+        assert f"Play: {game_map} ({res_x}x{res_y})" in result.stdout.splitlines(), args
+        unchecked = "play: /Engine/Maps/Entry is not under /Game - not checked here"
+        assert (unchecked in result.stderr) == (game_map == "/Engine/Maps/Entry"), args
+    assert len(env.calls()) == len(cases)
+
+
+@posix_only
+def test_play_refuses_a_missing_map_and_bad_arguments(env):
+    _umap(env, "Golmok/Maps/L_Dev")
+    maps = env.content / "Golmok" / "Maps"
+    cases = (
+        (("L_Nope",), f"play: map not found: /Game/Golmok/Maps/L_Nope (no {maps}/L_Nope.umap)"),
+        (("l_dev",), f"play: map not found: /Game/Golmok/Maps/l_dev (no {maps}/l_dev.umap)"),
+        (("/Game/Golmok/Maps/L_Dev.L_Dev",), "play: not a map name: '/Game/Golmok/Maps/L_Dev.L_Dev'"),
+        (("../L_Dev",), "play: not a map name: '/Game/Golmok/Maps/../L_Dev'"),
+        (("",), "play: not a map name: '/Game/Golmok/Maps/'"),
+        (("/Game",), "play: not a map name: '/Game'"),
+        (("L_Dev", "L_Dev"), "play: unexpected argument L_Dev"),
+        (("--bogus",), "play: unknown option --bogus"),
+        (("--res",), "play: --res needs a value"),
+        (("--res", "1280"), "play: --res must be WxH, for example 1920x1080 (got '1280')"),
+        (("--res=0x720",), "play: --res must be WxH, for example 1920x1080 (got '0x720')"),
+        (("--res", "1280x720x2"), "play: --res must be WxH, for example 1920x1080 (got '1280x720x2')"),
+    )
+    for args, message in cases:
+        result = env.run("play.sh", *args)
+        assert result.returncode == 1 and result.stderr == message + "\n", (args, result.stderr)
+        assert result.stdout == "", args
+    assert env.calls() == []
+
+
+@posix_only
+def test_play_reports_a_failed_open(env):
+    _umap(env, "Golmok/Maps/L_Dev")
+    failed = env.run("play.sh", FAKE_RC="3")
+    assert failed.returncode == 1 and failed.stderr == "play: open failed (3)\n"
+    assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/L_Dev")
 
 
 def _package_dir(env: Env, *args: str, **extra: str) -> tuple[subprocess.CompletedProcess, str]:
