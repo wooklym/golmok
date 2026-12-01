@@ -737,3 +737,44 @@ def test_feet_search_takes_the_highest_floor_within_a_step(how, shelf, standable
         else:
             with pytest.raises(wc.WalkcheckError, match="^start floor at z 0.000 is not standable"):
                 run(parts, rings=rings, start=start)
+
+
+# -- J-41h: the upper end of the J-41c cut on a coarse grid, wall samples in the square they lie in (R239)
+
+
+CUT_END = [(0.7, 0.0, 1.837, 1.839, 2), (0.7, 0.0, 1.842, 2.5, 1), (0.1, 0.25, 0.49, 0.5, 2)]
+
+
+@pytest.mark.parametrize(
+    ("spacing", "kerb", "bottom", "top", "comps"), CUT_END, ids=["s70-1.837", "s70-1.842", "s10-kerb-0.49"]
+)
+@pytest.mark.parametrize("how", ["", "swap"], ids=["x", "y"])
+def test_cut_upper_end(how, spacing, kerb, bottom, top, comps):
+    """The board of test_board_over_the_lower_floor_by_height at 80 placements 1 cm apart (edge 5.0005 +
+    0.01 k, the grid fixed), along y as well. At --spacing 0.70 a board from 1.837 m splits the street and one
+    from 1.842 m does not: the cut's upper end lies between them (1.84 m). On the 0.10 m grid a sample more
+    than 0.5 m above the lower floor in either cell also keeps that floor from standing, so only a coarse grid
+    shows this end; on the 0.10 m grid a board 0.49 to 0.50 m above the street on a 0.25 m kerb splits it."""
+    for k in range(80):
+        e = 5.0005 + 0.01 * k
+        parts = [ribbon([(0, 0), (e, 0), (e, kerb), (10, kerb)]), board(e + 0.005, bottom, top)]
+        parts, rings, start = turned(how, parts, STREET, START)
+        v, f = join(*parts)
+        assert len(wc.check(v, f, rings, start, "spawn", spacing)["components"]) == comps, k
+
+
+SQUARES = [(0.099, 0, 2), (0.101, 1, 0), (0.132, 1, 0), (0.135, 1, 1), (0.165, 1, 1), (0.168, 1, 2)]
+
+
+@pytest.mark.parametrize(("at", "cell", "square"), SQUARES)
+@pytest.mark.parametrize("axis", [0, 1], ids=["x", "y"])
+def test_wall_samples_lie_in_their_own_square(axis, at, cell, square):
+    """A vertical face 1 to 2 mm before or after a boundary of the 0.10 m cells' squares (a third of a cell
+    apart): every sample of it goes to the cell and the square it lies in, not a tenth of a square (3.3 mm)
+    further (R234 m15 and m26, which no scene test sees)."""
+    p = [(at, 0.05, 0.0), (at, 0.95, 0.0), (at, 0.95, 1.0), (at, 0.05, 1.0)]
+    v = np.array([(y, x, z) if axis else (x, y, z) for x, y, z in p], float)
+    cells, _, parts = wc._wall_samples(v, np.array([(0, 1, 2), (0, 2, 3)]), (0.0, 0.0, 0.1, 10, 10))
+    along = cells // 10 if axis else cells % 10
+    third = parts // 3 if axis else parts % 3
+    assert len(cells) > 0 and set(along.tolist()) == {cell} and set(third.tolist()) == {square}
