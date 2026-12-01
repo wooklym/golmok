@@ -7,7 +7,8 @@ shadowed variables as errors). Checked against a Python mirror written from the 
 - markers: NW / SE corners through the bbox -> pixel formula (linear and Web Mercator), per-axis growth
   to the minimum size around the middle, closed on-texture test, interior / other-region zones not
   travelable, visited / current flags, non-finite or inverted bboxes and invalid textures give all-zero
-  invalid markers (GolmokMapMath's invalid rule);
+  invalid markers (GolmokMapMath's invalid rule, and a Web Mercator texture whose two ends lie beyond the
+  same +-85.0511 deg clamp: one Mercator row, no height in pixels);
 - hit test: smallest containing rect, then nearest centre within the radius, earlier marker on ties,
   travelable-only for a click;
 - heading: 90 - yaw (east 0 -> 90, north 90 -> 0), and on a texture with non-square ground pixels the
@@ -124,8 +125,9 @@ def finite(*xs) -> bool:
     return all(math.isfinite(x) for x in xs)
 
 
-def tex_ok(tex, w, h) -> bool:
-    return finite(*tex) and tex[2] > tex[0] and tex[3] > tex[1] and w > 0 and h > 0
+def tex_ok(tex, w, h, merc) -> bool:
+    ok = finite(*tex) and tex[2] > tex[0] and tex[3] > tex[1] and w > 0 and h > 0
+    return ok and (not merc or merc_y(tex[1]) > merc_y(tex[3]))
 
 
 def grow(lo, hi, size):
@@ -148,7 +150,7 @@ def mirror_markers(tex, w, h, merc, zones, current, minpx):
             current=int(i == current),
             travel=0,
         )
-        if tex_ok(tex, w, h) and finite(west, south, east, north) and east >= west and north >= south:
+        if tex_ok(tex, w, h, merc) and finite(west, south, east, north) and east >= west and north >= south:
             x0, y0 = to_pixel(tex, w, h, merc, west, north)
             x1, y1 = to_pixel(tex, w, h, merc, east, south)
             x0, x1 = grow(x0, x1, minpx)
@@ -427,6 +429,40 @@ def test_non_finite_and_inverted_inputs_give_invalid_markers(driver):
             assert l2p == [0.0, 0.0, 0.0]
 
 
+def test_mercator_texture_with_both_ends_past_the_clamp_is_invalid(driver):
+    # Both ends beyond the same +-85.0511 deg: MercatorY clamps them to one row, so the Web Mercator texture
+    # has no height in pixels (LonLatToPixel would divide by zero) - invalid like an inverted bbox. As a
+    # linear texture the same bbox is fine.
+    zone_n = (126.2, 86.5, 126.4, 87.0, False, True, False)
+    zone_s = (126.2, -87.0, 126.4, -86.5, False, True, False)
+    for tex, zone in [((126.0, 86.0, 127.0, 88.0), zone_n), ((126.0, -88.0, 127.0, -86.0), zone_s)]:
+        lat = 0.5 * (zone[1] + zone[3])
+        rows = run(
+            driver,
+            [
+                markers_cmd(tex, 1024, 1024, 1, [zone], 0, 0.0),
+                f"player {fmt(*tex)} 1024 1024 1 {fmt(126.5, lat, 30.0)}",
+                markers_cmd(tex, 1024, 1024, 0, [zone], 0, 0.0),
+                f"player {fmt(*tex)} 1024 1024 0 {fmt(126.5, lat, 30.0)}",
+            ],
+        )
+        (m,) = parse_markers(rows[0])
+        assert (m["valid"], m["on"], m["travel"], m["rect"], m["c"]) == (0, 0, 0, (0.0,) * 4, (0.0, 0.0))
+        assert (m["visited"], m["current"]) == (1, 1)  # caller flags pass through
+        assert_markers([m], mirror_markers(tex, 1024, 1024, 1, [zone], 0, 0.0))
+        assert rows[1] == [0.0, 0.0, 0.0, 0.0, 0.0]
+        (m,) = parse_markers(rows[2])
+        assert (m["valid"], m["on"], m["travel"]) == (1, 1, 1) and finite(*m["rect"], *m["c"])
+        assert_markers([m], mirror_markers(tex, 1024, 1024, 0, [zone], 0, 0.0))
+        assert rows[3][3:] == [1.0, 1.0] and finite(*rows[3][:3])
+    # One end past the clamp, or the ends on both sides of the equator past it: a Mercator height, valid.
+    for tex in [(126.0, 84.0, 127.0, 88.0), (126.0, -86.0, 127.0, 86.0)]:
+        (row,) = run(driver, [markers_cmd(tex, 1024, 1024, 1, [zone_n], 0, 0.0)])
+        (m,) = parse_markers(row)
+        assert m["valid"] == 1 and finite(*m["rect"], *m["c"])
+        assert_markers([m], mirror_markers(tex, 1024, 1024, 1, [zone_n], 0, 0.0))
+
+
 # ---- hit test ----------------------------------------------------------------------------------------------
 
 
@@ -635,9 +671,11 @@ def test_fit_scale_and_centered_view(driver):
             f"fit {fmt(1280, 720, float('nan'), 1536)}",
             f"fit {fmt(1280, -1, 2048, 1536)}",
             f"fit {fmt(1280, 720, 0, 1536)}",
+            f"fit {fmt(1280, 720, 2048, 0)}",
+            f"fit {fmt(1280, 720, 2048, -1)}",
         ],
     )
-    assert bad == [[0.0, 0.0]] * 4
+    assert bad == [[0.0, 0.0]] * 6
     centre = run(driver, [view_cmd("t2v", f, (1.0, f[2] / 2, f[3] / 2), f[2] / 2, f[3] / 2) for f in FRAMES])
     for f, (sx, sy, ok) in zip(FRAMES, centre, strict=True):
         assert (
