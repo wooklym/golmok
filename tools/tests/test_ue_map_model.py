@@ -2,17 +2,22 @@
 
 The header has no Unreal dependency, so fixtures/ue/mapmodel_driver.cpp compiles it (with GolmokMapMath.h)
 into a small stdin/stdout driver, built with -Wshadow -Wconversion on top of the travel-math flags (UE builds
-shadowed variables as errors). Checked against a Python mirror written from the formulas, not the header:
+shadowed variables as errors). Checked against a Python mirror: the markers, pixels and headings are
+written from the formulas, while the hit test mirror (mirror_hit) is HitTest ported line by line, so it
+checks the driver against the same rules, not against an independent derivation:
 
 - markers: NW / SE corners through the bbox -> pixel formula (linear and Web Mercator), per-axis growth
   to the minimum size around the middle, closed on-texture test, interior / other-region zones not
-  travelable, visited / current flags, non-finite or inverted bboxes and invalid textures give all-zero
-  invalid markers (GolmokMapMath's invalid rule, and a Web Mercator texture whose two ends lie beyond the
-  same +-85.0511 deg clamp: one Mercator row, no height in pixels);
+  travelable, visited / current flags, non-finite or inverted bboxes and invalid textures give invalid
+  markers that keep only Index and the caller flags (GolmokMapMath's invalid rule, and a Web Mercator
+  texture with no Mercator height: both ends beyond the same +-85.0511 deg clamp, or one ulp high), and
+  so do finite inputs whose corners or centre are not finite (a +-1e308 bbox, a texture 1e-310 deg
+  wide, an infinite minimum size, a centre that overflows);
 - hit test: smallest containing rect, then nearest centre within the radius, earlier marker on ties,
   travelable-only for a click;
 - heading: 90 - yaw (east 0 -> 90, north 90 -> 0), and on a texture with non-square ground pixels the
-  direction of a 1 cm ground step through GolmokMapMath::LonLatToPixel;
+  direction of a 1 cm ground step through GolmokMapMath::LonLatToPixel; the player marker is invalid
+  (all zero) for non-finite input and for a non-finite pixel position;
 - view: fit scale, texture <-> view round trips, ZoomAt keeps the point under the cursor fixed (1e-9),
   pan, ClampView keeps the viewport inside the texture and reaches its edges;
 - the committed synthetic Zone Index (z_synthetic_001 / _interior / 002) on a texture around it.
@@ -155,9 +160,11 @@ def mirror_markers(tex, w, h, merc, zones, current, minpx):
             x1, y1 = to_pixel(tex, w, h, merc, east, south)
             x0, x1 = grow(x0, x1, minpx)
             y0, y1 = grow(y0, y1, minpx)
-            m.update(rect=(x0, y0, x1, y1), c=(0.5 * (x0 + x1), 0.5 * (y0 + y1)), valid=1)
-            m["on"] = int(x1 >= 0.0 and x0 <= w and y1 >= 0.0 and y0 <= h)
-            m["travel"] = int(not interior and not outside)
+            c = (0.5 * (x0 + x1), 0.5 * (y0 + y1))
+            if finite(x0, y0, x1, y1, *c):
+                m.update(rect=(x0, y0, x1, y1), c=c, valid=1)
+                m["on"] = int(x1 >= 0.0 and x0 <= w and y1 >= 0.0 and y0 <= h)
+                m["travel"] = int(not interior and not outside)
         out.append(m)
     return out
 
@@ -461,6 +468,84 @@ def test_mercator_texture_with_both_ends_past_the_clamp_is_invalid(driver):
         (m,) = parse_markers(row)
         assert m["valid"] == 1 and finite(*m["rect"], *m["c"])
         assert_markers([m], mirror_markers(tex, 1024, 1024, 1, [zone_n], 0, 0.0))
+
+
+def test_mercator_texture_one_ulp_high_is_invalid(driver):
+    # MercatorY rounds both ends of a texture one ulp high at 37.5 deg to one value: no Mercator height, so
+    # the marker and the player are invalid; the same bbox as a linear texture has a height and stays valid.
+    north = math.nextafter(37.5, 90.0)
+    tex = (126.0, 37.5, 127.0, north)
+    zone = (126.2, 37.5, 126.4, north, False, True, False)
+    rows = run(
+        driver,
+        [
+            markers_cmd(tex, 1024, 1024, 1, [zone], 0, 0.0),
+            f"player {fmt(*tex)} 1024 1024 1 {fmt(126.5, 37.5, 30.0)}",
+            markers_cmd(tex, 1024, 1024, 0, [zone], 0, 0.0),
+        ],
+    )
+    (m,) = parse_markers(rows[0])
+    assert (m["index"], m["valid"], m["on"], m["travel"]) == (0, 0, 0, 0)
+    assert (m["rect"], m["c"], m["visited"], m["current"]) == ((0.0,) * 4, (0.0, 0.0), 1, 1)
+    assert_markers([m], mirror_markers(tex, 1024, 1024, 1, [zone], 0, 0.0))
+    assert rows[1] == [0.0] * 5
+    (m,) = parse_markers(rows[2])
+    assert m["valid"] == 1 and finite(*m["rect"], *m["c"])
+    assert_markers([m], mirror_markers(tex, 1024, 1024, 0, [zone], 0, 0.0))
+
+
+def test_finite_inputs_with_non_finite_pixels_give_invalid_markers(driver):
+    # Finite but absurd inputs whose corners come out infinite (or whose centre overflows): invalid like a
+    # non-finite bbox, keeping Index and the caller flags (a marker at +-inf would hold every click point).
+    tex = (126.0, 37.0, 127.0, 38.0)
+    good = (126.2, 37.2, 126.3, 37.3, False, True, False)
+    wide = (-1e308, 37.2, 1e308, 37.3, False, True, False)  # x corners -inf / +inf, centre NaN
+    tall = (126.2, -1e308, 126.3, 1e308, False, True, False)  # y corners (linear); Mercator clamps them
+    narrow = (0.0, 0.0, 1e-310, 1.0)  # a texture 1e-310 deg wide
+    on_narrow = (0.0, 0.2, 1e-310, 0.3, False, True, False)
+    off_narrow = (0.5, 0.2, 0.6, 0.3, False, True, False)
+    thin = (0.0, 0.0, 1e-300, 1.0)  # 1 px over 1e-300 deg: corners 1e308 and 1.5e308 px, the centre overflows
+    on_thin = (0.0, 0.2, 1e-300, 0.3, False, True, False)
+    far = (1e8, 0.2, 1.5e8, 0.3, False, True, False)
+    cases = [
+        (tex, 1024, 0, [good, wide, tall], 0.0, [1, 0, 0]),
+        (tex, 1024, 1, [good, wide, tall], 0.0, [1, 0, 1]),
+        (narrow, 1024, 0, [on_narrow, off_narrow], 0.0, [1, 0]),
+        (thin, 1, 0, [on_thin, far], 0.0, [1, 0]),
+        (tex, 1024, 0, [good, good], float("inf"), [0, 0]),
+        (tex, 1024, 0, [good, good], 1e308, [1, 1]),
+        ((-1e308, -80.0, 1e308, 80.0), 1024, 0, [good, good], 0.0, [1, 1]),
+    ]
+    rows = run(driver, [markers_cmd(t, w, 1024, merc, zs, 1, minpx) for t, w, merc, zs, minpx, _ in cases])
+    for (t, w, merc, zs, minpx, want), row in zip(cases, rows, strict=True):
+        ms = parse_markers(row)
+        assert [m["valid"] for m in ms] == want
+        assert_markers(ms, mirror_markers(t, w, 1024, merc, zs, 1, minpx))
+        for i, m in enumerate(ms):
+            assert (m["index"], m["visited"], m["current"]) == (i, 1, int(i == 1))
+            if m["valid"]:
+                assert finite(*m["rect"], *m["c"])
+            else:
+                assert (m["on"], m["travel"], m["rect"], m["c"]) == (0, 0, (0.0,) * 4, (0.0, 0.0))
+
+
+def test_finite_inputs_with_non_finite_player_position_are_invalid(driver):
+    tex = (126.0, 37.0, 127.0, 38.0)
+    rows = run(
+        driver,
+        [
+            f"player {fmt(*tex)} 1024 1024 0 {fmt(1e308, 37.5, 30.0)}",  # x +inf
+            f"player {fmt(*tex)} 1024 1024 0 {fmt(126.5, 1e308, 30.0)}",  # y -inf (linear)
+            f"player {fmt(*tex)} 1024 1024 1 {fmt(-1e308, 37.5, 30.0)}",  # x -inf (Mercator)
+            f"player {fmt(0.0, 0.0, 1e-310, 1.0)} 1024 1024 0 {fmt(0.5, 0.5, 30.0)}",  # 1e-310 deg wide
+            f"player {fmt(0.0, -1e308, 1.0, 1e308)} 1024 1024 0 {fmt(0.5, 0.5, 30.0)}",  # finite px: valid
+            f"player {fmt(*tex)} 1024 1024 1 {fmt(126.5, 1e308, 30.0)}",  # Mercator clamps: valid
+        ],
+    )
+    for r in rows[:4]:
+        assert r == [0.0] * 5
+    for r in rows[4:]:
+        assert r[3] == 1.0 and finite(*r[:3])
 
 
 # ---- hit test ----------------------------------------------------------------------------------------------

@@ -34,7 +34,10 @@ namespace GolmokMapModel
 		bool bOutsideRegion = false; // another region, or no geo origin: listed, travel not supported (WP-15 §2)
 	};
 
-	/** Marker of ZoneInput Index. Rect in texture px, (X0, Y0) = north-west corner, grown to the minimum size. */
+	/**
+	 * Marker of ZoneInput Index. Rect in texture px, (X0, Y0) = north-west corner, grown to the minimum size. An invalid
+	 * marker keeps Index and the caller flags bVisited / bCurrent; everything else is zero.
+	 */
 	struct Marker
 	{
 		int Index = -1;
@@ -44,7 +47,7 @@ namespace GolmokMapModel
 		double Y1 = 0.0;
 		double Cx = 0.0;
 		double Cy = 0.0;
-		bool bValid = false;     // finite bbox with east >= west and north >= south on a valid texture; else all zero
+		bool bValid = false;     // finite bbox with east >= west and north >= south on a valid texture, and finite corners and centre
 		bool bOnTexture = false; // the rect meets the closed texture rectangle [0, Width] x [0, Height]
 		bool bVisited = false;
 		bool bCurrent = false;
@@ -58,8 +61,9 @@ namespace GolmokMapModel
 
 	/**
 	 * A texture bbox LonLatToPixel accepts (GolmokMapMath::IsValid), finite, with a positive pixel size. A Web Mercator one
-	 * also needs MercatorY(south) > MercatorY(north): when both ends lie beyond the same +-MaxMercatorLatDeg, MercatorY
-	 * clamps them to one row and LonLatToPixel would divide by zero (NaN y).
+	 * also needs MercatorY(south) > MercatorY(north), a Mercator height above zero in double. It is zero when both ends lie
+	 * beyond the same +-MaxMercatorLatDeg (MercatorY clamps them to one row) and when the bbox is so thin that MercatorY
+	 * rounds both ends to one value (one ulp high at 37.5 deg); LonLatToPixel would divide by zero (NaN y).
 	 */
 	inline bool IsValidTexture(const GolmokMapMath::BBox& Tex, int Width, int Height, bool bMercator)
 	{
@@ -90,12 +94,28 @@ namespace GolmokMapModel
 		{
 			return M;
 		}
-		GolmokMapMath::LonLatToPixel(Tex, Width, Height, bMercator, Zone.West, Zone.North, M.X0, M.Y0);
-		GolmokMapMath::LonLatToPixel(Tex, Width, Height, bMercator, Zone.East, Zone.South, M.X1, M.Y1);
-		GrowSpan(M.X0, M.X1, MinMarkerTexPx);
-		GrowSpan(M.Y0, M.Y1, MinMarkerTexPx);
-		M.Cx = 0.5 * (M.X0 + M.X1);
-		M.Cy = 0.5 * (M.Y0 + M.Y1);
+		double X0 = 0.0;
+		double Y0 = 0.0;
+		double X1 = 0.0;
+		double Y1 = 0.0;
+		GolmokMapMath::LonLatToPixel(Tex, Width, Height, bMercator, Zone.West, Zone.North, X0, Y0);
+		GolmokMapMath::LonLatToPixel(Tex, Width, Height, bMercator, Zone.East, Zone.South, X1, Y1);
+		GrowSpan(X0, X1, MinMarkerTexPx);
+		GrowSpan(Y0, Y1, MinMarkerTexPx);
+		const double Cx = 0.5 * (X0 + X1);
+		const double Cy = 0.5 * (Y0 + Y1);
+		// Finite inputs can still give non-finite pixels (a bbox of +-1e308, a texture 1e-310 deg wide, an infinite
+		// MinMarkerTexPx, corners so far out that the centre overflows): invalid like a non-finite bbox.
+		if (!IsFinite4(X0, Y0, X1, Y1) || !std::isfinite(Cx) || !std::isfinite(Cy))
+		{
+			return M;
+		}
+		M.X0 = X0;
+		M.Y0 = Y0;
+		M.X1 = X1;
+		M.Y1 = Y1;
+		M.Cx = Cx;
+		M.Cy = Cy;
 		M.bValid = true;
 		M.bOnTexture = M.X1 >= 0.0 && M.X0 <= static_cast<double>(Width) && M.Y1 >= 0.0 && M.Y0 <= static_cast<double>(Height);
 		M.bTravelable = !Zone.bInterior && !Zone.bOutsideRegion;
@@ -220,7 +240,7 @@ namespace GolmokMapModel
 		double Px = 0.0;
 		double Py = 0.0;
 		double HeadingDeg = 0.0;
-		bool bValid = false;     // valid texture and finite lon / lat; else all zero
+		bool bValid = false;     // valid texture, finite lon / lat and a finite pixel position; else all zero
 		bool bOnTexture = false; // LonLatToPixel's inside test (closed bbox)
 	};
 
@@ -231,7 +251,16 @@ namespace GolmokMapModel
 		{
 			return P;
 		}
-		P.bOnTexture = GolmokMapMath::LonLatToPixel(Tex, Width, Height, bMercator, LonDeg, LatDeg, P.Px, P.Py);
+		double Px = 0.0;
+		double Py = 0.0;
+		const bool bOn = GolmokMapMath::LonLatToPixel(Tex, Width, Height, bMercator, LonDeg, LatDeg, Px, Py);
+		if (!std::isfinite(Px) || !std::isfinite(Py))
+		{
+			return P;
+		}
+		P.Px = Px;
+		P.Py = Py;
+		P.bOnTexture = bOn;
 		P.HeadingDeg = HeadingOnTextureDeg(Tex, Width, Height, bMercator, LatDeg, YawDegEnu);
 		P.bValid = true;
 		return P;
