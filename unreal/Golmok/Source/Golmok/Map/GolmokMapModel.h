@@ -56,10 +56,15 @@ namespace GolmokMapModel
 		return std::isfinite(A) && std::isfinite(B) && std::isfinite(C) && std::isfinite(D);
 	}
 
-	/** A texture bbox LonLatToPixel accepts (GolmokMapMath::IsValid), finite, with a positive pixel size. */
-	inline bool IsValidTexture(const GolmokMapMath::BBox& Tex, int Width, int Height)
+	/**
+	 * A texture bbox LonLatToPixel accepts (GolmokMapMath::IsValid), finite, with a positive pixel size. A Web Mercator one
+	 * also needs MercatorY(south) > MercatorY(north): when both ends lie beyond the same +-MaxMercatorLatDeg, MercatorY
+	 * clamps them to one row and LonLatToPixel would divide by zero (NaN y).
+	 */
+	inline bool IsValidTexture(const GolmokMapMath::BBox& Tex, int Width, int Height, bool bMercator)
 	{
-		return IsFinite4(Tex.West, Tex.South, Tex.East, Tex.North) && GolmokMapMath::IsValid(Tex) && Width > 0 && Height > 0;
+		return IsFinite4(Tex.West, Tex.South, Tex.East, Tex.North) && GolmokMapMath::IsValid(Tex) && Width > 0 && Height > 0
+			&& (!bMercator || GolmokMapMath::MercatorY(Tex.South) > GolmokMapMath::MercatorY(Tex.North));
 	}
 
 	/** Grows [Lo, Hi] around its middle to MinSize when it is narrower (per axis; a NaN or negative MinSize grows nothing). */
@@ -80,7 +85,7 @@ namespace GolmokMapModel
 		M.Index = InIndex;
 		M.bVisited = Zone.bVisited;
 		M.bCurrent = InIndex == CurrentIndex;
-		if (!IsValidTexture(Tex, Width, Height) || !IsFinite4(Zone.West, Zone.South, Zone.East, Zone.North) || Zone.East < Zone.West
+		if (!IsValidTexture(Tex, Width, Height, bMercator) || !IsFinite4(Zone.West, Zone.South, Zone.East, Zone.North) || Zone.East < Zone.West
 			|| Zone.North < Zone.South)
 		{
 			return M;
@@ -195,7 +200,7 @@ namespace GolmokMapModel
 	inline double HeadingOnTextureDeg(const GolmokMapMath::BBox& Tex, int Width, int Height, bool bMercator, double LatDeg, double YawDegEnu)
 	{
 		const double CosLat = std::cos(GolmokMapMath::DegToRad(GolmokMapMath::ClampLat(LatDeg)));
-		if (!IsValidTexture(Tex, Width, Height) || !std::isfinite(LatDeg) || !std::isfinite(YawDegEnu) || !(CosLat > 0.0))
+		if (!IsValidTexture(Tex, Width, Height, bMercator) || !std::isfinite(LatDeg) || !std::isfinite(YawDegEnu) || !(CosLat > 0.0))
 		{
 			return HeadingScreenDeg(YawDegEnu);
 		}
@@ -222,7 +227,7 @@ namespace GolmokMapModel
 	inline PlayerMarker BuildPlayer(const GolmokMapMath::BBox& Tex, int Width, int Height, bool bMercator, double LonDeg, double LatDeg, double YawDegEnu)
 	{
 		PlayerMarker P;
-		if (!IsValidTexture(Tex, Width, Height) || !std::isfinite(LonDeg) || !std::isfinite(LatDeg))
+		if (!IsValidTexture(Tex, Width, Height, bMercator) || !std::isfinite(LonDeg) || !std::isfinite(LatDeg))
 		{
 			return P;
 		}
