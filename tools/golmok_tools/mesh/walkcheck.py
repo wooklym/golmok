@@ -17,12 +17,13 @@ axis-aligned ones, a passage 0.84 to 0.87 m wide opens or not with the grid alig
 a thin wall on a kerb edge counts 0 to about 0.4 m times the wall length too much area (by grid position).
 J-41f: a wall behind a kerb edge (kerb 0.10 to 0.25 m, top more than a step above the street and at most a
 step above the kerb top) reads by the distance of its front face from the edge and by the grid alignment, not
-by its height or thickness: 0.03 and 0.04 m behind blocked at every placement measured, 0.05 to 0.14 m
-blocked or passable by alignment, 0.15 m and more passable at every placement measured (the grid fixed, the
+by its height or thickness: 0.03 and 0.04 m behind blocked at every placement measured, 0.05 to 0.14 m blocked
+or passable by grid alignment and angle (0.05 m passable only turned 30 or 45 degrees, or with its front face
+exactly on a cell boundary - J-41g), 0.15 m and more passable at every placement measured (the grid fixed, the
 scene moved in 1 mm steps across a cell and turned 0, 30, 45 and 90 degrees). A top at most a step above the
-street reads passable and one more than a step above the kerb top blocked, at every distance measured. By a
-2D reading of UE's StepUp (J-41e design, not a PIE walk) walls 0.05 to 0.14 m behind may read passable where
-they cannot be climbed, on every kerb height, and from 0.15 m such walls are climbable, as read.
+street reads passable and one more than a step above the kerb top blocked, at every distance measured. By a 2D
+reading of UE's StepUp (J-41e design, not a PIE walk) walls 0.05 to 0.14 m behind may read passable where they
+cannot be climbed, on every kerb height, and from 0.15 m such walls are climbable, as read.
 
 Limits are the numbers in unreal/Golmok/Source/Golmok/Player/GolmokCharacter.cpp (InitCapsuleSize(42, 92),
 MaxStepHeight 25, SetWalkableFloorAngle(45)); tests/test_mesh_walkcheck.py pins them to those lines.
