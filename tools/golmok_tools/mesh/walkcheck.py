@@ -10,7 +10,9 @@ axis-aligned 0.9 m passage is open at any grid alignment at the default spacing;
 squares a third of the cell on a side, and a wall sample is moved to the centre of its square, at most 1.7 cm
 per axis at 0.10 m). J-41c: two neighbouring cells are not linked when either holds a wall sample more than
 a step and at most the capsule height (1.84 m) above the lower of their floors (a thin low wall on a kerb
-edge no longer reads as passable).
+edge no longer reads as passable). At 0.10 m a sample more than 0.5 m above the lower floor in either cell
+also keeps that floor from standing, so the 1.84 m end decides a link by itself only on a coarse grid (seen
+at --spacing 0.60 to 0.70 m, not at 0.10 to 0.50 m, in a board scene - J-41h).
 Not handled: a drop that can be walked down but not up splits the area (reachable means within a step both
 ways), a hole's edge flag follows the footprint and not the mesh boundary, slanted passages open less than
 axis-aligned ones, a passage 0.84 to 0.87 m wide opens or not with the grid alignment, and the low side of
@@ -18,12 +20,13 @@ a thin wall on a kerb edge counts 0 to about 0.4 m times the wall length too muc
 J-41f: a wall behind a kerb edge (kerb 0.10 to 0.25 m, top more than a step above the street and at most a
 step above the kerb top) reads by the distance of its front face from the edge and by the grid alignment, not
 by its height or thickness: 0.03 and 0.04 m behind blocked at every placement measured, 0.05 to 0.14 m blocked
-or passable by grid alignment and angle (0.05 m passable only turned 30 or 45 degrees, or with its front face
-exactly on a cell boundary - J-41g), 0.15 m and more passable at every placement measured (the grid fixed, the
-scene moved in 1 mm steps across a cell and turned 0, 30, 45 and 90 degrees). A top at most a step above the
-street reads passable and one more than a step above the kerb top blocked, at every distance measured. By a 2D
-reading of UE's StepUp (J-41e design, not a PIE walk) walls 0.05 to 0.14 m behind may read passable where they
-cannot be climbed, on every kerb height, and from 0.15 m such walls are climbable, as read.
+or passable by grid alignment and angle (0.05 m read passable at some placements turned 30 or 45 degrees and,
+axis-aligned, at one exact floating-point coordinate only - J-41h), 0.15 m and more passable at every
+placement measured (the grid fixed, the scene moved in 1 mm steps across a cell and turned 0, 30, 45 and 90
+degrees). A top at most a step above the street reads passable and one more than a step above the kerb top
+blocked, at every distance measured. By a 2D reading of UE's StepUp (J-41e design, not a PIE walk) walls 0.05
+to 0.14 m behind may read passable where they cannot be climbed, on every kerb height, and from 0.15 m such
+walls are climbable, as read.
 
 Limits are the numbers in unreal/Golmok/Source/Golmok/Player/GolmokCharacter.cpp (InitCapsuleSize(42, 92),
 MaxStepHeight 25, SetWalkableFloorAngle(45)); tests/test_mesh_walkcheck.py pins them to those lines.
