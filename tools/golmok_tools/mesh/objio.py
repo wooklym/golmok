@@ -189,8 +189,9 @@ def read_obj(path: str | Path) -> Mesh:
     A face line with fewer than three corners, or whose corners do not all have vt/vn indices alike - what an
     export cut off in its face lines leaves as its last line - is a ValueError with the file and line number
     (J-40i). A file cut exactly at a line end reads as a valid shorter mesh, and a line cut inside its last
-    number reads as a triangle with a smaller index (a wrong triangle while the index is in range); nothing in
-    the file tells, so compare the face count (inspect) with the exporter's (R242).
+    number reads as a face whose last index is another one (a wrong corner, UV or normal while that index is
+    in range; a cut relative index points to a later one, R257); nothing in the file tells, so compare the
+    face count (inspect) with the exporter's (R242).
     """
     path = Path(path)
     lines = {"v ": [], "vt": [], "vn": []}
