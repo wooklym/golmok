@@ -6,7 +6,7 @@ before those reads (R214). The OBJ reader takes 'keep in.obj' as an empty mesh, 
 read is pinned by its own test with a face line the reader refuses (R220 k05). chunk --overwrite reads every
 part before it deletes the old chunk set (J-40g); a part with no faces is refused in every mode (J-40h). A
 face line cut off (fewer than three corners, or corners of two forms) is refused by the OBJ reader with its
-line number, in every command that reads OBJ (J-40i).
+line number, in every command that reads OBJ (J-40i), also between good lines and in a v/vt/vn part (J-40j).
 """
 
 import os
@@ -429,6 +429,70 @@ def test_face_lines_off_the_fast_path_read_as_before(tmp_path):
     (tmp_path / "odd.obj").write_text(v + "f 1 2 3 4 \nf  2 3 -1", encoding="utf-8")
     plain, odd = read_obj(tmp_path / "plain.obj"), read_obj(tmp_path / "odd.obj")
     assert odd.f_v.tolist() == plain.f_v.tolist() == [[0, 1, 2], [0, 2, 3], [1, 2, 3]]
+
+
+V3 = "v 0 0 0\nv 1 0 0\nv 1 1 0\n"
+V4 = V3 + "v 0 1 0\n"
+VT3 = "vt 0 0\nvt 1 0\nvt 1 1\n"
+VN3 = "vn 0 0 1\nvn 0 1 0\nvn 1 0 0\n"
+ODD = {
+    "v/vt/vn, last line cut after the third vt index": (
+        V3 + VT3 + "vn 0 0 1\nf 1/1/1 2/2/1 3/3/1\nf 1/1/1 2/2/1 3/3",
+        9,
+        MIXED,
+    ),
+    "a short line in the middle": (V4 + "f 1 2 3\nf 1 2\nf 1 3 4\nf 2 3 4\n", 6, SHORT),
+    "a line of two forms in the middle": (
+        V4 + VT3 + "vt 0 1\nf 1/1 2/2 3/3\nf 1/1 3/3 4\nf 1/1 3/3 4/4\nf 2/2 3/3 4/4\n",
+        10,
+        MIXED,
+    ),
+    "f 1 2 3, f 1 2 3 4, f 1 2, f 1 2 3": (V4 + "f 1 2 3\nf 1 2 3 4\nf 1 2\nf 1 2 3\n", 7, SHORT),
+    "the only face line of two forms, v//vn second": (V3 + VT3 + VN3 + "f 1/1 2//2 3/3\n", 10, MIXED),
+    "the only face line of two forms, v//vn third": (V3 + VT3 + VN3 + "f 1/1 2/2 3//3\n", 10, MIXED),
+    "the only face line, four corners of two forms, count of three": (
+        V3 + VT3 + "vn 0 0 1\nf 1/1/1 2//1 3//1 1//1\n",
+        8,
+        MIXED,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", ODD)
+def test_a_cut_line_anywhere_in_the_face_lines_is_refused_with_its_number(tmp_path, capsys, case):
+    """The J-40i tests put the bad line last or alone, so a check of the last line only, of vt only, of the
+    shape of the last line only, of the first two corners, or of three corners passed them (R242 v05, v12,
+    v13, v03, m12, m18, m24, m15); a cut v/vt/vn line, a bad line between good ones and a first line of two
+    forms with the count of one form are each refused at their own line (J-40j)."""
+    text, num, why = ODD[case]
+    p = tmp_path / "odd.obj"
+    p.write_text(text, encoding="utf-8")
+    assert main(["inspect", str(p)]) == 2
+    assert capsys.readouterr().out == f"ERROR {p}: line {num}: {why}\n"
+
+
+def test_two_forms_of_one_shape_in_a_batch_read_as_the_slow_path_reads_them(tmp_path):
+    """'1//1' and '1/1/1' have one shape without digits, so a v//vn line and a v/vt/vn line pass the
+    shape test of the fast path; their count of numbers differs, so the size test sends the batch to the
+    slow path, which reads both triangles (R242 m16: without the size test the reshape failed) (J-40j)."""
+    from golmok_tools.mesh.objio import read_obj
+
+    p = tmp_path / "two.obj"
+    p.write_text(V3 + VT3 + "vn 0 0 1\nf 1//1 2//1 3//1\nf 1/1/1 2/2/1 3/3/1\n", encoding="utf-8")
+    mesh = read_obj(p)
+    assert mesh.f_v.tolist() == [[0, 1, 2], [0, 1, 2]] and mesh.f_vt is None
+    assert mesh.f_vn.tolist() == [[0, 0, 0], [0, 0, 0]]
+
+
+def test_negative_indices_in_lines_of_one_shape_read_as_relative(tmp_path):
+    """Lines of one shape with negative (relative) indices pass the shape test of the fast path; the test for
+    positive numbers sends them to the slow path, which counts back from the vertices read so far (R242 m17:
+    without that test they were read as negative indices and refused) (J-40j)."""
+    from golmok_tools.mesh.objio import read_obj
+
+    p = tmp_path / "rel.obj"
+    p.write_text(V4 + "f -4 -3 -2\nf -4 -2 -1\n", encoding="utf-8")
+    assert read_obj(p).f_v.tolist() == [[0, 1, 2], [0, 2, 3]]
 
 
 MODES = ["new folder", "--overwrite", "--append"]
