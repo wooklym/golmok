@@ -89585,14 +89585,14 @@ case "$(sh "$E/j47_where.sh" "$E" | tail -n 1)" in "끝: "*) echo "J-47 요약 �
 ```text j47-expected-base-sha
 d017910c8b7c761fa787029cde5ac4d1c1822ccb356ac55974d822d2354657dd tools/ue/common.sh
 629519cff5608a16419caf6d218e1dc8d52fcea9d7e56a735d94d14cd0716da9 tools/tests/test_ue_mac_scripts.py
-deb23e9c2c74a90fee8c1962fa9246fa2e7e9b3cccc3ca620844c3723a5e8242 docs/runbooks/mac-setup.md
+d5878f58c909a57a2b368b3097e2b1067cb9c696234c38991844e395dd2c5664 docs/runbooks/mac-setup.md
 absent tools/ue/play.sh
 ```
 
 ```text j47-expected-after-sha
 d017910c8b7c761fa787029cde5ac4d1c1822ccb356ac55974d822d2354657dd tools/ue/common.sh
 b0366ee2dbaacb7b2002cba6eacc5eef776495b607d472047d9e30b639a1a7f6 tools/tests/test_ue_mac_scripts.py
-0f23fa351392c9fd6b3ef0cec393d1af94a66e69f2a3e78ea8f1e79221f5faa4 docs/runbooks/mac-setup.md
+34c64d02fd7477e669fda978d3b310bd5d4d8dd689a11cc0b70bc5f8053b6dcb docs/runbooks/mac-setup.md
 19aff7f5816216ed8b61ba25b6334799303b9522a2726275a1c65e82c08cee12 tools/ue/play.sh
 ```
 
