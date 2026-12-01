@@ -4,8 +4,10 @@ import json
 import math
 import os
 import re
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import numpy as np
@@ -564,11 +566,16 @@ def test_count_under_another_int_string_limit(tmp_path, limit, digits, said):
     assert (r.returncode, r.stderr, r.stdout) == (0, "", f"{path}{said}\n")
 
 
-# J-45i (R246): a child pytest of this file runs with this variable set to 1, and then the tests below, which
-# start child pytests of their own, are not defined at all - a child never starts another one, whatever the
-# names (in J-45h only the text 'under_other_int' given to -k kept the meta-test out of its own children);
-# as a second guard the parent also leaves them out by -k with the names they have now (STARTERS)
+# J-45i (R246), J-45j (R255): a child pytest of this file that stands for a real child runs with this variable
+# set to the path of a file that its parent wrote with CHILD_MARK in it (to prove the guards, some tests below
+# start children without the variable or with it set to "1"). With the variable set (to any value) the tests
+# below that start child pytests are not defined and _start_a_child refuses to start a child, so no child
+# pytest of this file starts another one, whatever the names; test_the_child_marker_comes_from_this_file fails
+# when the variable is set to anything else (exported by mistake, it would drop those tests without a word).
+# Every child that runs tests also gets one -k (pytest keeps only the last -k) that leaves those tests out by
+# the names they have now (STARTERS); the collect-only children get no -k unless the test gives one
 A_CHILD = "GOLMOK_TEST_ALIGN_COLMAP_CHILD"
+CHILD_MARK = "a child pytest of tools/tests/test_align_colmap.py"
 STARTERS = []
 LIMIT_PROBE = """import os
 import sys
@@ -582,7 +589,8 @@ def _note(*words):
 
 
 def pytest_configure(config):
-    _note("start", os.environ.get("GOLMOK_TEST_ALIGN_COLMAP_CHILD", "-"), sys.get_int_max_str_digits())
+    marker = "set" if "GOLMOK_TEST_ALIGN_COLMAP_CHILD" in os.environ else "-"
+    _note("start", marker, sys.get_int_max_str_digits())
 
 
 @pytest.hookimpl(wrapper=True)
@@ -606,22 +614,83 @@ def pytest_runtest_teardown(item, nextitem):
 """
 CHILD_PYTEST = ["-B", "-m", "pytest", "-q", "--color=no", "-p", "no:cacheprovider"]
 CHILD_CWD = Path(__file__).parents[1]
+LIMIT_USERS = (
+    test_count_line_forms_and_a_file_without_images,
+    test_count_past_the_int_string_limit_is_refused_with_its_line,
+    test_count_past_the_limit_names_a_relative_path_as_given,
+)
 
 
-def _run_this_file_in_a_child(tmp_path, limit, *args):
+def _a_child_of_this_file():
+    # true when the variable names a file that holds CHILD_MARK (its parent wrote it in its tmp_path)
+    try:
+        return Path(os.environ[A_CHILD]).read_text(encoding="utf-8") == CHILD_MARK
+    except (KeyError, OSError):
+        return False
+
+
+def _start_a_child(cmd, env, timeout):
+    # J-45j (R255): every child process of the tests below starts here. With the variable set (in a child of
+    # this file) it refuses before starting anything. The child leads a new session, so on a timeout its whole
+    # process group is killed, with the grandchildren that stayed in it; where os.killpg is missing (Windows)
+    # only the child is killed
+    if A_CHILD in os.environ:
+        pytest.fail(f"{A_CHILD} is set: a child of this file does not start children")
+    pipe = subprocess.PIPE
+    p = subprocess.Popen(
+        cmd, stdout=pipe, stderr=pipe, text=True, env=env, cwd=CHILD_CWD, start_new_session=True
+    )
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if hasattr(os, "killpg"):
+            os.killpg(p.pid, signal.SIGKILL)
+        else:
+            p.kill()
+        p.communicate()
+        raise
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
+def _child_env(tmp_path, marker, **extra):
+    # marker True: the variable names a marker file written in tmp_path (a real child of this file); a string:
+    # the variable has that value; False: the child gets no variable
+    env = _env_for_a_child(PYTHONDONTWRITEBYTECODE="1", **extra)
+    if marker is True:
+        (tmp_path / "child-marker.txt").write_text(CHILD_MARK, encoding="utf-8")
+        env[A_CHILD] = str(tmp_path / "child-marker.txt")
+    elif marker:
+        env[A_CHILD] = marker
+    return env
+
+
+def _run_command(*args, select=None):
+    # a child pytest of this file that runs tests: one -k that leaves the starters out and, with select, keeps
+    # only the tests that select names
+    leave_out = f"not ({' or '.join(STARTERS)})"
+    k = leave_out if select is None else f"({select}) and {leave_out}"
+    return [sys.executable, *CHILD_PYTEST, "-p", "limit_probe", "-k", k, *args, __file__]
+
+
+def _run_this_file_in_a_child(tmp_path, limit, *args, select=None, marker=True):
     # a child pytest of this file under PYTHONINTMAXSTRDIGITS=limit with a plugin that notes the limit at its
-    # start (with the guard variable) and before, during and after each test; returns the run and the notes
-    # as [what, test or guard, limit] rows
+    # start (with whether the variable is set) and before, during and after each test; returns the run and the
+    # notes as [what, test or set/-, limit] rows
     (tmp_path / "limit_probe.py").write_text(LIMIT_PROBE, encoding="utf-8")
     notes = tmp_path / "limit-notes.txt"
-    env = _env_for_a_child(PYTHONINTMAXSTRDIGITS=limit, PYTHONDONTWRITEBYTECODE="1")
-    env.update({A_CHILD: "1", "GOLMOK_LIMIT_NOTES": str(notes)})
+    env = _child_env(tmp_path, marker, PYTHONINTMAXSTRDIGITS=limit, GOLMOK_LIMIT_NOTES=str(notes))
     env["PYTHONPATH"] = os.pathsep.join([str(tmp_path), env["PYTHONPATH"]])
-    cmd = [sys.executable, *CHILD_PYTEST, "-p", "limit_probe", "-k", f"not ({' or '.join(STARTERS)})", *args]
-    cmd.append(__file__)
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env=env, cwd=CHILD_CWD)
+    r = _start_a_child(_run_command(*args, select=select), env, 600)
     rows = [x.split(" ") for x in notes.read_text(encoding="utf-8").splitlines()] if notes.exists() else []
     return r, rows
+
+
+def _collected(tmp_path, *args, marker):
+    # the test ids that a collect-only child of this file finds (nothing runs), with the -k in args if any
+    env = _child_env(tmp_path, marker)
+    r = _start_a_child([sys.executable, *CHILD_PYTEST, "--collect-only", *args, __file__], env, 300)
+    assert r.returncode == 0, (r.stdout[-3000:], r.stderr[-3000:])
+    return {x.split("::", 1)[1] for x in r.stdout.splitlines() if "::" in x}
 
 
 def _passed(r):
@@ -635,7 +704,26 @@ def _starts_children(test):
     return test
 
 
-if os.environ.get(A_CHILD) != "1":
+def test_the_child_marker_comes_from_this_file():
+    # J-45j (R255): passes without the variable and in a child that this file started; fails when the variable
+    # is set to anything else, because then the tests that start children are not defined
+    if A_CHILD in os.environ:
+        assert _a_child_of_this_file(), f"{A_CHILD}={os.environ[A_CHILD]!r} is not a marker of this file"
+
+
+def test_start_a_child_refuses_when_the_variable_is_set(tmp_path, monkeypatch):
+    # J-45j (R255): with the variable set (here "1") _start_a_child fails the test and starts nothing
+    monkeypatch.setenv(A_CHILD, "1")
+    started = tmp_path / "started.txt"
+    cmd = [sys.executable, "-c", f"open({str(started)!r}, 'w').close()"]
+    with pytest.raises(
+        pytest.fail.Exception, match=f"^{A_CHILD} is set: a child of this file does not start"
+    ):
+        _start_a_child(cmd, dict(os.environ), 60)
+    assert not started.exists()
+
+
+if A_CHILD not in os.environ:
 
     @_starts_children
     @pytest.mark.parametrize("limit", ["0", "640", "4301", "10000"])
@@ -647,45 +735,98 @@ if os.environ.get(A_CHILD) != "1":
         r, rows = _run_this_file_in_a_child(tmp_path, limit)
         said = (r.returncode, r.stdout[-3000:], r.stderr[-3000:])
         assert r.returncode == 0 and _passed(r) > 0, said
-        assert rows[:1] == [["start", "1", limit]], said
+        assert rows[:1] == [["start", "set", limit]], said
 
     @_starts_children
     @pytest.mark.parametrize("before", ["0", "640"])
     def test_the_limit_fixture_puts_the_limit_back(tmp_path, before):
         # J-45i (R246): in a child whose limit is 0 or 640 (this process's limit is not touched) every test
         # that uses default_int_string_limit runs under 4300 and finds the child's own limit again after it
-        users = (
-            test_count_line_forms_and_a_file_without_images,
-            test_count_past_the_int_string_limit_is_refused_with_its_line,
-            test_count_past_the_limit_names_a_relative_path_as_given,
-        )
-        r, rows = _run_this_file_in_a_child(tmp_path, before, "-k", " or ".join(f.__name__ for f in users))
+        users = {f.__name__ for f in LIMIT_USERS}
+        r, rows = _run_this_file_in_a_child(tmp_path, before, select=" or ".join(sorted(users)))
         said = (r.returncode, r.stdout[-3000:], r.stderr[-3000:], rows[:6])
         tests = [x[1] for x in rows if x[0] == "during"]
         assert r.returncode == 0 and _passed(r) == len(tests) == 22, said
-        assert all(t.split("[")[0] in {f.__name__ for f in users} for t in tests), said
+        assert all(t.split("[")[0] in users for t in tests), said
         steps = (("before", before), ("during", "4300"), ("after", before))
         want = [[w, t, lim] for t in tests for w, lim in steps]
-        assert rows == [["start", "1", before], *want], said
+        assert rows == [["start", "set", before], *want], said
 
     @_starts_children
     def test_a_child_has_none_of_the_tests_that_start_children(tmp_path):
-        # J-45i (R246): proves the guard variable alone (no -k) without running anything (collection only):
-        # with it the child collects none of these three tests, without it it collects them, and nothing else
-        # differs
-        def collected(*marker):
-            env = _env_for_a_child(PYTHONDONTWRITEBYTECODE="1", **dict(marker))
-            cmd = [sys.executable, *CHILD_PYTEST, "--collect-only", __file__]
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, env=env, cwd=CHILD_CWD)
-            assert r.returncode == 0, (r.stdout[-3000:], r.stderr[-3000:])
-            return {x.split("::", 1)[1] for x in r.stdout.splitlines() if "::" in x}
-
-        everything, in_a_child = collected(), collected((A_CHILD, "1"))
+        # J-45i (R246): proves the variable alone (no -k) without running anything (collection only): with it
+        # the child collects none of the tests that start children, without it it collects them, and nothing
+        # else differs
+        everything, in_a_child = _collected(tmp_path, marker=False), _collected(tmp_path, marker=True)
         starters = set(STARTERS)
         gone = sorted(everything - in_a_child)
         assert in_a_child < everything and {t.split("[")[0] for t in gone} == starters, gone
         assert not {t.split("[")[0] for t in in_a_child} & starters
-        assert len(starters) == 3 and len(gone) == 4 + 2 + 1, gone
+        assert len(starters) == 7 and len(gone) == 4 + 2 + 1 + 1 + 1 + 1 + 1, gone
+
+    @_starts_children
+    def test_the_k_of_a_child_alone_leaves_the_starters_out(tmp_path):
+        # J-45j (R255): a child that runs tests gets one -k, and that -k alone (in a child without the
+        # variable, where the starters are defined) collects what the variable alone collects; with the names
+        # of the three tests that use default_int_string_limit it collects their 22 cases only
+        in_a_child = _collected(tmp_path, marker=True)
+        users = {f.__name__ for f in LIMIT_USERS}
+        for select, want in ((None, in_a_child), (" or ".join(sorted(users)), None)):
+            cmd = _run_command(select=select)
+            assert cmd.count("-k") == 1, cmd
+            got = _collected(tmp_path, "-k", cmd[cmd.index("-k") + 1], marker=False)
+            if want is None:
+                want = {t for t in in_a_child if t.split("[")[0] in users}
+                assert len(want) == 22, want
+            assert got == want, sorted(got ^ want)
+
+    @_starts_children
+    def test_a_child_does_not_take_this_process_pytest_settings(tmp_path, monkeypatch):
+        # J-45j (R255): PYTEST_ADDOPTS and PYTEST_PLUGINS of this process would break the child (an option and
+        # a plugin that do not exist), and PY_COLORS=1 would colour its output without --color=no
+        monkeypatch.setenv("PYTEST_ADDOPTS", "--golmok-no-such-option")
+        monkeypatch.setenv("PYTEST_PLUGINS", "golmok_no_such_plugin")
+        monkeypatch.setenv("PY_COLORS", "1")
+        r, _ = _run_this_file_in_a_child(
+            tmp_path, "0", select="test_quaternion_order_and_hamilton_convention"
+        )
+        said = (r.returncode, r.stdout[-3000:], r.stderr[-3000:])
+        assert r.returncode == 0 and _passed(r) == 1 and "\x1b[" not in r.stdout + r.stderr, said
+
+    @_starts_children
+    def test_a_variable_exported_by_mistake_fails_the_marker_test(tmp_path):
+        # J-45j (R255): in a child whose variable is "1" (not a marker file) the marker test fails, naming it
+        r, _ = _run_this_file_in_a_child(
+            tmp_path, "0", select="test_the_child_marker_comes_from_this_file", marker="1"
+        )
+        said = (r.returncode, r.stdout[-3000:], r.stderr[-3000:])
+        assert r.returncode == 1 and re.search(r"\b1 failed\b", r.stdout), said
+        assert f"{A_CHILD}='1' is not a marker of this file" in r.stdout, said
+
+    @_starts_children
+    @pytest.mark.skipif(
+        not hasattr(os, "killpg"), reason="no os.killpg (Windows): a timed-out child is killed alone"
+    )
+    def test_a_child_that_times_out_is_killed_with_its_process_group(tmp_path):
+        # J-45j (R255): the child starts a sleeper (a grandchild) and sleeps; at the timeout _start_a_child
+        # kills the child's process group, so the sleeper is gone as well (it is killed here if it is not)
+        pid_file = tmp_path / "sleeper.pid"
+        code = "import subprocess, sys, time\n"
+        code += "quiet = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}\n"
+        code += "s = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], **quiet)\n"
+        code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
+        with pytest.raises(subprocess.TimeoutExpired):
+            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 2)
+        pid = int(pid_file.read_text())
+        for _ in range(200):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.05)
+        else:
+            os.kill(pid, signal.SIGKILL)
+            pytest.fail(f"the sleeper {pid} outlived the timeout")
 
 
 def test_non_ascii_image_name_is_read_as_written(tmp_path):
