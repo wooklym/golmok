@@ -6,8 +6,9 @@ not load. Pattern: Engine/Plugins/Experimental/Toolsets/EditorToolset/Content/Py
 (UE 5.8.4).
 
 The tools only change the editor's memory (lights, camera, console variables). There is deliberately no
-save tool and no tool that runs arbitrary Python: that would bypass the BlockedNames guard of
-tools/mac/agent-editor-user.ini.
+save tool and no tool that runs arbitrary Python: either would get around the BlockedNames guard that
+tools/mac/agent-editor.sh passes on the command line (which also blocks the engine's ProgrammaticToolset,
+whose script sandbox can be escaped to os.system; PR #275 review).
 """
 
 import unreal
@@ -81,7 +82,8 @@ class GolmokTools(unreal.ToolsetDefinition):
     def console(command: str) -> str:
         """Runs one allow-listed console command in the PIE world if one runs, else the editor world.
 
-        Allowed prefixes: golmok., stat , r., ShowFlag. One command per call (no ';' or '|').
+        Only whole command names from golmok.mcp_pure.CONSOLE_COMMANDS (a few golmok.* look commands, render
+        settings, show flags) and stat fps|unit|gpu|none, with short word or number arguments. No paths.
 
         Args:
             command: The console command.

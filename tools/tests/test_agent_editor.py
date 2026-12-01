@@ -83,8 +83,15 @@ class Env:
             f'#!/bin/sh\nprintf "%s\\n" "$GOLMOK_AGENT_EDITOR" "$@" > "{self.editor_log}"\n',
         )
         self.bin = tmp_path / "bin"
-        # lsof -t prints FAKE_LISTENER (or nothing, exit 1); ps -o command= prints FAKE_PS_CMD for any PID.
-        _stub(self.bin / "lsof", '#!/bin/sh\n[ -n "$FAKE_LISTENER" ] || exit 1\necho "$FAKE_LISTENER"\n')
+        # lsof -t prints FAKE_LISTENER, lsof -Fn prints "n<FAKE_LISTEN_ADDR>" (nothing and exit 1 without a
+        # listener); ps -o command= prints FAKE_PS_CMD for any PID.
+        _stub(
+            self.bin / "lsof",
+            '#!/bin/sh\n[ -n "$FAKE_LISTENER" ] || exit 1\n'
+            'case " $* " in *" -Fn "*) echo "p$FAKE_LISTENER";'
+            ' echo "n${FAKE_LISTEN_ADDR:-127.0.0.1:18765}" ;;'
+            ' *) echo "$FAKE_LISTENER" ;; esac\n',
+        )
         _stub(self.bin / "ps", '#!/bin/sh\n[ -n "$FAKE_PS_CMD" ] || exit 1\necho "$FAKE_PS_CMD"\n')
         self.env = {
             "PATH": f"{self.bin}{os.pathsep}{os.environ.get('PATH', '')}",
@@ -171,8 +178,26 @@ def test_args_carry_the_flags(tmp_path):
     assert "-ModelContextProtocolPort=18765" in args
     assert f"-UserDir={e.user_dir}" in args
     assert "-ExecCmds=ModelContextProtocol.EnableAnalytics 0" in args
+    # Listener pinned to IPv4 loopback (HttpServerConfig.cpp: GEngineIni [HTTPServer.Listeners]).
+    assert "-ini:Engine:[HTTPServer.Listeners]:DefaultBindAddress=127.0.0.1" in args
     patterns = [a[len(INI_PREFIX) :] for a in args if a.startswith(INI_PREFIX)]
-    assert patterns and len(patterns) == len([a for a in args if a.startswith("-ini:")])
+    other_ini = [a for a in args if a.startswith("-ini:") and not a.startswith(INI_PREFIX)]
+    assert patterns and other_ini == ["-ini:Engine:[HTTPServer.Listeners]:DefaultBindAddress=127.0.0.1"]
+
+
+@posix_only
+def test_code_running_and_file_reading_toolsets_are_blocked(tmp_path):
+    # PR #275 review: ProgrammaticToolset.execute_tool_script escapes its sandbox (os.system); read_file sends
+    # file contents to the LLM. Removing either pattern from agent-editor.sh must fail this test.
+    patterns = _patterns(tmp_path)
+    for required in ("ProgrammaticToolset", "AssetTools.read_file", "FabToolset", "AgentSkillToolset"):
+        assert required in patterns, required
+    for tool in (
+        "editor_toolset.toolsets.programmatic.ProgrammaticToolset.execute_tool_script",
+        "editor_toolset.toolsets.programmatic.ProgrammaticToolset.get_execution_environment",
+        "editor_toolset.toolsets.asset.AssetTools.read_file",
+    ):
+        assert tool in recorded_tools() and blocked(tool, patterns), tool
 
 
 def _patterns(tmp_path) -> list[str]:
@@ -194,13 +219,14 @@ def test_guard_hides_every_disk_writing_tool(tmp_path):
     assert len(tools) == 268
     hidden = sorted(t for t in tools if blocked(t, patterns))
     visible = [t for t in tools if not blocked(t, patterns)]
-    assert len(hidden) == 27 and len(visible) == 241  # 2026-12-02 run: 268 -> 241 (+5 Golmok tools = 246)
+    # 2026-12-02: 268 -> 238 (+5 Golmok = 243); first PR 27, then +2 ProgrammaticToolset, +1 read_file.
+    assert len(hidden) == 30 and len(visible) == 238
     leaf = {t.rsplit(".", 1)[1] for t in visible}
     for name in (
         "save_assets", "save_actor", "delete", "move", "duplicate", "write_file", "import_file",
         "create_folder",
         "commit_level_instance", "create_level_instance", "merge_actors", "update_metadata_tags",
-        "InstallFabListing", "FabSignIn", "CreateSkill", "UpdateSkill",
+        "InstallFabListing", "FabSignIn", "CreateSkill", "UpdateSkill", "execute_tool_script", "read_file",
     ):  # fmt: skip
         assert name not in leaf, name
     assert not any(t.startswith(("FabToolset.", "ToolsetRegistry.AgentSkillToolset.")) for t in visible)
@@ -288,6 +314,18 @@ def test_status_warns_when_the_listener_is_not_the_agent(tmp_path):
     assert "do not connect" in result.stderr
 
 
+@posix_only
+def test_status_refuses_a_non_loopback_listen_address(tmp_path):
+    e = Env(tmp_path)
+    e.user_dir.mkdir(parents=True)
+    e.pid_file.write_text("111\n", encoding="utf-8")
+    ps = f"UnrealEditor -UserDir={e.user_dir}"
+    for addr in ("*:18765", "0.0.0.0:18765", "[::1]:18765", "192.168.0.5:18765"):
+        result = e.run("status", FAKE_LISTENER="111", FAKE_LISTEN_ADDR=addr, FAKE_PS_CMD=ps)
+        assert result.returncode != 0, addr
+        assert f"listens on {addr}, not 127.0.0.1" in result.stderr
+
+
 # --- uemcp.py ---
 
 
@@ -328,9 +366,43 @@ def test_uemcp_checks_the_listener_before_every_request(monkeypatch):
     def no_network(*_a, **_k):
         raise AssertionError("must not connect")
 
-    monkeypatch.setattr(uemcp.urllib.request, "urlopen", no_network)
+    monkeypatch.setattr(uemcp.OPENER, "open", no_network)
     with pytest.raises(uemcp.UemcpError, match="refusing"):
         uemcp.Client().open()
+
+
+def test_uemcp_never_uses_a_proxy(monkeypatch):
+    # PR #275 review: urlopen follows HTTP_PROXY even for 127.0.0.1; uemcp's opener has an empty ProxyHandler.
+    import http.server
+    import threading
+    import urllib.request
+
+    # An empty ProxyHandler replaces the default (environment) one and registers no proxy methods at all.
+    assert not [h for h in uemcp.OPENER.handlers if isinstance(h, urllib.request.ProxyHandler)]
+    src = UEMCP.read_text(encoding="utf-8")
+    assert "urllib.request.urlopen(" not in src and "ProxyHandler({})" in src
+
+    class Ok(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"direct")
+
+        def log_message(self, *_a):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Ok)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        for var in ("http_proxy", "HTTP_PROXY", "all_proxy", "ALL_PROXY"):
+            monkeypatch.setenv(var, "http://127.0.0.1:9")  # nothing listens there
+        monkeypatch.delenv("no_proxy", raising=False)
+        monkeypatch.delenv("NO_PROXY", raising=False)
+        url = f"http://127.0.0.1:{server.server_port}/"
+        assert uemcp.OPENER.open(url, timeout=10).read() == b"direct"
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_uemcp_recorded_pid(tmp_path):
@@ -392,11 +464,19 @@ GOLMOK_TOOLS = ("list_lighting_presets", "apply_lighting", "list_viewpoints", "g
     "cmd",
     [
         "golmok.weather rain",
+        "golmok.weather rain heavy instant",
+        "golmok.weather surface 0.5 0.2",
         "golmok.tod status",
+        "golmok.tod time 07:30",
+        "golmok.hud 1",
+        "golmok.stats",
+        "golmok.zone.list",
         "stat fps",
-        "r.ScreenPercentage 100",
-        "ShowFlag.Game 1",
         " stat unit ",
+        "r.ScreenPercentage 100",
+        "r.Shadow.Virtual.Enable 0",
+        "ShowFlag.Game 1",
+        "showflag.fog 0",
     ],
 )
 def test_console_allows(cmd):
@@ -412,17 +492,67 @@ def test_console_allows(cmd):
         "py import os",
         "obj gc",
         "savepackage",
+        # PR #275 review: commands that write files
+        "r.DumpGPU",
+        "r.DumpGPU.Root /Users/kreativ/projects/golmok",
+        "r.DumpGPU.Directory dump",
+        "r.DumpingMovie 1",
+        "r.DumpShaderDebugInfo 1",
+        "stat startfile",
+        "stat stopfile",
+        "stat startfile /tmp/x.ue4stats",
+        "golmok.save",
+        "golmok.save reset",
+        "golmok.load",
+        "golmok.screenshot",
+        "golmok.photo.shoot",
+        "HighResShot 2",
+        # path arguments and chaining
+        "golmok.tod /etc/passwd",
+        "golmok.weather ../../x",
+        "golmok.tod ~",
+        "golmok.tod C:\\x",
+        'golmok.tod "a b"',
         "r.ScreenPercentage 100; quit",
         "r.ScreenPercentage 100|quit",
         "golmok.tod status\nquit",
-        "stat" + "x" * 300,
+        "golmok.tod status\rquit",
+        "golmok.tod $HOME",
+        # names that only share a prefix, wrong arity or value type
+        "r.ScreenPercentageX 1",
+        "r.ScreenPercentage abc",
+        "r.ScreenPercentage 100 200",
+        "golmok.stats now",
+        "golmok.tod a b c",
+        "stat",
+        "stat fps unit",
         "statfps",
+        "stat" + "x" * 300,
         "ModelContextProtocol.EnableAnalytics 1",
     ],
 )
 def test_console_refuses(cmd):
     with pytest.raises(ValueError):
         mcp_pure.check_console(cmd)
+
+
+def test_console_list_is_exact_names_without_file_writers():
+    names = set(mcp_pure.CONSOLE_COMMANDS)
+    assert all(n == n.lower() and " " not in n for n in names)
+    for bad in (
+        "dump",
+        "movie",
+        "root",
+        "directory",
+        "startfile",
+        "save",
+        "load",
+        "screenshot",
+        "photo",
+        "shot",
+    ):
+        assert not any(bad in n for n in names), bad
+    assert set(mcp_pure.STAT_VIEWS) == {"fps", "unit", "gpu", "none"}
 
 
 def test_agent_editor_flag_is_exact():

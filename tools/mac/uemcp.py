@@ -33,6 +33,8 @@ PORT = 18765
 URL = f"http://{HOST}:{PORT}/mcp"
 PROTOCOL_VERSION = "2025-11-25"
 REPO = Path(__file__).resolve().parents[2]
+# No proxy, ever: urlopen would follow HTTP_PROXY/http_proxy even for 127.0.0.1 (PR #275 review).
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 PID_FILE = REPO / "unreal" / "Golmok" / "Saved" / "AgentUser" / "agent-editor.pid"
 
 
@@ -162,7 +164,7 @@ class Client:
         if self.session:
             req.add_header("Mcp-Session-Id", self.session)
             req.add_header("Mcp-Protocol-Version", self.version)
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+        with OPENER.open(req, timeout=self.timeout) as resp:
             if body.get("method") == "initialize":
                 self.session = resp.headers.get("Mcp-Session-Id")
             raw = resp.read().decode("utf-8")
@@ -197,7 +199,7 @@ class Client:
         req = urllib.request.Request(self.url, method="DELETE")
         req.add_header("Mcp-Session-Id", self.session)
         try:
-            urllib.request.urlopen(req, timeout=10).close()
+            OPENER.open(req, timeout=10).close()
         except OSError:
             pass
         self.session = None

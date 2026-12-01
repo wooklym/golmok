@@ -29,6 +29,9 @@ LogFile="$UserDir/Saved/Logs/Golmok.log"
 # Given as -ini: arguments, one per pattern: the same lines in the Saved user ini were NOT applied on 5.8.4
 # (확인 2026-12-02), and -ini: splits its value at commas. So patterns are plain text without , $ " \ or spaces.
 #   FabToolset, AgentSkillToolset: Fab sign-in/search/install (owner's Epic account); skill files written
+#   ProgrammaticToolset: execute_tool_script runs Python whose sandbox only drops exec/eval/compile and checks
+#     imports; ().__class__.__base__.__subclasses__() reaches os.system (PR #275 review). Blocked as a whole.
+#   AssetTools.read_file: reads text files under /Game, plugin Content and Saved and hands them to the LLM
 #   LiveCoding, MCPClient, ConfigSettings: not enabled here; blocked in case a later change enables them
 #   the rest: every tool that saves, deletes, moves, writes or imports files, or creates a new package on disk
 AgentBlockedNames=(
@@ -37,6 +40,8 @@ AgentBlockedNames=(
     "LiveCoding"
     "MCPClient"
     "ConfigSettings"
+    "ProgrammaticToolset"
+    "AssetTools.read_file"
     "AssetTools.save_assets"
     "AssetTools.delete"
     "AssetTools.move"
@@ -51,10 +56,19 @@ AgentBlockedNames=(
     ".import_file"
 )
 AgentIniSection="[/Script/ToolsetRegistry.ToolsetRegistrySettings]"
+# Listener address pinned to IPv4 loopback instead of relying on the engine default "localhost"
+# (UE 5.8.4 HttpServerConfig.cpp: GEngineIni [HTTPServer.Listeners] DefaultBindAddress; HttpListener.cpp
+# treats an IP string with SetIp). status refuses any other address.
+AgentBindAddress="127.0.0.1"
 
 agent_listener_pid() {
     # PID listening on 127.0.0.1:$AgentPort, or nothing. lsof exits 1 when there is no listener.
     lsof -nP -t -iTCP:"$AgentPort" -sTCP:LISTEN 2>/dev/null | head -n 1 || true
+}
+
+# Every address listening on the port (lsof -F n field), one per line, e.g. 127.0.0.1:18765.
+agent_listener_addrs() {
+    lsof -nP -iTCP:"$AgentPort" -sTCP:LISTEN -Fn 2>/dev/null | sed -n 's/^n//p' || true
 }
 
 agent_recorded_pid() {
@@ -78,6 +92,7 @@ agent_args() {
         "-ModelContextProtocolPort=$AgentPort"
         "-UserDir=$UserDir"
         "-ExecCmds=ModelContextProtocol.EnableAnalytics 0"
+        "-ini:Engine:[HTTPServer.Listeners]:DefaultBindAddress=$AgentBindAddress"
         "-NoSplash")
     for pattern in "${AgentBlockedNames[@]}"; do
         case "$pattern" in *[,\$\"\\\ ]*) golmok_die "agent-editor: bad blocked-name pattern: $pattern" ;; esac
@@ -125,6 +140,15 @@ agent_status() {
         echo "WARNING: the listener is not the recorded agent editor; do not connect." >&2
         rc=1
     fi
+    local addr
+    while IFS= read -r addr; do
+        [ -n "$addr" ] || continue
+        echo "listen address: $addr"
+        if [ "$addr" != "$AgentBindAddress:$AgentPort" ]; then
+            echo "WARNING: port $AgentPort listens on $addr, not $AgentBindAddress; do not connect." >&2
+            rc=1
+        fi
+    done < <(agent_listener_addrs)
     echo "log: $LogFile"
     if [ "$rc" -eq 0 ] && [ -n "$listener" ]; then
         "$GolmokPython" "$AgentDir/uemcp.py" ping || rc=$?
