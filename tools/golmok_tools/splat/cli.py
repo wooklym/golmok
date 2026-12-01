@@ -5,6 +5,11 @@ golmok-splat crop scene.ply --manifest zones/z_…/v1/manifest.json --margin-m 2
 golmok-splat clean cropped.ply --knn 16 --std 2.0 --min-opacity 0.02 --max-scale-m 1.0 --out clean.ply
 golmok-splat transform clean.ply --matrix 1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1 --out moved.ply
 golmok-splat tiles clean.ply --out tiles/ [--manifest …] [--max-splats 500000]
+
+Join a --matrix value that starts with "-" to the option with "=", as golmok-zone frame-matrix --matrix-only
+can print one (a source yaw of 180 degrees gives a negative first number):
+--matrix="$(golmok-zone frame-matrix … --matrix-only)". That form always works; without "=", whether
+argparse reads such a value as an option depends on the value and on the Python version (J-44e).
 """
 
 from __future__ import annotations
@@ -148,7 +153,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("transform", help="4x4(행 우선) 적용: 위치·회전·크기·SH")
     p.add_argument("input", type=Path)
     p.add_argument(
-        "--matrix", required=True, help="16개, row-major (회전×균일 스케일 + 이동, 마지막 행 0,0,0,1)"
+        "--matrix",
+        required=True,
+        help='예: --matrix="$(golmok-zone frame-matrix … --matrix-only)" — 16개, row-major'
+        " (회전×균일 스케일 + 이동, 마지막 행 0,0,0,1); 첫 수가 음수일 수 있으니 이 = 꼴로(늘 된다)",
     )
     p.add_argument("--out", required=True, type=Path)
     p.set_defaults(func=cmd_transform)
