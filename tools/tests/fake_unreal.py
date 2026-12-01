@@ -1261,6 +1261,12 @@ class FakeMaterialEditingLibrary(_Bound):
         from_expression.material.connections.append((material_property, from_expression, from_output_name))
         return True
 
+    def delete_all_material_expressions(self, material):
+        self._fake.mel_calls.append(("delete_all_material_expressions", (material,)))
+        material.expressions.clear()
+        material.connections.clear()
+        return True
+
     def get_material_property_input_node(self, material, property_):
         """The expression connected to `property_` (UMaterialEditingLibrary::GetMaterialPropertyInputNode)."""
         self._fake.mel_calls.append(("get_material_property_input_node", (material, property_)))
