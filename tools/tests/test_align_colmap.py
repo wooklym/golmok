@@ -2,7 +2,11 @@
 
 import json
 import math
+import os
 import re
+import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -279,6 +283,18 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
 
 
+@pytest.fixture
+def default_int_string_limit():
+    # J-45h (R236): the 4300- and 4301-digit tests are about Python's default int string limit (4300 on 3.11
+    # and 3.12); PYTHONINTMAXSTRDIGITS or -X int_max_str_digits may set another one, so the limit is 4300
+    # for the duration of the test and is put back afterwards (pytest runs these tests in one thread)
+    old = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(4300)
+    yield
+    sys.set_int_max_str_digits(old)
+
+
+@pytest.mark.usefixtures("default_int_string_limit")
 @pytest.mark.parametrize(
     "count_line,images,says",
     [
@@ -297,7 +313,7 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
         ("# Number of images: 18446744073709551616\n", 2, 2**64),  # twenty digits, past 64 bits
         ("# Number of images: 123456789012345678901\n", 2, 123456789012345678901),  # twenty-one digits
         ("#     Number of images: 3\n", 2, 3),  # five spaces after '#'
-        ("# Number of images: " + "9" * 4300 + "\n", 2, int("9" * 4300)),  # Python's int string limit
+        ("# Number of images: " + "9" * 4300 + "\n", 2, "9" * 4300),  # the limit; text, no int() at import
     ],
     ids=[
         "no-spaces",
@@ -477,17 +493,66 @@ def test_count_comment_in_the_points2d_slot_is_not_a_count(tmp_path):
         poses.read_colmap_images_txt(tmp_path / "images.txt")
 
 
+@pytest.mark.usefixtures("default_int_string_limit")
 @pytest.mark.parametrize(
-    "digits", ["9" * 4301, "0" * 4300 + "3"], ids=["4301-digits", "4301-with-leading-zeros"]
+    "digits",
+    ["9" * 4301, "0" * 4300 + "3", "9" * 4302, "9" * 10000],
+    ids=["4301-digits", "4301-with-leading-zeros", "4302-digits", "10000-digits"],
 )
 def test_count_past_the_int_string_limit_is_refused_with_its_line(tmp_path, digits):
     # J-45g (R229): Python 3.11+ int() refuses more digits than sys.get_int_max_str_digits() (4300 by default,
-    # leading zeros included); the count is refused with its file and line instead of int()'s own error
+    # leading zeros included); the count is refused with its file and line instead of int()'s own error.
+    # J-45h (R236): the whole path as given, the digit count past 4301, and int()'s error kept as the cause
+    path = tmp_path / "images.txt"
     text = HEADER + "1 1 0 0 0 0 0 0 1 a.jpg\n\n" + f"# Number of images: {digits}\n"
-    (tmp_path / "images.txt").write_text(text, encoding="utf-8")
-    msg = "images.txt:7: the image count has 4301 digits, more than Python's int string limit of 4300"
-    with pytest.raises(ValueError, match=re.escape(msg) + "$"):
-        poses.read_colmap_images_txt(tmp_path / "images.txt")
+    path.write_text(text, encoding="utf-8")
+    msg = f"{path}:7: the image count has {len(digits)} digits, more than Python's int string limit of 4300"
+    with pytest.raises(ValueError, match="^" + re.escape(msg) + "$") as refused:
+        poses.read_colmap_images_txt(path)
+    assert isinstance(refused.value.__cause__, ValueError)
+
+
+def _env_for_a_child(**extra):
+    # the child imports golmok_tools from where this process did (an editable install or PYTHONPATH)
+    root = str(Path(poses.__file__).resolve().parents[2])
+    paths = [root, os.environ.get("PYTHONPATH", "")]
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in paths if p), **extra}
+
+
+@pytest.mark.parametrize(
+    "limit,digits,said",
+    [
+        ("640", "9" * 641, ":7: the image count has 641 digits, more than Python's int string limit of 640"),
+        ("0", "9" * 4301, f": the header says {'9' * 4301} images but 1 were read {COUNT_HINT}"),
+    ],
+    ids=["limit-640", "limit-off"],
+)
+def test_count_under_another_int_string_limit(tmp_path, limit, digits, said):
+    # J-45h (R236): the refusal follows the limit in force, not a fixed 4300: in a child under
+    # -X int_max_str_digits=640 a 641-digit count is refused naming 640, and with the limit off (0) a
+    # 4301-digit count is read as a count (a refusal fixed at 4300 digits would refuse it)
+    path = tmp_path / "images.txt"
+    text = HEADER + "1 1 0 0 0 0 0 0 1 a.jpg\n\n" + f"# Number of images: {digits}\n"
+    path.write_text(text, encoding="utf-8")
+    code = "import sys\nfrom golmok_tools.align import poses\n"
+    code += "try:\n    poses.read_colmap_images_txt(sys.argv[1])\nexcept ValueError as e:\n    print(e)\n"
+    args = [sys.executable, "-B", "-X", f"int_max_str_digits={limit}", "-c", code, str(path)]
+    r = subprocess.run(args, capture_output=True, text=True, timeout=120, env=_env_for_a_child())
+    assert (r.returncode, r.stderr, r.stdout) == (0, "", f"{path}{said}\n")
+
+
+@pytest.mark.parametrize("limit", ["0", "640", "4301", "10000"])
+def test_this_file_under_other_int_string_limits(limit):
+    # J-45h (R236): with PYTHONINTMAXSTRDIGITS from 640 to 4299 this file used to fail to collect (an int of
+    # 4300 digits in a parametrize list) and with 0 or more than 4300 the 4301-digit tests failed; now it
+    # collects and every test passes under each limit (this test is left out of the run in the child)
+    args = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-k", "not under_other_int"]
+    env = _env_for_a_child(PYTHONINTMAXSTRDIGITS=limit, PYTHONDONTWRITEBYTECODE="1")
+    r = subprocess.run(
+        [*args, __file__], capture_output=True, text=True, timeout=600, env=env, cwd=Path(__file__).parents[1]
+    )
+    last = r.stdout.strip().splitlines()[-1]
+    assert r.returncode == 0 and re.match(r"\d+ passed, 4 deselected(, \d+ warnings?)? in ", last), last
 
 
 def test_non_ascii_image_name_is_read_as_written(tmp_path):
