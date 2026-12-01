@@ -11,13 +11,14 @@ checks the driver against the same rules, not against an independent derivation:
   travelable, visited / current flags, non-finite or inverted bboxes and invalid textures give invalid
   markers that keep only Index and the caller flags (GolmokMapMath's invalid rule, and a Web Mercator
   texture with no Mercator height: both ends beyond the same +-85.0511 deg clamp, or one ulp high), and
-  so do finite inputs whose corners or centre are not finite (a +-1e308 bbox, a texture 1e-310 deg
-  wide, an infinite minimum size, a centre that overflows);
+  so do absurd inputs whose corners or centre are not finite (a +-1e308 bbox, a zone off a texture
+  1e-310 deg wide, an infinite minimum size, a centre that overflows on the x or the y axis);
 - hit test: smallest containing rect, then nearest centre within the radius, earlier marker on ties,
   travelable-only for a click;
 - heading: 90 - yaw (east 0 -> 90, north 90 -> 0), and on a texture with non-square ground pixels the
   direction of a 1 cm ground step through GolmokMapMath::LonLatToPixel; the player marker is invalid
-  (all zero) for non-finite input and for a non-finite pixel position;
+  (all zero) for an invalid texture, a non-finite lon / lat and a non-finite pixel position, while a
+  non-finite yaw (NaN, +-inf) keeps it valid with heading 0;
 - view: fit scale, texture <-> view round trips, ZoomAt keeps the point under the cursor fixed (1e-9),
   pan, ClampView keeps the viewport inside the texture and reaches its edges;
 - the committed synthetic Zone Index (z_synthetic_001 / _interior / 002) on a texture around it.
@@ -473,6 +474,9 @@ def test_mercator_texture_with_both_ends_past_the_clamp_is_invalid(driver):
 def test_mercator_texture_one_ulp_high_is_invalid(driver):
     # MercatorY rounds both ends of a texture one ulp high at 37.5 deg to one value: no Mercator height, so
     # the marker and the player are invalid; the same bbox as a linear texture has a height and stays valid.
+    # Only the results through MakeMarker and BuildPlayer are pinned, and their pixel check refuses the NaN y
+    # as well, so IsValidTexture's Mercator-height term makes no difference the driver can see; its own use in
+    # HeadingOnTextureDeg (fallback to HeadingScreenDeg) has no driver command and is not tested here.
     north = math.nextafter(37.5, 90.0)
     tex = (126.0, 37.5, 127.0, north)
     zone = (126.2, 37.5, 126.4, north, False, True, False)
@@ -494,9 +498,12 @@ def test_mercator_texture_one_ulp_high_is_invalid(driver):
     assert_markers([m], mirror_markers(tex, 1024, 1024, 0, [zone], 0, 0.0))
 
 
-def test_finite_inputs_with_non_finite_pixels_give_invalid_markers(driver):
-    # Finite but absurd inputs whose corners come out infinite (or whose centre overflows): invalid like a
-    # non-finite bbox, keeping Index and the caller flags (a marker at +-inf would hold every click point).
+def test_absurd_inputs_with_non_finite_pixels_give_invalid_markers(driver):
+    # Absurd inputs (finite bboxes and textures, or an infinite minimum size) whose corners come out infinite
+    # or whose centre overflows on one axis: invalid like a non-finite bbox, keeping Index and the caller
+    # flags (a marker at +-inf would hold every click point). A non-finite corner always makes the centre on
+    # its axis non-finite, so dropping the header's corner terms changes nothing here; each centre term has a
+    # case of its own with finite corners: thin (x) and flat (y).
     tex = (126.0, 37.0, 127.0, 38.0)
     good = (126.2, 37.2, 126.3, 37.3, False, True, False)
     wide = (-1e308, 37.2, 1e308, 37.3, False, True, False)  # x corners -inf / +inf, centre NaN
@@ -504,23 +511,27 @@ def test_finite_inputs_with_non_finite_pixels_give_invalid_markers(driver):
     narrow = (0.0, 0.0, 1e-310, 1.0)  # a texture 1e-310 deg wide
     on_narrow = (0.0, 0.2, 1e-310, 0.3, False, True, False)
     off_narrow = (0.5, 0.2, 0.6, 0.3, False, True, False)
-    thin = (0.0, 0.0, 1e-300, 1.0)  # 1 px over 1e-300 deg: corners 1e308 and 1.5e308 px, the centre overflows
+    thin = (0.0, 0.0, 1e-300, 1.0)  # 1 px wide over 1e-300 deg: x corners 1e308, 1.5e308 px, Cx overflows
     on_thin = (0.0, 0.2, 1e-300, 0.3, False, True, False)
     far = (1e8, 0.2, 1.5e8, 0.3, False, True, False)
+    flat = (0.0, 0.0, 1.0, 1e-300)  # 1 px high over 1e-300 deg: y corners -1.5e308, -1e308 px, Cy overflows
+    on_flat = (0.2, 2e-301, 0.3, 3e-301, False, True, False)
+    high = (0.2, 1e8, 0.3, 1.5e8, False, True, False)
     cases = [
-        (tex, 1024, 0, [good, wide, tall], 0.0, [1, 0, 0]),
-        (tex, 1024, 1, [good, wide, tall], 0.0, [1, 0, 1]),
-        (narrow, 1024, 0, [on_narrow, off_narrow], 0.0, [1, 0]),
-        (thin, 1, 0, [on_thin, far], 0.0, [1, 0]),
-        (tex, 1024, 0, [good, good], float("inf"), [0, 0]),
-        (tex, 1024, 0, [good, good], 1e308, [1, 1]),
-        ((-1e308, -80.0, 1e308, 80.0), 1024, 0, [good, good], 0.0, [1, 1]),
+        (tex, 1024, 1024, 0, [good, wide, tall], 0.0, [1, 0, 0]),
+        (tex, 1024, 1024, 1, [good, wide, tall], 0.0, [1, 0, 1]),
+        (narrow, 1024, 1024, 0, [on_narrow, off_narrow], 0.0, [1, 0]),
+        (thin, 1, 1024, 0, [on_thin, far], 0.0, [1, 0]),
+        (flat, 1024, 1, 0, [on_flat, high], 0.0, [1, 0]),
+        (tex, 1024, 1024, 0, [good, good], float("inf"), [0, 0]),
+        (tex, 1024, 1024, 0, [good, good], 1e308, [1, 1]),
+        ((-1e308, -80.0, 1e308, 80.0), 1024, 1024, 0, [good, good], 0.0, [1, 1]),
     ]
-    rows = run(driver, [markers_cmd(t, w, 1024, merc, zs, 1, minpx) for t, w, merc, zs, minpx, _ in cases])
-    for (t, w, merc, zs, minpx, want), row in zip(cases, rows, strict=True):
+    rows = run(driver, [markers_cmd(t, w, h, merc, zs, 1, minpx) for t, w, h, merc, zs, minpx, _ in cases])
+    for (t, w, h, merc, zs, minpx, want), row in zip(cases, rows, strict=True):
         ms = parse_markers(row)
         assert [m["valid"] for m in ms] == want
-        assert_markers(ms, mirror_markers(t, w, 1024, merc, zs, 1, minpx))
+        assert_markers(ms, mirror_markers(t, w, h, merc, zs, 1, minpx))
         for i, m in enumerate(ms):
             assert (m["index"], m["visited"], m["current"]) == (i, 1, int(i == 1))
             if m["valid"]:
@@ -718,6 +729,8 @@ def test_player_marker(driver):
         f"player {fmt(*TEX)} 1000 800 0 {fmt(126.925, float('inf'), 30.0)}",
         f"player {fmt(*TEX)} 0 800 0 {fmt(126.925, 37.5625, 30.0)}",
         f"player {fmt(*TEX)} 1000 800 0 {fmt(126.925, 37.5625, nan)}",
+        f"player {fmt(*TEX)} 1000 800 0 {fmt(126.925, 37.5625, float('inf'))}",
+        f"player {fmt(*TEX)} 1000 800 0 {fmt(126.925, 37.5625, float('-inf'))}",
     ]
     rows = run(driver, lines)
     x, y = to_pixel(TEX, 1000, 800, 0, 126.925, 37.5625)
@@ -726,7 +739,8 @@ def test_player_marker(driver):
     assert rows[1][:2] == pytest.approx([x, y], abs=1e-9) and rows[1][3:] == [1.0, 0.0]
     for r in rows[2:5]:
         assert r == [0.0, 0.0, 0.0, 0.0, 0.0]
-    assert rows[5][2] == 0.0 and rows[5][3:] == [1.0, 1.0]  # NaN yaw: heading 0 (Normalize360), position kept
+    for r in rows[5:]:  # NaN, +inf, -inf yaw: heading 0 (Normalize360), position kept, valid
+        assert r[:2] == rows[0][:2] and r[2] == 0.0 and r[3:] == [1.0, 1.0]
 
 
 # ---- view --------------------------------------------------------------------------------------------------

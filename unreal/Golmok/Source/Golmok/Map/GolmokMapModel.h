@@ -104,8 +104,10 @@ namespace GolmokMapModel
 		GrowSpan(Y0, Y1, MinMarkerTexPx);
 		const double Cx = 0.5 * (X0 + X1);
 		const double Cy = 0.5 * (Y0 + Y1);
-		// Finite inputs can still give non-finite pixels (a bbox of +-1e308, a texture 1e-310 deg wide, an infinite
-		// MinMarkerTexPx, corners so far out that the centre overflows): invalid like a non-finite bbox.
+		// Absurd but finite bboxes and textures, or an infinite MinMarkerTexPx, can give non-finite pixels (a bbox of
+		// +-1e308, a zone off a texture 1e-310 deg wide, corners so far out that the centre overflows on one axis):
+		// invalid like a non-finite bbox. A non-finite corner always makes the centre on its axis non-finite, so the
+		// two centre terms decide alone; the corner terms are there for reading.
 		if (!IsFinite4(X0, Y0, X1, Y1) || !std::isfinite(Cx) || !std::isfinite(Cy))
 		{
 			return M;
@@ -215,7 +217,7 @@ namespace GolmokMapModel
 	 * Same heading on this texture: one ground metre east / north at LatDeg in texture px, so a texture whose pixels are not
 	 * square on the ground (an EPSG:4326 export, any W x H) still points the arrow along the ground direction. Equals
 	 * HeadingScreenDeg when the pixels are square (a Web Mercator texture with W / H = (east - west) / (360 * (y(south) -
-	 * y(north)))). Invalid texture or non-finite latitude: HeadingScreenDeg.
+	 * y(north)))). Invalid texture, non-finite latitude or non-finite yaw: HeadingScreenDeg (0 for a non-finite yaw).
 	 */
 	inline double HeadingOnTextureDeg(const GolmokMapMath::BBox& Tex, int Width, int Height, bool bMercator, double LatDeg, double YawDegEnu)
 	{
