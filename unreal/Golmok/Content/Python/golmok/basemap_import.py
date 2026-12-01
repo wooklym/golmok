@@ -238,7 +238,7 @@ def run(folder, area_name=None, level=None):
     if level:
         _open_level(level)
     _remove_area_actors(area)
-    facade = materials.build_facade_material()
+    facade = materials.build_facade_material(overwrite=True)  # always the current FACADE_HLSL
     terrain_mat = materials.build_terrain_material()
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 

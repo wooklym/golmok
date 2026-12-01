@@ -6,7 +6,9 @@ M_BasemapFacade reads the vertex data written by golmok-basemap:
     TEXCOORD_0  walls: (distance along wall, height above base) in meters; roofs: ENU x, y in meters
     TEXCOORD_1  (floor height m, category)  category: 0 other, 1 residential, 2 commercial,
                 3 office, 4 industrial, 5 public; +100 for roofs
-    COLOR_0     per-building wall tint
+    COLOR_0     per-building wall tint, sRGB-encoded bytes (golmok-basemap PALETTE). UE hands the
+                VertexColor node the bytes / 255 without decoding, so the shader converts sRGB to linear;
+                without it the walls came out pale (brick 150,72,58 showed as 202,145,131, greys near white).
 It draws window bays per floor, shop fronts on commercial ground floors and a concrete roof, so the
 LOD1 boxes read as buildings at a distance (D-004).
 """
@@ -24,6 +26,7 @@ FACADE_HLSL = r"""
 float cat = UV1.y;
 float fh = max(UV1.x, 2.4);
 float3 tintc = Tint.rgb;
+tintc = lerp(pow((tintc + 0.055) / 1.055, 2.4), tintc / 12.92, step(tintc, 0.04045));
 if (cat > 99.5)
 {
     float2 cell = floor(UV0 * 0.5);
@@ -76,10 +79,18 @@ def _new_material(name, overwrite):
 
 
 def build_facade_material(overwrite=False):
-    mat, created = _new_material(FACADE_NAME, overwrite)
-    if not created:
-        return mat
+    """M_BasemapFacade; overwrite=True rebuilds the graph of an existing asset in place.
+
+    In place, not delete-and-recreate, so the imported building meshes keep pointing at the same asset."""
+    path = f"{MATERIAL_DIR}/{FACADE_NAME}"
     mel = _mel()
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        mat = unreal.EditorAssetLibrary.load_asset(path)
+        if not overwrite:
+            return mat
+        mel.delete_all_material_expressions(mat)
+    else:
+        mat, _ = _new_material(FACADE_NAME, False)
 
     uv0 = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -900, -100)
     uv0.set_editor_property("coordinate_index", 0)
@@ -111,7 +122,7 @@ def build_facade_material(overwrite=False):
 
     mel.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
-    unreal.log(f"Created {MATERIAL_DIR}/{FACADE_NAME}")
+    unreal.log(f"Built {path}")
     return mat
 
 

@@ -698,6 +698,17 @@ def test_existing_editor_modules_run_on_the_fake(fake, unreal, zone, monkeypatch
     assert fake.calls[-1] == ("set_nanite", mesh.path, False) and mesh.nanite.enabled is False
     bm._complex_collision(mesh)
     assert mesh.body_setup.collision_trace_flag == unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE
+    facade = materials.build_facade_material()
+    custom = next(e for e in facade.expressions if e.class_name == "MaterialExpressionCustom")
+    # COLOR_0 holds sRGB palette bytes; the shader decodes them (white-walls fix, 2026-12-02)
+    assert "pow((tintc + 0.055) / 1.055, 2.4)" in custom.props["code"]
+    assert [c[0] for c in facade.connections] == ["MP_BASE_COLOR", "MP_ROUGHNESS"]
+    assert facade.props["used_with_nanite"] is True
+    assert materials.build_facade_material() is facade and len(facade.expressions) == 6  # kept as is
+    deletes = len(fake.calls_of("delete_asset"))
+    assert materials.build_facade_material(overwrite=True) is facade  # rebuilt in place, same asset
+    assert len(fake.calls_of("delete_asset")) == deletes and len(facade.expressions) == 6
+    assert ("delete_all_material_expressions", (facade,)) in fake.mel_calls
     material = materials.build_terrain_material()
     assert isinstance(material, unreal.Material) and material.props["used_with_nanite"] is True
     assert material.expressions[0].class_name == "MaterialExpressionTextureSampleParameter2D"
