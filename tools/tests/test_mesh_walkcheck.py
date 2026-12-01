@@ -778,3 +778,37 @@ def test_wall_samples_lie_in_their_own_square(axis, at, cell, square):
     along = cells // 10 if axis else cells % 10
     third = parts // 3 if axis else parts % 3
     assert len(cells) > 0 and set(along.tolist()) == {cell} and set(third.tolist()) == {square}
+
+
+# -- J-41i: the upper end of the standing test, a board hanging just under and just over it (R250 st-hi-0.01,
+# stp-hi-0.01). Left as boundary choices, without a test: the J-41c cut's upper end made exclusive (a sample
+# exactly 1.84 m above the lower floor is a floating-point tie of two sums, so a test would pin the order of
+# the additions) and the capsule radius test made strict (at 0.10 m no two square centres are exactly 0.42 m
+# apart; at the spacings where some are, it changed the result at none to 17 of 60 placements measured).
+
+
+START_SQ = (1.0, 5.0, 0.0)
+
+
+def hanging_board(centre, angle, bottom):
+    """A 4 m board 4 mm high from `bottom` (one vertical face, no floor), centred at `centre` and turned
+    `angle` degrees about it, over a flat 10 x 10 m square."""
+    c, s = np.cos(np.radians(angle)), np.sin(np.radians(angle))
+    (x, y), (ux, uy), top = centre, (-2 * s, 2 * c), bottom + 0.004
+    p = [(x - ux, y - uy, bottom), (x + ux, y + uy, bottom), (x + ux, y + uy, top), (x - ux, y - uy, top)]
+    return [rect(0, 0, 10, 10), (np.array(p, float), np.array([(0, 1, 2), (0, 2, 3)]))]
+
+
+@pytest.mark.parametrize("angle", [0, 30, 45])
+@pytest.mark.parametrize("axis", [0, 1], ids=["x", "y"])
+def test_standing_test_upper_end(axis, angle):
+    """A board from 1.835 m (samples up to 1.839 m) reads like the same board from 1.0 m, and one from 1.845 m
+    like the bare floor (100 m2, one component, no defect cell), at ten placements 1 cm apart along x or y
+    (centre 5.005 + 0.01 k, the grid fixed), straight and turned: the standing test counts samples up to the
+    capsule height (1.84 m) above the feet, both in the search over the neighbouring cells and in the search
+    over their squares (R250 st-hi-0.01 and stp-hi-0.01, that end 1 cm lower in one of them, fail here)."""
+    for k in range(10):
+        centre = [5.0, 5.0]
+        centre[axis] += 0.005 + 0.01 * k
+        got = [summary(run(hanging_board(centre, angle, b), SQUARE, START_SQ)) for b in (1.0, 1.835, 1.845)]
+        assert got[1] == got[0] and got[2] == (100.0, 1, 0, 0, 0, 0, 0), k
