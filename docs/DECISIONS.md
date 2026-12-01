@@ -441,3 +441,29 @@
 - 반영: [plan/jaehwan-tasks.md](plan/jaehwan-tasks.md)(백로그 "다음" 문단, J-47~J-51 행), [plan/STATUS.md](plan/STATUS.md)(재환 절 "플레이 빌드" 행).
 - **정직한 기록**: 다섯 판단은 영록 세션(Fable 5.2 — D-022 ⑨·D-024의 D-020 편차)이 했고, 이 기록은 그 세션의 Opus 서브에이전트가 썼다.
 - 이 결정은 소유자가 언제든 뒤집을 수 있다.
+
+### D-029 | 승인(오케스트레이터 결정, D-019 — 소유자가 뒤집을 수 있음) | 2026-12-02 — 에이전트 에디터(Unreal MCP) 운용, 리허설 없는 길, 재환 메시지 꼴 넷
+- **결정자**: 영록(로컬 Mac 오케스트레이터, Claude Fable 5.2 — D-022 ⑨·D-024에 적힌 D-020 편차), D-019 자율 규칙. 셋 모두 되돌릴 수 있고 소유자가 언제든 뒤집을 수 있다. 기록은 2026-12-02 재환 레인 문서 41.
+- **결정**:
+  - ① **에이전트 에디터 — Epic 동봉 Unreal MCP를 명령줄로만 켠다**([#275](https://github.com/wooklym/golmok/pull/275), 병합 `d4567a0`, 리뷰 R275 — 첫 판정 HOLD, 반영 커밋 `2eac217` 뒤 병합; 런북 [`runbooks/mac-agent-editor.md`](runbooks/mac-agent-editor.md)). 소유자 요청(2026-12-02, 글자 그대로): "언리얼 MCP 를 사용할 수 있는지, 사용한다면 어떻게 사용하는게 도움이 될지 리서치하고 적용해줘".
+    - UE 5.8.4 Launcher에 동봉된 실험 플러그인 `ModelContextProtocol`을 **명령줄로만** 켠 두 번째 에디터를 **별도 worktree `~/projects/golmok-ue-agent`**에서 **127.0.0.1:18765**로 띄우고, 표준 라이브러리 CLI `tools/mac/uemcp.py`로 부른다(`tools/mac/agent-editor.sh start|status|stop`). `Golmok.uproject`·`Config/Default*.ini`·`Golmok.Build.cs` 등 핫스팟은 바꾸지 않는다 — 소유자가 여는 에디터에는 플러그인이 없고 `init_unreal.py`는 환경 변수만 읽고 끝난다. 엔진 동봉 플러그인을 명령줄로 켜는 것은 되돌릴 수 있어 D-019 승인 대상이 아니다.
+    - **막는 도구**(`BlockedNames` — 런북 §4): 저장·삭제·이동·복제·파일 쓰기·가져오기·새 패키지, Fab, `ProgrammaticToolset`(`execute_tool_script`의 샌드박스는 벗어날 수 있다 — R275), `AssetTools.read_file`; 콘솔은 정확한 명령 이름 목록만, `uemcp.py`는 프록시를 쓰지 않는다. 확인값(2026-12-02, #275 병합 커밋 본문): 툴셋 21 → 19, 도구 268 → 243(엔진 도구 30개 차단 + Golmok 도구 5개).
+    - **Claude 설정에 MCP 서버로 등록하지 않는다**(`.mcp.json`·`~/.claude.json` 없음) — 로컬 LLM 세션 재환이 같은 프로젝트 경로를 쓰기 때문이다. 세션은 `uemcp.py`를 Bash로 부른다.
+    - **MCP로 본 화면·시험 결과는 반복용 관찰이다** — 카드·런북의 판정과 증거는 지금처럼 `./tools/ue/test.sh`와 런북 캡처로 남긴다(GPU를 로컬 LLM과 나눠 쓰므로 fps·GPU 수치도 근거가 아니다).
+    - **커뮤니티 MCP 서버는 채택하지 않는다**: 조사(2026-12-02, Opus) 때 chongdashu·flopperam·kvick 저장소에는 LICENSE 파일이 없었고(D-002 기준으로 채택할 수 없음), LICENSE가 있는 후보(ChiR24/EngineWire, MIT)도 서드파티 C++ 플러그인을 내려받아 프로젝트에 넣어야 해 소유자 승인(D-019)이 필요한데 얻는 것이 공식판보다 크지 않다.
+    - **남은 것(소유자 사실 확인 — 승인 아님)**: 플러그인이 서버 시작 때 UE EULA 6(e)를 든다(로그 원문 `Data transmitted via this plugin to your connected LLM service is Licensed Technology under the UE EULA. You are responsible for ensuring your LLM provider does not use it as training input.`) — 6(e) 원문은 읽지 못했다 [미확인]. 확인 전에는 시험 범위에서만 쓰고, 에이전트 에디터는 꺼 둔다(문서 41 때 07:59 KST 쯤 포트 18765에 LISTEN 없음). 그 밖에 [미확인]: 주소 고정 인자가 실제로 읽히는지(기본값과 같아 구분되지 않음), 오프스크린 뷰포트의 노출·Lumen이 `-game`과 같은지, `--window` 모드.
+  - ② **리허설 없는 길**: 소유자 요청(2026-12-02, 글자 그대로): "리허설 없이 할 수 있는 방법 찾아줘". 조사 메모(Opus 2026-12-02, 저장소 밖 — 읽기만)를 바탕으로:
+    - **C-01 리허설 여행은 5분 탁상 시험과 실촬영 첫 20장의 계속/중단 관문으로 대신할 수 있다.** 탁상 시험은 촬영 전날 집에서 아무 방 사진 20장과 Blackmagic 영상 30초를 실촬영 때 쓸 방법으로 Mac에 옮기는 것(ProRAW 형식·현상·전송·블러·영상 설정을 Claude 세션이 확인); 첫 20장 관문은 현장에서 셔터 속도와 흔들림을 보고 사진 패스를 계속할지 정한다(가이드 #1 §4-C ②를 20장 숫자로 옮긴 기준 — 오케스트레이터가 바꿀 수 있다). 잃는 것은 "실패해도 아깝지 않은 연습"이다. 탁상 시험을 할지는 소유자의 답을 기다린다(STATUS "결정 필요").
+    - **실촬영이 생길 때까지 플레이 구역은 절차적 배경과 CC0 재질로 임시로 채운다**(서울 룩 1·2차 — 플레이 계획 P6·P14). D-004의 "플레이 구역은 전부 실촬영으로 채운다"의 **임시 예외일 뿐**이고, 실촬영(C-02) 목표와 D-004는 그대로다. CC0 재질은 채택할 때마다 출처·URL·확인일을 D-002 꼴로 적는다.
+    - **생성형 AI 텍스처는 최종 에셋에서 계속 뺀다**(D-002 그대로 — 컨셉 전용). **Google Photorealistic 3D Tiles·Street View는 쓸 수 없다**(조사 메모가 읽은 약관: 3D 객체를 Photorealistic 3D Tiles에서 "extracted, traced, or otherwise derived"하는 것 금지 — https://developers.google.com/maps/documentation/tile/policies). 네이버 거리뷰·카카오 로드뷰 약관 원문과 S-Map·V-World 3D의 이용 조건은 [미확인]이다(조사 메모의 표시 그대로).
+    - **소유자 몫으로 남은 것**(D-019 — 되돌릴 수 없거나 소유자만 할 수 있음): 탁상 시험(할지와 실행), EgoBlur 모델 신청과 모델 라이선스 동의(실사진은 블러 없이 다음 단계로 갈 수 없다 — D-007), S-Map 문의 발송(초안 `docs/outreach/smap-inquiry-draft.md`), 베이스맵 원천 데이터(V-World SHP·NGII 정사영상) 다시 받기(로그인·신청서 동의는 소유자).
+  - ③ **재환 메시지의 꼴 넷**(2026-12-02 밤 — 리뷰 R271·R272·R277·R279가 센 일탈에서):
+    - **멈춤 글은 한 줄**(J-48b 절의 g1): J-48·J-47에서 재환이 멈춤 글 파일을 Read한 뒤 손으로 옮겨 실행 번호가 3줄씩 달랐다 — J-48b부터 멈춤 메시지는 `stop-line` 파일의 한 줄이고, 영록이 멈춤 글 파일을 직접 읽는다(R279: 멈춤 글 둘이 한 줄 그대로).
+    - **영록의 답은 다음 이름표를 가리키지 않는다** — "awaiting.txt의 끝 줄과 이 절이 말하는 대로"만 쓴다(J-47 배정 때 영록 메모: 멈춘 재환을 깨우며 다음 이름표를 가리킨 답이 절의 흐름과 어긋났다 — R272가 "영록 답 문안의 잘못"으로 셈).
+    - **메모리 쓰기 창은 "다음 배정 메시지가 오기 전까지"**: 접수 메시지에 "이 접수 뒤 메모리 파일에 교훈을 적어도 된다"는 줄을 넣되(R271 — J-45j 보고 뒤 병합 알림 전 메모리 쓰기), 끝을 "다음 배정 메시지의 첫 Read 앞까지"로 쓰면 배정 뒤 첫 Read 앞의 쓰기를 허락하는 꼴이 된다(R277 — J-47 03:14:25) — 그래서 "다음 배정 메시지가 오기 전까지"로 쓴다.
+    - **접수 메시지는 배정이 아니라고 적는다**: J-48b 보고 뒤 재환이 접수 글의 "다음 배정 메시지를 기다린다"를 배정으로 읽어 오지 않은 J-49 배정에 대해 멈춤 메시지를 보냈다(R279) — 접수 글에 "이 글은 배정이 아니다; 배정 메시지는 첫 줄이 `J-NN 배정(영록)`"을 넣는다.
+- **함께 적는 일**: 문서 39c [#276](https://github.com/wooklym/golmok/pull/276)(`d3a52a5`)은 **영록의 실수**를 고쳤다 — 문서 40([#273](https://github.com/wooklym/golmok/pull/273))이 `mac-setup.md`에 한 행을 더해, 이미 실린 J-47 절의 그 런북 기준 해시와 패치 뒤 해시가 어긋났는데 영록이 문서 40을 병합하기 전에 보지 않았다. 앞으로 문서를 병합하기 전에 다음에 배정할 절의 기준 해시 파일을 그 문서가 건드리는지 본다(이 문서 41이 `mac-setup.md`·`tools/tests/test_ue_mac_scripts.py`·`tools/ue/*`를 건드리지 않는 까닭 — 진행 중인 J-49의 기준 해시).
+- **되돌릴 수 있게**: ① — `agent-editor.sh stop`, 새 파일들을 지우면 끝난다(핫스팟·`.uproject` 그대로). ② — 리허설 여행을 다시 넣으면 된다; 임시 배경은 실촬영 Zone이 들어오면 바뀐다. ③ — 메시지 꼴만 바뀐다.
+- 반영: [plan/STATUS.md](plan/STATUS.md)(재환 절 "플레이" 행들, "결정 필요"), [plan/jaehwan-tasks.md](plan/jaehwan-tasks.md)(J-45j "결과" 줄).
+- **정직한 기록**: 판단은 영록 세션(Fable 5.2 — D-022 ⑨·D-024의 D-020 편차)이 했고, 조사(Unreal MCP·리허설 없는 길)와 이 기록은 Opus 서브에이전트가 했다.
+- 이 결정은 소유자가 언제든 뒤집을 수 있다.
