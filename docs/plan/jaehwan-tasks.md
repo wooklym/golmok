@@ -84695,6 +84695,2603 @@ m10 diff=2 rc=1 failed=1 changed=0
 pycache_prefix_exists 0
 ```
 
+#### J-48 캐릭터 선택 화면의 순수 모델 헤더 `UI/GolmokCharacterSelectModel.h`(엔진 없음·include 없음 — 첫 커서, 감싸며 불가 항목을 건너뛰는 위·아래 이동, 보이는 행 창, 열기·위·아래·확정·취소 단계)와 g++ 드라이버·Python 거울 시험(새 시험 11개, 헤더 변형 11개) — 플레이 계획 P7(과제 3-3, J-P3), UE 빌드에 들어가지 않는다 + 과정은 J-45j 절의 꼴(설계 7~25, r1~r7)에 형식 고침 f1~f7(설계 26) — 설계 확정(Opus 2026-12-01 문서 39)
+- **찾는 자리(줄 번호와 무관한 표지 — 영록이 배정 메시지에서 아래 표의 줄마다 시작 줄과 끝 줄로 바꿔 준다)**: 배정 메시지도 이 일곱 자리를 이 차례로 든다. 재환은 받은 범위 하나를 Read 한 번(offset = 시작 줄, limit = 끝 줄 − 시작 줄 + 1)으로 열고, 받은 범위 밖은 읽지 않는다. 1~5는 할 일 1 앞에 한 번씩 연다(앞에 연 Read는 치지 않는다 — 할 일 1 앞에 이 차례로 지금 연다). 6·7은 `task.txt`가 아직 없을 때의 호출 줄(할 일 1 ①의 `e-path`, 할 일 1 ③의 `s1` — 요약 표시의 호출 줄은 펜스에 없다: 증거 폴더의 `mark-token.txt` 한 줄이다, 설계 20 ①)이라 그 호출을 내기 바로 앞에 연다 — 그 Read 하나는 그 호출 하나의 복사 원본이다(1~5를 읽을 때 같이 보였어도 그 호출 앞에 다시 연다). 어느 자리의 시작 줄이나 끝 줄이 메시지에 없으면 이 파일을 뒤지지 않고 SendMessage로 영록에게 `J-48 시작: 찾는 자리 <번호>의 줄 번호가 없다 — 답을 기다린다.`를 보낸다. 명령 공통·할 일·허용 파일·멈춤 조건·완료 기준은 펜스들 **앞**에 있다. 이 절에는 재환이 Write 도구로 옮겨 쓰는 스크립트가 없다 — `s1-cmd.sh`도 `s1` 호출이 펜스에서 기계로 뽑는다(설계 7).
+
+  | 번호 | 무엇 | 찾는 글자(줄 머리) | 범위 | 언제 Read하나 |
+  |---|---|---|---|---|
+  | 1 | 제목 줄 | `#### J-48 ` | 한 줄 | 할 일 1 앞 |
+  | 2 | 이 표 | `- **찾는 자리(` | 이 줄부터 표의 마지막 줄까지 | 할 일 1 앞 |
+  | 3 | 명령 공통 | `- **명령 공통**:` | 한 줄 | 할 일 1 앞 |
+  | 4 | 할 일 1 | `  1. **준비**` | 이 줄부터 그 아래 표의 마지막 줄까지 | 할 일 1 앞 |
+  | 5 | 허용 파일 | `- **허용 파일**:` | 한 줄 | 할 일 1 앞 |
+  | 6 | `e-path` 호출 | 펜스 `j48-calls`의 `# e-path ` | 이름표 줄과 그 아래 한 줄(두 줄) | `e-path`를 내기 바로 앞 — 그 호출의 출력 둘째 줄이 `task.txt` 없음·있음을 말한다(따로 여는 Read는 없다 — 설계 25 ⑤) |
+  | 7 | `s1` 호출 | 펜스 `j48-calls`의 `# s1 ` | 두 줄 | `e-path` 출력 둘째 줄이 `task.txt 없음 - …`일 때 `s1`을 내기 바로 앞(`task.txt 있음 - …`이면 그 줄대로 멈춘다) |
+
+- **출처**: 플레이 계획(2026-12-01, 영록 — 소유자가 처음 게임을 켜 보고 한 말 "에디터 말고 게임 플레이를 할 수 있게 해줘"·"캐릭터도 고를 수 없고 맵도 서울이랑 전혀 다른데?")의 P7과 재환 과제 3-3(J-P3) "선택 화면 순수 모델": 엔진 타입 없는 헤더 하나에 선택 화면의 상태 규칙을 두고, 뒤의 Opus 과제 P8(C++ Canvas로 그리는 최소 선택 화면, 키로 연다)이 그대로 쓴다. 본보기는 J-42의 `Map/GolmokMapModel.h`와 그 시험(`tools/tests/test_ue_map_model.py` + `fixtures/ue/mapmodel_driver.cpp`)이다. 브리프와 코드가 다른 곳은 코드를 따랐다(설계 4): 로스터에는 가용 여부 필드가 없다 — P8이 정한다. 과정의 꼴은 J-45j 절(`origin/main` `2cb1da7`의 `#### J-45j ` — 문서 38에서 J-44d 꼴로 만든 절)을 이름만 바꿔 옮기고, 2026-12-01 리뷰 R260(J-42d)·R262(J-44d)·R264(J-41i)의 과제 문서 지적으로 설계 26의 f1~f7을 더했다. 설계 7~25 안의 dry-run 번호와 값은 앞 설계들의 것이고, 이 절의 값은 설계 1~6·26과 아래 dry-run 범위다.
+- **선행**: 없음. 할 일 1의 기준(펜스 `j48-expected-base`)은 `origin/main`에 새 경로 넷 — 파일 셋과 폴더 `unreal/Golmok/Source/Golmok/UI` — 이 없다는 것이다(`base.log`가 `absent` 넷); 누가 그중 하나를 먼저 만들면 `s1-check.log`의 `base diff=1`로 멈추고 `j48_apply.py`는 아무것도 쓰지 않는다. 이 절은 `origin/main` `2cb1da7`의 `git archive`에서 짜고 끝까지 돌렸다(dry-run 범위). 이 절도 `$W`를 쓰므로 앞 과제가 push돼 `$W`에 추적 파일 변경이 없을 때만 시작한다(할 일 1이 막는다). 할 일 1의 겹침 검사는 새 파일 셋 가운데 하나라도 건드리는 열린 PR만 센다(설계 26 ④). 새 파일 셋은 Astra 레인(`Characters/`·`characters.json` — DEVELOPMENT-PLAN §7.6)도 핫스팟 목록도 아니다.
+- **설계 (확정, Opus 2026-12-01 문서 39)**: 재환은 아래를 그대로 옮긴다. 설계 1~6은 이 과제의 내용, 7~25는 J-45j 절(문서 38)의 과정 꼴을 이름만 바꿔 옮긴 것(그 안의 dry-run 번호·값은 앞 설계들의 것이고, 25의 "dry-run r<n>"은 이 절의 dry-run 범위의 항목이다), 26은 이 절이 더한 형식 고침 f1~f7이다. 만들 글자·적용·판정·본문은 모두 펜스와 스크립트로 정해져 있다. 바꿀 점이 보이면 고치지 말고 SendMessage로 영록에게 보낸다(상시 규칙 문서 22).
+  1. **결정 ①(자리·순수성)**: 헤더는 새 폴더 `unreal/Golmok/Source/Golmok/UI/`에 둔다(플레이 계획 P7·P8이 정한 자리 — P8의 선택 화면 서브시스템도 이 폴더에 온다). 등록 시험 `CONVENTION_FOLDERS`(`tools/tests/test_ue_zone_fixture.py`, 핫스팟)는 헤더 규약을 볼 폴더를 고르는 목록이지 모든 폴더의 목록이 아니다 — `UI`가 없어도 실패하는 시험이 없다(설계자 셸: 새 파일 셋을 넣은 사본의 전체 시험 `2661 passed, 3 skipped`, 바꾸기 전 `2650 passed, 3 skipped`; `SOURCE.rglob`으로 소스 전체를 보는 다른 시험들도 통과). 그래서 이 과제는 훅 줄을 더하지 않고(핫스팟을 건드리지 않음), `# [WP-NN hook]` 한 줄은 P8이 서브시스템과 함께 더한다(플레이 계획 P8 허용 파일). 헤더는 `#pragma once`, include 없음(nullptr은 키워드다), 이름 있는 `namespace GolmokCharacterSelectModel` 하나(익명 namespace 없음 — 유니티 빌드), 함수는 모두 `inline`, Unreal 이름·매크로 없음 — 시험 `test_header_is_pure`가 본다. 행 번호는 `int`(`TArray::Num()`이 `int32`; `std::size_t`를 쓰면 -Wconversion 꼴이 늘어난다 — 브리프의 `std::size_t`를 고쳤다). UE 빌드는 바뀌지 않는다: 이 헤더를 include하거나 이름을 적은 다른 UE 소스 파일이 없다 — 할 일 3이 `grep`으로 센다(`ue_includers 0`).
+  2. **결정 ②(함수)**: `bool IsSelectable(const bool* Available, int Count, int Index)`(행이고 가용), `int FirstAvailable(const bool* Available, int Count)`, `int InitialCursor(const bool* Available, int Count, int CurrentIndex, int DefaultIndex)`(지금 항목 → 기본 항목 → 첫 가용 → -1), `int MoveCursor(const bool* Available, int Count, int Cursor, int Step)`(부호만 셈: 아래는 +, 위는 -; 감싸며 불가 항목을 건너뜀 — 가용 항목이 커서 하나뿐이면 그 자리; 행이 아닌 커서와 불가 행의 `Step` 0은 `FirstAvailable`; 가용 없음 -1), `struct Window { int First; int Rows; }`와 `Window VisibleWindow(int Count, int MaxRows, int Cursor, int PreviousFirst)`(행 수는 `Count`와 `MaxRows` 가운데 작은 것 — 0 이하면 `{0, 0}`; `First`는 `PreviousFirst`를 `[0, Count - Rows]`로 자른 뒤 커서 행이 창 안에 오도록 가장 적게 움직인다 — P8이 `First`를 들고 있다), `enum class Event : int { Open, Up, Down, Confirm, Cancel }`, `struct State { bool bOpen; int Cursor; }`, `struct EventResult { State Next; int Apply; }`와 `EventResult HandleEvent(const bool* Available, int Count, const State& Current, Event In, int CurrentIndex, int DefaultIndex)`. `Available`은 `Count`개의 깃발이고 `nullptr`이면 가용 항목이 없다. 이 시그니처는 브리프의 이름(`Move`·`Step`·`Next`)을 고쳤다: 함수 `Step`과 인자 `Step`이 한 헤더에 함께 있지 않게.
+  3. **결정 ③(사건의 뜻)**: 닫힌 화면에서 `Open`은 `InitialCursor`로 열고, 열린 화면의 `Open`은 아무것도 바꾸지 않는다. `Up`·`Down`은 열린 화면에서만 `MoveCursor`(-1·+1). `Confirm`은 커서가 가용 행일 때만 닫고 `Apply = 커서`(지금 항목이어도 — 다시 바꿀지는 P8이 정한다), 아니면 아무것도 바꾸지 않는다. `Cancel`은 닫고 `Apply -1`. 닫힌 화면은 `Up`·`Down`·`Confirm`·`Cancel`을 무시하고, 다섯 밖의 값(정수에서 바꾼 것)은 아무것도 바꾸지 않는다. 닫을 때 커서는 그대로 둔다(다시 열면 `InitialCursor`가 정한다).
+  4. **P8가 이 헤더를 쓰는 법(코드에서 확인한 것 — `Characters/`는 Astra 레인, 읽기만)**: 목록은 `UGolmokCharacterSubsystem::GetRoster().Entries`(`TArray<FGolmokCharacterEntry>` — 로스터 순서, `characters.json`의 여섯: manny·quinn·proxy135·proxy110·manny_gasp·uefn_gasp), 지금 항목은 `GetCurrentId()`, 기본 항목은 `GetRoster().DefaultId`(애님 모드마다 다른 기본은 `DefaultForMode("abp"|"gasp")` — 어느 것을 쓸지는 P8이 정한다). 두 id를 `Entries`의 행 번호로 바꿔(없으면 -1) `InitialCursor`·`HandleEvent`에 준다. 적용은 `EventResult.Apply`가 0 이상일 때 `SelectCharacter(Entries[Apply].Id, OutMessage)`(콘솔 `golmok.character <id>`가 부르는 것과 같은 함수 — 성공하면 `IsExplicitSelection()`이 참이 되어 세이브가 그 선택을 남긴다; 실패하면 `OutMessage`를 보여 줄지는 P8이 정한다). **코드가 브리프와 다른 곳**: 로스터에는 가용 여부 필드가 없다 — `FGolmokCharacterEntry`에는 메시·애님 경로만 있고 공개 API는 `SelectCharacter`·`DescribeRoster`·`GetRoster`·`GetCurrentId`·`IsExplicitSelection`·`GetLoadError`뿐이다. 그래서 `Available` 깃발은 P8이 만든다(플레이 계획의 안: 메시·애님 패키지가 있는지 — GASP가 없는 Mac에서 gasp 둘은 불가; Astra T33의 `IsEntryAvailable`이 생기면 그것으로). **P8이 아직 정할 것**: 가용 판정, 화면 행 수(`MaxRows`)와 `First`를 들고 있는 곳, 키(Tab·↑·↓·Enter·Esc)와 입력 우선순위, 지금 항목을 다시 확정했을 때 `SelectCharacter`를 다시 부를지, `SelectCharacter` 실패 때의 글, 기본 항목으로 `DefaultId`와 `DefaultForMode` 가운데 무엇을 쓸지, 로스터 읽기 실패(`GetLoadError()`가 비지 않음) 때의 화면.
+  5. **시험 수와 비공허(규칙 8·15)**: 새 시험 파일 `tools/tests/test_ue_character_select_model.py`의 시험 11개(모두 함수 수준 — 매개변수 없음): 순수성 하나, 거울 대조 다섯(`IsSelectable`·`FirstAvailable` — 개수 -1~7·마스크 전부와 `nullptr`·행 -2~개수+1; `InitialCursor` — 개수 0~7, 지금·기본 -2~개수+1; `MoveCursor` — 개수 0~7·커서 -2~개수+1·걸음 -2~2; `VisibleWindow` — 개수 -1~9·화면 행 -1~8·커서와 앞 창 -2~개수+1; `HandleEvent` — 개수 0~4·마스크 전부와 `nullptr`·열림 둘·커서 -2~개수+1·사건 다섯과 모르는 값 둘·지금과 기본 -1~개수), 손으로 쓴 표 넷(이동, 첫 커서, 창, 사건), 여섯 항목 로스터 걷기 하나. 드라이버는 `test_ue_map_model.py`와 같은 깃발(`-std=c++17 -O1 -Wall -Wextra -Werror -pedantic -Wshadow -Wconversion`)로 짓고 stderr가 비어야 한다; 컴파일러가 PATH에 없으면 건너뛴다(순수성 시험은 돈다). CI는 네 행 모두 드라이버 시험을 돌린다 — main 실행 46654723639의 windows 행은 `78 skipped`인데 이 Mac에서 컴파일러를 PATH에서 빼면 드라이버 시험 열 파일이 `300 skipped`다(설계자 셸): windows 행의 g++가 그 시험을 돌린다. 그래서 전체 수는 네 행 모두 기준 + 11 passed·skipped 그대로다(할 일 5·7). 펜스 `j48-mutate-py`의 헤더 변형 11개(m01 위·아래 방향 바꿈, m02 불가 항목을 건너뛰지 않음, m03 아래 끝에서 감싸지 않음, m04 창을 끝에서 고정하지 않음, m05 창을 앞에서 고정하지 않음, m06 불가 커서의 확정을 적용, m07 취소가 커서 행을 적용, m08 닫힌 화면이 위·아래를 받음, m09 첫 커서가 기본 항목을 먼저, m10 가용 항목이 있어도 첫 커서 -1, m11 창이 바로 위 커서를 따라가지 않음)는 모두 `rc=1`이고 컴파일 오류로 죽은 것은 없다(모두 의미로 실패 — 설계자 셸의 `m*.log`에 `error:` 없음), c00 `rc=0`(실패 수는 펜스 `j48-expected-mutations`).
+  6. **만드는 법·커밋**: 펜스 `j48-patch`의 파일 셋(`@@@ CREATE <경로>` … `@@@ END`)을 펜스 `j48-apply-py`가 만든다 — 경로가 모두 새것(파일도 폴더도 없음)이고 모두 글이 있을 때만 쓰고 ok 줄을 낸다(부모 폴더를 만든다). 두 번째 적용은 `j48_apply: create 1 unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h exists - nothing written`·rc 1·아무것도 쓰지 않음. 커밋 하나(새 파일 셋), 작성자 재환. 커밋 메시지와 PR 제목에는 감사 awk가 세는 낱말이 없다(설계 25 ②).
+  7. **`s1-cmd.sh`는 손으로 옮기지 않는다(J-40h 설계 7 그대로 — `s1`이 펜스를 뽑은 뒤 첫 요약 표시 줄 `mark-token.txt`도 쓴다, 설계 20 ①)**: `s1` 호출(찾는 자리 7 — 고정된 한 줄, 457자 — `j48_run.sh`가 아직 없어 이 절에서 가장 긴 호출 줄이다, 설계 21 ②)은 메인 체크아웃 `$HOME/projects/golmok/docs/plan/jaehwan-tasks.md`에서 줄 머리가 백틱 셋 + `sh j48-s1-sh`인 줄 아래 14줄을 `sed`로 `$E/s1-cmd.sh`에 뽑고, 그 sha256의 앞 열두 자리(호출 줄에 적힌 값 `14b98b4cffdf`)와 `sh -n`을 본 뒤에만 `sh`로 돌린다 — 다르면 `J-48 거절(s1): …` 한 줄이고 아무것도 기록하지 않는다(설계 21 ①). 기록 셋(추출 글자 한 줄, 실행 줄, 해시 줄)과 지금 과제 표지 `$TMPDIR/jaehwan/active-task.txt`(`J-48` — `j48_run.sh`가 본다)는 확인을 지난 `s1-cmd.sh`의 셋째 줄이 맨 앞에서 쓴다. 그때까지 `$E/s1-cmd.sh` 말고 아무것도 쓰지 않는다: 뽑은 글이 한 글자라도 다르면 fetch도 브랜치도 없다(dry-run ⑤). 이 한 번의 `sed`는 상시 규칙 문서 14·15("메인 체크아웃에서는 Read만")의 예외다 — 이 절의 고정된 한 호출만, 읽기만이다. `s1`은 다시 돌아도 된다: 셋째 줄이 `s1-runs.log`에 한 줄을 더하고 `fetch.rc`·`switch.rc`·`switch-mode.log`를 `none`으로 쓴 뒤 다시 정한다; 브랜치 `local/jaehwan-j48-charselect-model`가 없으면 `git switch -c`(`switch-mode.log` `new`), 있고 제 커밋이 없으면(`git rev-list --count origin/main..<브랜치>`가 `0` — 그 커밋이 fetch 뒤의 `origin/main`이거나 그 조상; 추적 파일 변경이 없을 때만 fetch하므로 작업 트리도 깨끗하다) `git switch`로 그 브랜치에 서서 `git merge --ff-only origin/main`으로 빨리 감는다 — 그대로면 `reuse`(이미 서 있으면 git이 `Already on`·`Already up to date.`를 쓰고 rc 0), 그 사이 관계없는 병합으로 `origin/main`이 앞서 있으면 `reuse-ff`(문서 28 J-40f 검증의 지적: J-40f의 `s1`은 그때 `refuse`로 멈춘다 — dry-run ⑤가 두 경우를 돌렸다); 제 커밋이 있으면 바꾸지 않고 `switch.rc` `1`(`refuse` — 멈춘다); 나머지(`task.txt`·펜스 추출·해시·겹침·의존성)는 다시 써도 같은 글이다(`origin/main`이 움직였으면 `task.txt`·`tasks-main.md`는 새 `origin/main`의 글이고, 이 절과 기준 해시가 그대로일 때만 `s1.rc` `0`). **호출 자리표(R216)**: `s1`은 `task.txt`에서 펜스 `j48-calls`의 이름표 줄마다 `<task.txt 줄 번호> <이름>` 한 줄을 `calls-index.txt`에 쓴다(서른여섯 줄 — R216: J-41d 절은 `task.txt` 안의 호출 자리를 주지 않아 재환이 `task.txt` 1~700줄을 한 번에 읽었다). 재환은 `s1` 뒤 그 파일을 Read로 열고, 단계마다 그 줄 번호를 offset으로, limit `2`로 `task.txt`를 연다; 요약 표시의 `다음:` 줄도 그 offset을 적는다. J-40e 절(병합됨)의 할 일 1 ③은 아직 손으로 옮기는 꼴이다 — 그 절을 다시 돌릴 때의 고정 한 줄은 J-45d "병합 시 반영" ⑤에 있다(이 절은 그 절을 바꾸지 않는다).
+  8. **해시 줄 대조·하네스 timeout·가드가 막은 호출(J-40h 설계 8 그대로)**: `cmdhash`는 펜스 `j48-hashcmp-sh`로 `commands.txt`의 해시 줄마다 지금 파일의 sha256을 비교해 `cmd-hash-check.log`(줄마다 `<줄 번호> <파일> same|changed|missing`)를 쓰고 same이 아닌 줄 수를 `cmd-hash-changed.log`에 쓴다 — 기대 `0`. 하네스 백그라운드 호출(`s2`·`s4`·`s5`·`s9`)에는 Bash 도구의 `timeout`을 **주지 않는다**(시간 한도는 스크립트 안의 `/usr/bin/timeout` — 표의 "안쪽 시간 한도"); 앞쪽 호출 가운데 안쪽 한도가 120초를 넘는 것(`s1`·`s3`·`s7`·`s8`·`s10`·`publish`)과 `checkruns`는 `timeout` `600000`, 그 밖은 기본값 — 이름표 줄마다 적혀 있다(일탈이 아니다). 호출이 `Exit code`로 돌아왔고 출력이 거절 줄이 아니면(기록된 실행 줄의 스크립트가 셋째 줄에 닿지 않았을 수 있다 — 거절된 호출은 아무것도 기록하지 않으므로 정정할 것이 없다, 설계 21 ①) 손으로 쓰는 정정 스크립트 대신 호출 `unrun`(펜스 `j48-unrun-cmd-sh`·`j48-unrun-sh`) 하나를 낸다: 바로 앞 두 줄(요약 표시 기록 두 줄·`ps`·`시각` 줄은 건너뛴다)이 한 단계의 실행 줄과 해시 줄이고 그 단계의 셋째 줄이 어느 경우에도 쓰는 파일과 `<이름>-start.log`가 모두 없을 때만 `# 정정: <실행 줄 번호> — <이름>-cmd.sh 셋째 줄이 돌지 않았다(<파일> 없음 — unrun-cmd.sh가 확인)` 한 줄을 더하고 `unrun.rc` `0`; 아니면 `1`. 어느 쪽이든 그 뒤 멈춘다(`unrun.log`·`unrun.rc`는 낼 때마다 `unrun-<k>.log`·`unrun-<k>.rc`로도 남는다 — 설계 21 ⑤). 상시 규칙 "PR 본문 공통" 머리의 손으로 쓰는 `fix-<줄 번호>-cmd.sh`는 이 절에 없다 — 이 절이 그 머리 규칙보다 먼저다.
+  9. **기록과 가드 실행을 한 호출로(설계 21이 꼴을 바꿨다)**: 단계마다 Bash 호출 하나 — `sh "$E/j48_run.sh" <이름> <확인 값>`이 지금 과제·이름·확인 값·아직 도는 단계·요약 검사를 모두 본 뒤에만 실행 줄과 해시 줄을 더하고 `sh`로 돌린다. 정상 실행은 Bash 호출 28번, `commands.txt` 56줄(e-path 1, `s1` 3, `s2`~`s10` 열여덟, 본문 단계 열일곱의 서른넷 — `요약 표시`·`ps`·`시각`·`unrun`·`checkruns`는 정상 실행에서 내지 않는다; 거절된 호출은 한 줄도 더하지 않는다).
+  10. **요약 뒤는 세 동작만(J-40h 설계 10 + 설계 20 ①; 오늘까지 요약 뒤 블록을 시작한 것은 J-40d 0/2, J-40e 0/2, J-16d 1/4, J-41d 0/1, J-45d 0/1, J-40f 1/2, J-16e 0/2, J-41e 0/2, J-40g 0/2(R228 — 하나는 6분 뒤), J-45f 0/2(R229 — 하나는 2분 뒤); J-16f·J-41f는 요약 표시를 이름표 줄 대신 요약 글에서 옮겼다(R232·R234))**: J-45d의 **# 요약 뒤**는 갈래가 든 약 1,400자 글이었고, 재환은 요약 뒤 그 글을 시작하지 않고 요약 앞에 본 호출 줄을 그대로 냈다. 이 절은 갈래를 모두 글에서 빼 스크립트로 옮기고, 재환이 할 것은 고정 세 동작이다(설계 20 ①): ① Read 도구로 `commands.txt`(offset `1`, limit `300`), ② Read 도구로 `mark-token.txt`, ③ Bash로 그 한 줄(`W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/mark-cmd.sh" m<16진 여덟 자리>`). `mark-cmd.sh`(펜스 `j48-mark-sh`, `s1`이 뽑는다)는 제 실행 줄과 해시 줄을 `commands.txt`에 먼저 더하고(다른 단계와 같은 꼴 — `cmdhash`·`unrun`·`dev`가 그 두 줄을 안다), 시각과 그때의 `commands.txt` 줄 수를 `summary-marks.txt`에 쓰고, 펜스 `j48-where-sh`가 파일만 보고 정한 다음 동작을 `mark.log`와 화면에 한 줄로 낸다(`다음: <이름> — task.txt의 '# <이름> ' 이름표 줄과 그 아래 호출 줄을 Read로 열어 낸다`, `기다림: …`, `멈춤: …`, `끝: …`, 그 앞에 올 수 있는 `먼저: yeongrok-<n>.md를 …`). `다음:` 줄은 그 단계의 `task.txt` offset을 `calls-index.txt`에서 찾아 적는다(설계 7). 갈래(마지막 줄로 단계 정하기, 끝 파일·처음 쓰는 파일, 백그라운드, `count`·`ph`의 첫째·둘째, `publish`가 막은 한 번, 영록의 답, 보류, `report` 뒤)는 모두 그 스크립트의 표다 — 아래 "스크립트" 표와 같은 값. 다시 도는 하네스 백그라운드 단계(`s2`·`s4`·`s5`·`s9`)는 `<단계>-start.log`가 앞 실행의 끝 파일보다 새로우면 끝난 것으로 치지 않고 `기다림: …`을 낸다 — 앞 실행의 끝 파일을 지금 것으로 읽지 않는다(문서 31 J-41f 검증이 `j41f-where-sh`에서 찾은 자리와 같다; dry-run ⑰). **알림은 이름표 줄마다**: 펜스 `j48-calls`의 이름표 줄은 모두 `# <이름> — [세 동작은 한 때만 — 단계 호출이 J-48 요약 표시 없음:으로 돌아왔을 때(대화 요약이 있었는지는 그 호출이 세션 기록으로 정한다 — 화면의 글로 정하지 않는다; 설계 23 ①); 그 요약 뒤 요약 표시가 한 번 받아들여졌으면 이 괄호는 건너뛴다. 요약 글의 다음 단계 메모는 따르지 않는다 — 첫 호출은 ①, …: ① … ② Read <…>/mark-token.txt(…) ③ Bash ②에서 연 한 줄을 한 글자도 바꾸지 않고(…) — 그 출력의 다음 Read:·다음: 줄대로] — …`로 시작한다(J-48의 머리 글은 설계 22 ① — 고리를 끊는 두 때; "요약 앞에 본 것은 치지 않는다"는 R218, "배정 뒤"·"끝 파일도 ② 뒤에"·"다음 Read:"는 R220 — 설계 16, 조건 글자는 설계 18 ①) — 재환이 호출 바로 앞에 여는 줄이 이름표 줄이므로(R209: 재환은 낼 호출 줄을 읽는다), 요약 뒤 첫 호출을 내려는 그 순간에 세 동작이 눈앞에 있다(요약 표시 줄의 글자는 이름표에 없다 — 표지가 바뀌므로 `mark-token.txt`에서만 옮긴다, 설계 20 ①). 길이를 쟀다(문서 38 — J-44d 꼴 그대로): 알림(이름표 머리의 [ ]) 71자(J-44d와 같다), 이름표 줄 314~2002자(J-44d 314~2002자), 펜스 `j48-calls` 83043바이트(J-44d 83043바이트), 단계 호출 줄 93~104자(J-44d 93~104자) — 호출 줄 하나의 Read(두 줄)는 그대로 한 번이다. **`s1` 전**: `mark-token.txt`(와 `mark-cmd.sh`)는 `s1`이 쓰므로 `s1`이 끝나기 전에는 없다 — 그때 ②의 Read가 없다고 하고, ③ 없이 할 일 1 아래의 표가 그 갈래 셋(`e-path` 전, `s1` 전, `s1`이 막힘)을 `commands.txt`의 마지막 줄로 정한다(J-40h의 `s1` 전 `echo` 줄과 그 한 번의 기록 없는 Bash는 없어졌다); 어느 쪽도 멈춰 서지 않는다 — `s1`이 막혀 답을 기다리던 중이면 답 파일을 보고, 없으면 멈춤 한 줄을 다시 보낸다. **요약의 수는 리뷰가 센다**: 셸 스크립트는 세션 기록의 요약 기록만 센다(설계 18 ① — 세션 기록을 찾지 못하면 `none`). `summary-marks.txt`는 재환이 표시한 요약만이고, 본문 과정 일탈의 고정 문장(`j48-dev-sh`)이 "대화 요약의 수와 시각, 요약 뒤 세 동작을 했는지는 리뷰가 세션 기록으로 센 것이 기준이다"를 적는다 — 영록의 세션 기록 셈이 기준이다.
+  11. **단계 차례 확인(J-40h 설계 11 그대로)**: J-40e에서 재환은 펜스를 위에서 아래로 따라 `dev` 뒤 `count`·`ph`를 건너뛰었고(그 둘은 글에만 있었다) 어느 스크립트도 보지 못했다. 이 절의 펜스는 다시 도는 단계마다 제 이름표 줄이 있다 — `# count ⑫`·`# ph ⑬`(⑧·⑨와 같은 호출 줄)이 `dev ⑪` 바로 아래에 있고, 할 일 8의 단계는 모두 번호(①~⑰)가 붙어 펜스 차례가 곧 실행 차례다. `publish`는 게시 전에 펜스 `j48-seq-sh`로 `commands.txt`의 실행 줄 차례(`mark`·`unrun`·`checkruns`·`report`는 빼고)가 정상 차례 `s1 … s10 cmdhash prep counter-check audit frags bodyfill bodycheck count ph fixed dev count ph bodysize bodyfence publish`를 부분열로 품고 마지막 `dev` 뒤가 정확히 `count ph bodysize bodyfence publish`인지 보고(`seq.log` — `seq ok`, `seq missing …`, `seq tail …`), 아니면 `publish-guard.log`에 `steps`를 쓰고 게시하지 않는다. `report`도 같은 줄을 `seq-report.log`로 완료 보고에 싣는다.
+  12. **과정 일탈은 스크립트가, 영록 메시지는 받는 즉시 파일로(J-40h 설계 12 그대로)**: 과정 일탈 목록은 손으로 쓰지 않는다 — `dev`(펜스 `j48-dev-cmd-sh`)가 스크립트가 볼 수 있는 것만으로 만든다: `summary-marks.txt`(`mark-cmd.sh`만 쓴다 — `commands.txt`의 `mark-cmd.sh` 실행 줄 수와 같아야 `dev`가 돈다), 영록 메시지 파일 `yeongrok-<n>.md`의 이름, `answers.md`, 메모리 폴더에서 `e-path.log`보다 새 파일, `commands.txt`의 정정 줄(`unrun`만 쓴다), 해시 줄과 다른 파일, 펜스 `j48-efiles`의 목록 밖 파일, `s1`이 돈 횟수. **영록 메시지**(멈춘 뒤의 답, 보류, 그 밖의 지시 — `e-path` 뒤에 받은 것; 완료 보고 뒤에는 보류 메시지만): 받은 바로 다음 동작으로 그 글 전체를 Write 도구로 `$E/yeongrok-<n>.md`(이 과제에서 받은 차례 1, 2, …)에 쓰고 — R213에서 재환은 요약 뒤 지시 글을 찾으려고 제 세션 기록을 `grep`과 `/tmp`의 스크립트로 뒤졌다 — 그 뒤로 그 메시지는 그 파일을 Read로 열어 본다. **`answers.md`의 꼴은 하나다**: 그 다음 동작으로, 지시대로 하기 **전에**, 그 메시지의 지시 문장마다 한 줄 `- <문장 — 받은 글자 그대로, 백틱과 끝 마침표까지>`를 `answers.md`에 더한다(없으면 Write로 만들고, 있으면 Read로 연 뒤 끝에 붙여 Write) — 머리 줄·설명 줄·메시지 id·빈 줄은 쓰지 않는다(R214: 머리·문맥 줄 셋이 `answers.md 5줄`로 본문에 들었다). `dev`는 `- `로 시작하는 줄만 `answers`로 세고, 그 밖의 줄은 `answers_other`로 따로 센다(정상 `0`). 요약이 메시지를 받은 뒤 파일을 쓰기 전에 오면: 요약 표시의 `먼저:` 줄은 `yeongrok-<n>.md`가 `answers.md`보다 새것일 때만 나오므로, 그 파일 자체가 없으면 짓지 않는다 — 요약 글·기억에서 옮겨 쓰지 않고(설계 23 ②) SendMessage로 영록에게 `J-48 요약 뒤: 영록 메시지의 글자를 볼 수 없다 — 다시 보내 달라.`를 보낸다(상시 규칙 문서 18 "잃으면 묻는다"). 보류 때 본문의 줄은 재환이 고치지 않는다 — `dev ⑪`이 영록 메시지의 `바꿀 줄:`·`새 줄:` 짝을 넣는다(할 일 8의 보류 문단, 설계 23 ③); 보류 뒤 요약 표시는 `answers.md`가 그 메시지보다 새것이면 "그 문장을 다시 더하지 않는다"를 적는다(설계 15).
+  13. **본문**: 재환이 Write 도구로 쓰는 것은 `yeongrok-<n>.md`·`answers.md`(설계 12)뿐이고 Edit 도구는 쓰지 않는다(설계 23 ③ — 보류 때 영록이 글자로 준 줄은 `dev ⑪`이 `pr-body.md`에 넣는다). 초안은 펜스 `j48-body-skel`(줄 머리 `H2 `·`BQ3`는 `## `·백틱 셋)을 `prep-cmd.sh`가 `pr-body.md`로 옮기고(`task.txt`의 완료 기준 부분도 `criteria.txt`로), `bodyfill-cmd.sh`(할 일 1이 상시 규칙 펜스 `common-bodyfill-cmd`에서 과제 id만 넣어 뽑는다)가 마커 22개를 파일 내용으로 바꾼다. 완료 기준 대조 줄과 점검표는 고정 글(펜스 `j48-crit-md`·`j48-checklist-md`)을 `frags-cmd.sh`가 만들고, 그 글이 근거로 이름을 든 파일은 모두 할 일 1~8에서 재환이 그때 Read로 여는 파일이다. 고정 글의 수 낱말은 이 절의 값에서 왔다(문서 27 J-45d: 다른 절에서 옮긴 점검표 줄이 허용 파일 셋이라고 썼다 — J-42c 설계의 dry-run ⑩이 고정 글의 수 낱말마다 이 절의 값과 대조했다: 허용 파일 둘, 덩어리 아홉, 바뀐·새 경우 열둘, 변형 여섯과 c00, 해시 셋, 보통 쓰기 호출 서른하나, CI python 네 행의 +8 등 — 이 절에서는 dry-run ⑧이 같은 대조를 했다). 설계자만 잰 값은 고정 글에 쓰지 않고 `unverified.md`의 [미확인] 줄에 출처와 함께 둔다(설계 2 — 문서 28 J-40f 검증: J-40f의 고정 요약이 설계자만 잰 "정상 사용 출력 바이트 같음"을 말했다). 인용 검사의 `quotes.tsv`는 펜스 `j48-quotes`에서 `j48_bodycheck.sh`가 만든다. 펜스 줄 대조는 이 절의 `j48-bodyfence-sh`다(`task.txt`·`tasks-main.md`를 대조 집합에서 뺀다 — 이 절에서는 이 펜스가 상시 규칙 `common-bodyfence-cmd`보다 먼저다).
+  14. **기다리기·감사 수·보고 뒤(J-40h 설계 14 그대로)**: 하네스 백그라운드 단계는 끝 알림을 기다린다(상시 규칙 문서 15) — "PR 본문 공통" 18·30의 "2분쯤마다 끝 파일 읽기"와 `sleep` 기다리기 고리는 이 절에서 돌리지 않는다(이 절이 그 두 항목보다 먼저다; 끝 알림 없이 깨어났을 때만 `시각`). 기다리는 동안에는 아무 호출도 내지 않는다 — Bash `true`·Read·`시각` 포함, 턴을 끝내고 기다린다(R218: J-45d `s9` 동안 자리 표시 `true`); 이 말은 하네스 백그라운드 단계의 이름표 줄마다 있다. 통과·값은 그 단계의 호출이 돌아오고 "연다" 파일을 그때 Read로 연 뒤에만 말한다(R216: J-41d에서 둘째 `count`를 내기 전에 "초록"이라고 썼다) — 이름표 줄의 "연다(돌아온 뒤에 지금 — 값·통과는 그 뒤에만 쓴다)". 규칙 5 감사(`audit ④`)의 파일 수는 `$E`의 `-cmd.sh` 수 그대로다 — 이 절의 `-cmd.sh`는 모두 펜스에서 뽑으므로 정상 실행 29개이고(`unrun`·`checkruns`·`mark`·`resume`도 늘 뽑힌다), 다른 `-cmd.sh`가 생겼으면 그것도 세고 그 이름이 `extra-files.log`에 나온다(R213: 손으로 쓴 `fix-19-cmd.sh`가 기대 "스물셋"을 스물넷으로 만들었다). 완료 보고(`report ⑰`) 뒤에는 영록의 다음 메시지(병합 알림이나 보류)까지 아무 파일도 쓰지 않는다 — 메모리 파일·증거 폴더 포함(`report` 호출의 화면 마지막 줄이 이것을 적는다 — 설계 23 ⑦)(R214: 보고 뒤 메모리 Write·Edit 다섯과 `R214-items.md`); 보류 메시지가 오면 `yeongrok-<n>.md`부터 할 일 8의 보류 문단대로. `report.txt`의 마지막 줄이 이것을 적는다.
+  15. **`dev` 뒤의 요약 표시는 게시를 한 번 막아 여섯 단계를 다시 돌게 하고, 보류 뒤에도 같은 일을 두 번 시키지 않는다(J-40h 설계 15 그대로 — 머리 글만 고침, R234 C)**: `publish`의 가드는 `dev` 뒤 과정 일탈 원천이 `summaries_seen`·`marks`·`mark`·`mark_records` 줄만 바뀌었으면 `dev-src-marks` 한 줄을 쓰고 게시하지 않으며, 할 일 8 ⑯은 그때 ⑪ `dev`부터 ⑯ `publish`까지를 같은 이름으로 다시 돈다(몇 번째든) — 그 표시가 본문 과정 일탈에 들어가게. 요약 표시 (`j48_where.sh`)는 그때 `다음: dev ⑪ — publish가 막았다 …`를 낸다. 보류 메시지 뒤에는 `answers.md`가 그 메시지 파일보다 새것인지로 두 줄을 가른다(J-40f는 보류 뒤 표시마다 같은 `보류:` 줄이라 `answers.md` 줄을 다시 더하거나 같은 Edit를 다시 할 수 있었다). dry-run ⑥이 `dev`와 `publish` 사이의 표시 하나, 둘, 보류 Edit 뒤의 표시를 sh·zsh에서 돌렸다 — 셋 다 `dev-src-marks`로 한 번 막힌 뒤 다시 돈 `publish` `0`, 본문 과정 일탈에 그 표시 줄이 든다. 막힌 `publish`가 다음 동작을 스스로 화면에 내는 것과 "`publish`만 다시 내지 않는다"는 설계 17 ①.
+  16. **R220 과정 렌즈의 고침(J-40h 설계 16 그대로)**: ① **끝 파일은 요약 표시 뒤에** — R220: J-40f 둘째 요약 뒤 재환은 이름표 줄을 열기 전에 앞 단계(`bodyfence`)의 끝 파일 셋을 먼저 Read했다(요약 글의 다음 단계가 "끝 파일을 연다"였다). 그래서 이름표 줄의 알림이 "끝 파일·연다 파일도 ② 뒤에"를 말하고, 요약 표시는 마지막 단계의 끝 파일이 있으면 마지막 줄 앞에 `다음 Read: <증거 폴더>/<그 단계의 연다 파일 첫째> — <이름>의 연다 파일을 이 차례로 지금 Read: <목록>(요약 앞에 연 것은 치지 않는다 — 값·통과는 그 뒤에만), 그 다음 아래 줄`을 낸다(펜스 `j48-where-sh` — 목록은 `task.txt`의 그 이름표 줄의 "연다" 칸을 `calls-index.txt`의 줄 번호로 기계로 뽑는다, 이름표와 어긋날 수 없다; `s1` 전이면 `다음 Read: 찾는 자리 7 …`). 요약 뒤 첫 Read가 무엇인지가 화면 한 줄에 있다. ② **요약 뒤는 배정 뒤의 요약만** — R220: 배정 메시지보다 앞(J-45d 때)의 요약이 대화 맨 위에 있어 재환은 `e-path` 앞에 요약 뒤 절차를 했다. 배정 메시지를 받기 전의 요약은 치지 않는다 — 할 일 1 앞에는 찾는 자리 1~5를 읽는 것뿐이다(명령 공통 **# 요약 뒤**, 할 일 1 앞). ③ **`cmd-not-run.log`의 수** — R220: J-40f의 이름표 줄과 완료 기준 (h)가 `17줄`이라고 했으나 요약 표시가 한 번이라도 돌면 `mark-cmd.sh`가 빠져 16줄이다; 재환은 그 차이를 찾으려고 받은 범위 밖을 읽었다. 이제 `cmdhash`가 정한 열일곱 이름에서 `commands.txt`에 실행 줄이 있는 것을 뺀 목록(`cmd-not-run-want.log`)을 만들어 `cmd-not-run.log`와 대조하고(`cmd-not-run.diff` 마지막 줄 `exit=0`), 이름표 줄·완료 기준·본문은 그 대조를 기대로 든다 — 요약 표시가 0번이든 여러 번이든 같은 글이 맞다(dry-run ⑥이 0번과 두 번을 돌렸다). 이름표 줄의 다른 고정 수(`prep.log`의 `criteria`·`markers`, `frags.log`, `bodyfill.log` 줄 수, `quotes-check.log` 줄 수, 감사의 `-cmd.sh` 수, `fixed.log`, `dev.log`의 정상 값)도 요약 표시 0번과 두 번에서 같은 기대로 맞았다(dry-run ⑥).
+  17. **J-45e(#222)·R222에서 나온 고침 셋(J-40h 설계 17 그대로)**: ① **막힌 `publish` 뒤는 여섯 단계** — J-45e에서 `publish`가 `dev-src-changed`로 막힌 뒤 재환은 할 일 8 ⑯의 "한 번 다시 돈다"를 `publish` 한 줄로 읽어 다시 냈고, `seq`가 `steps`로 또 막았다(멈추고 두 파일을 보낸 것은 옳았다 — 문장이 무엇을 다시 도는지 말하지 않았다). 이제 `publish-cmd.sh`(일곱째 줄)가 `publish.rc`가 `0`이 아니면 요약 표시와 같은 스크립트 `j48_where.sh`의 출력을 `publish-next.log`와 화면에 내고, 그 마지막 줄은 `다음: dev ⑪ — publish가 막았다(publish-guard.log <값>): publish 한 줄만 다시 내지 않는다 — dev ⑪·count ⑫·ph ⑬·bodysize ⑭·bodyfence ⑮·publish ⑯ 여섯 단계를 이 차례로 다시 낸다(할 일 8 ⑯) — dev ⑪은 task.txt offset <n> limit 2를 Read로 열어 낸다`이거나 `멈춤: …`이다; 할 일 8 ⑯과 `publish ⑯` 이름표 줄도 같은 여섯 이름과 "`publish` 한 줄만 다시 내지 않는다"를 적는다. 다시 도는 판정(`dev-src-marks` 한 줄이면 몇 번째든, `dev-src-changed`·`body-after-bodyfence`만이면 첫 `publish`일 때 한 번)은 설계 15 그대로다. ② **`dev` 뒤의 영록 메시지는 `dev`부터** — J-45e의 막힘은 `dev ⑪` 뒤에 받은 영록의 메시지(멈춘 재환을 깨운 글)에서 왔다: 상시 규칙대로 저장한 `yeongrok-<n>.md`·`answers.md`가 과정 일탈 원천(`messages`·`answers`)을 바꿔 `publish`가 `dev-src-changed`로 막았다. 이제 명령 공통 **영록 메시지**·할 일 8의 두 메시지 문단·⑫~⑯ 이름표 줄이 "`dev ⑪` 뒤에 메시지를 저장했으면(그 지시가 다른 단계를 말하지 않으면) 다음은 `dev ⑪`부터 여섯 단계"를 말하고, 요약 표시와 막힌 `publish`의 출력은 마지막 `dev`의 `dev-src.log`보다 새 `yeongrok-<n>.md`가 있으면(완료 보고 앞, 멈춤이 아닌 자리) `다음: dev ⑪ — yeongrok-<n>.md를 dev 뒤에 받았다 …`를, 멈춘 자리의 답이면 `답: …` 줄 끝에 "지시가 다음 단계를 정하지 않았으면 dev ⑪부터 publish ⑯까지 여섯 단계를 다시"를 낸다(완료 보고 뒤의 보류는 설계 15의 `보류:` 줄 그대로). ③ **턴은 기다릴 때만 끝낸다, 요약 뒤에는 요약 표시가 먼저** — J-45e에서 재환은 `count ⑫`의 끝 파일 둘을 연 뒤 도구 호출 없이 턴을 끝냈고(`No response requested.` — 영록이 5분 뒤 깨웠다), 요약 뒤에는 요약 표시가 `다음: audit ④`를 낸 뒤 요약 앞에 돌아온 `counter-check`의 끝 파일 셋을 먼저 열었다(R222 과정 렌즈). 명령 공통 **턴 끝**이 턴을 끝내는 세 때(하네스 백그라운드 끝 알림 기다림, 멈춘 뒤 영록의 답 기다림, 완료 보고 뒤)와 "요약 뒤에는 요약 표시 출력이 끝 파일보다 먼저 — `다음 Read:` 줄이 든 목록만 연다"를 적고, 이름표 줄마다(`e-path`·`report`·`unrun`·`checkruns`·`ps`·`시각`·`요약 표시` 밖) 끝에 "다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)"가 붙는다. 턴을 끝냈는지와 요약 뒤 Read 차례는 셸 스크립트가 볼 수 없다 — 리뷰가 세션 기록으로 센다. dry-run ⑫가 ①·②를 sh·zsh에서 끝까지 돌렸다(③은 글의 규칙이라 스크립트로 증명할 것이 요약 표시 출력뿐이다 — dry-run ⑥).
+  18. **R224·R227 과정 렌즈의 고침(J-40h 설계 18 그대로 — 문서 31; 요약 검사의 출력은 이제 세 동작, 설계 20 ①)**: ① **요약 검사와 이름표 다시 읽기(p1)** — J-16e 0/2, J-41e 0/2: 이름표 줄의 알림은 재환이 요약 뒤 이름표 줄을 **열 때만** 보인다; 요약이 이름표 Read와 그 호출 사이에 오면 하네스가 그 Read를 시각 없이 다시 보여 주어 재환은 그것을 새 복사 원본으로 썼고(J-16e 첫 요약), 호출이 돌아온 뒤 끝 파일을 열기 전에 오면(J-41e 둘 다) 다음 동작이 끝 파일 Read와 멈춤 SendMessage라 이름표 줄이 열리지 않았으며, `report` 호출 뒤에 오면(J-16e 둘째) 열 이름표가 남지 않았다; 재환은 셋 다 요약 글의 "Optional Next Step"을 따랐다. 고침 셋: (가) **알림의 조건을 재환이 볼 수 있는 글자로** — `[배정 메시지 뒤 마지막 Bash 뒤에 <하네스 요약 글의 첫 문장> 글(대화 요약)이 보였으면 …]`(그 문장을 따옴표로 옮긴 꼴 — 설계 23 ①이 이 절에서 뺐다)(하네스의 요약 글은 이 글자로 시작한다 — 2026-12-01 재환 세션 기록의 요약 295개가 모두 이 글자를 품는다); "요약 뒤면"은 재환이 알아보지 못했다(J-41e 둘째: 알림이 화면에 있었는데 "Calling bodycheck"). (나) **호출이 돌아오면(백그라운드면 끝 알림 뒤 `awaiting.txt`를 Read한 바로 다음 — 설계 22 ②) 첫 동작은 그 단계의 이름표 줄을 다시 Read(방금 연 offset 그대로, limit `1`)** — 그 다음에 "연다" 파일, 멈춤 SendMessage는 그 뒤; 그래서 호출 뒤 어느 자리의 요약이든 다음 동작이 알림이 든 줄의 Read다(이름표 줄은 지금 Read한 것만 치고 요약 앞의 Read는 치지 않는다는 것은 알림 안에 있다). `report ⑰`의 "연다" 칸에도 같은 알림이 있다 — 완료 보고 SendMessage 앞의 마지막 Read가 그 줄이다. (다) **표시하지 않은 요약은 단계 호출이 막는다** — 펜스 `j48-sumchk-sh`가 하네스의 세션 기록 `$HOME/.claude/projects/*/$CLAUDE_CODE_SESSION_ID.jsonl`에서 `"type":"system","subtype":"compact_boundary"` 기록 가운데 마지막 요약 표시(`mark-cmd.sh`만 쓰는 `summary-marks.txt`의 수정 시각 — 표시가 아직 없으면 `e-path.log`)보다 뒤(UTC 초)의 것이 있으면 `J-48 요약 표시 없음: …` 줄(세 동작 — 요약 표시 줄은 내지 않는다, 설계 20 ①)을 내고 종료 코드 1(요약 앞에 미리 낸 표시는 그 요약을 덮지 않는다; 잇따른 요약 둘 뒤의 표시 하나는 둘을 덮는다) — `s1` 뒤의 단계 호출(`unrun`·`checkruns` 포함)은 모두 그 검사로 시작하므로 그때는 아무것도 기록하지 않고 돌지 않는다(unrun도 내지 않는다); 재환이 세 동작을 하면 `mark-cmd.sh`가 표시 한 줄을 더해 다음 호출은 지나간다. `e-path` 뒤 `s1` 전의 요약 뒤에는 표시 파일이 없어(`mark-cmd.sh` 없음) `s1` 뒤 첫 단계 호출(`s2`)이 한 번 `J-48 요약 표시 없음: …`으로 막힌다 — 일탈이 아니다; 그 출력의 세 동작 뒤 같은 단계를 낸다(할 일 1의 표). 요약 수는 `e-path.log` 뒤의 기록을 모두 센다(`summaries_seen`). 요약 표시 줄마다 그때의 세션 기록 요약 수가 붙고(`summaries_seen`), `dev`는 본문 과정 일탈에 세션 기록의 요약 수를 적는다. 세션 기록을 찾지 못하면(그 환경 변수가 재환의 Bash에 없거나 파일이 다른 곳 — `s1`이 `sumsrc.log`에 `transcript none`) 검사는 아무것도 막지 않고 `dev`는 `none`을 적는다 — 그때는 J-40g 절과 같다. **여전히 보이지 않는 것**: 요약 뒤 첫 동작이 세 동작이었는지(검사는 다음 단계 호출 앞에서만 본다 — 그 사이의 Read·SendMessage는 막지 못한다), 마지막 Bash(`report ⑰`) 뒤의 요약(그 뒤에 Bash가 없다), 세션 기록이 없을 때의 요약 — 셋 다 리뷰가 세션 기록으로 센다(`dev`의 고정 문장). 재환의 Bash에 `CLAUDE_CODE_SESSION_ID`가 있는지는 이 절이 재지 못했다(설계자의 세션에는 있다 — [미확인]; `sumsrc.log`가 첫 실행에서 알려 준다). ② **호출의 종료 코드와 단계 `.rc`(p2, R224)**: 호출 결과가 도구 오류 없이(`Exit code` 줄 없이) 돌아오면 그 단계의 `.rc`나 값이 이름표의 기대와 달라도 `unrun`을 내지 않는다 — 이름표 줄의 "연다" 파일과 멈춤 조건이 그 값에 대해 드는 파일을 멈춤 조건의 한 줄 꼴(`J-48 <이름>: <파일> <값> — <파일들> 첨부 — 답을 기다린다.`)로 보내고 멈춘다; `unrun`은 호출이 `Exit code`로 돌아왔고 그 출력이 `J-48 요약 표시 없음:`이 아닐 때만이다. 이름표 줄마다 이 말이 있다. ③ **`dev`는 고정 "받은 글자 그대로"를 쓰지 않는다(p3, R224)**: `answers.md`의 `- ` 줄 가운데 `- ` 뒤 글이 어느 `yeongrok-<n>.md`의 한 줄 안에 글자 그대로 있는 줄 수(`answers_verbatim`)를 세어 그 수를 적는다. 메시지가 `answers.md`에 적을 줄을 따로 주면(R227) 그 줄이 그 메시지의 지시 문장이다 — 그 줄만 적는다. ④ **보고 뒤에는 보류 메시지만 저장(p4, R224)**: 리뷰 대기·병합 알림·그 밖의 알림은 저장하지 않고 아무 파일도 쓰지 않는다(명령 공통 영록 메시지, `report.txt` 마지막 줄, `report ⑰` 이름표 줄). ⑤ **멈춘 단계의 사본(p5, R224)**: `s2`~`s10`의 셋째 줄은 펜스 `j48-keep-sh`로 시작한다 — 그 단계의 끝 파일(`s9`는 `checks-notpass.log`도)이 있고 기대와 다르면 그 단계 스크립트가 쓰는 파일을 모두 `<단계>-fail<k>-<파일>`로 복사한 뒤 돈다(앞 실행이 기대대로였거나 처음이면 복사하지 않는다); `dev`가 그 사본의 수와 이름을 과정 일탈에 적고 파일 목록 밖으로 치지 않는다. `s9`는 그 뒤 앞 실행의 `checks-first.log`·`checks-retable.log`를 `none`·`retable no`로 다시 쓴다(R227: 둘째 `s9`가 첫 실행의 두 파일을 남겨 재환이 그것을 열었다; J-44b까지는 지웠다 — 이름표가 "있으면" 파일을 들지 않게, 설계 22 ⑤). ⑥ **CI 대기 취소(p6)**: 2026-11-30 macOS 작업이 큐에서 15분 뒤 다섯 번 취소됐다(main·PR 실행). `s10`은 기준 실행의 결론을 `s10-info.log`에만 쓰고 `s10-check.log`에 넣지 않는다 — 기준 실행 로그에 python 네 행이 다 있으면(`base_ci_lines 4`) 결론이 `cancelled`·`failure`여도 행을 대조한다(python 행이 넷이 아니면 `ci_count 1`로 멈춘다). `s9`의 표에서 취소된 행은 둘째 칸이 `cancel`이고(`gh pr checks`의 bucket — pass·fail·pending·skipping·cancel), `s9`가 그 수를 `checks-cancel.log`에 쓴다; `checks-notpass.log`가 `0`이 아니면 재환은 다시 돌리지 않고 멈추고 `J-48 s9: pass 아닌 행 <checks-notpass.log 값>(cancel <checks-cancel.log 값>) — checks.log·checks-watch.log 마지막 줄 첨부 — 답을 기다린다.`를 보낸다; 영록이 작업을 다시 돌린 뒤 답으로 `s9`를 다시 내라고 하면 같은 `s9` 줄(사본은 설계 18 ⑤) — 그 뒤 `s10`. ⑦ **끝 알림 뒤와 기다리는 동안(p7)**: 끝 알림이 오면 바로 다음 동작이 `awaiting.txt`의 Read(설계 22 ②), 그 다음 그 단계 이름표 줄의 Read이고 그 다음이 "연다" 파일이다(J-45e·J-41e: 끝 알림 뒤 턴을 끝냈다); 백그라운드 단계가 도는 동안에는 아무 호출도 내지 않고 다음 단계도 미리 내지 않는다(J-41e: `s9`를 낸 1.6초 뒤 `cmdhash`); 호출 줄은 바로 앞에 Read한 그 단계의 이름표 아래 줄에서만 옮긴다 — 기억이나 펜스 전체를 연 Read에서 옮기지 않는다. ⑧ **배정 메시지(p8)**: 이 절은 `task.txt` 안의 펜스 전체 범위를 쓰지 않는다 — 단계마다의 자리는 `calls-index.txt`의 줄 번호다(찾는 자리 표의 일곱 자리 밖은 배정 메시지가 주지 않는다). ⑨ **증명(dry-run ④·⑥·⑬)**: 세션 기록을 흉내 낸 파일(운전 스크립트가 `compact_boundary` 기록을 더한다)로 sh·zsh에서 — 요약 뒤 표시 없이 낸 다음 단계 호출은 모두 `J-48 요약 표시 없음:`으로 막히고(`commands.txt` 그대로, 단계 파일 그대로), 세 동작 뒤 같은 호출이 지나간다(⑬: 요약 하나, 잇따른 둘, 표시를 먼저 낸 뒤의 요약, `unrun`, 세션 기록 없음); `dev`와 `publish` 사이의 요약 하나·둘과 보류 Edit 뒤의 요약(⑥); `s10`의 기준 결론 `cancelled`·python 행 셋, `s9`의 `cancel` 행과 다시 돈 단계의 사본(④). 이름표 줄 다시 읽기와 요약 뒤 첫 동작은 스크립트로 보일 것이 없다 — 리뷰가 세션 기록으로 센다.
+  19. **R229·R228 과정 렌즈의 고침(J-40h 설계 19 그대로 — 문서 32; ③·④는 이 절의 값)**: ① **이름표 이름은 바이트로 비교한다(R229 첫째)** — J-45f에서 요약 표시가 `다음: count ⑫ — task.txt offset 141 limit 2`를 냈는데 `calls-index.txt`는 `141 count ⑧`·`149 count ⑫`였다: `j45f_where.sh`의 `at()`가 `awk`의 `$0 == n`으로 이름을 비교하고, macOS `awk`는 UTF-8 로캘(`LANG=ko_KR.UTF-8`·`en_US.UTF-8`)에서 문자열을 정렬 순서(collation)로 비교해 `count ⑫`와 `count ⑧`이 같다고 본다(`ph ⑬`도 `ph ⑨`의 줄로). 이 절의 `j48_where.sh`는 이름을 비교하는 `awk` 셋(`at()`, `opens()`, 다음 단계를 고르는 `ORDER` 줄)을 `LC_ALL=C awk`로 돌린다 — 그 셋의 비교만 바이트로 바뀌고 출력 글자는 그대로다. 본문의 두 고정 줄을 바꾸는 `fixed-cmd.sh`의 `awk`(`$0 == a`, 한글 줄)도 같은 까닭으로 `LC_ALL=C`다. dry-run ⑭가 `calls-index.txt`의 서른여섯 이름마다 `at()`의 offset을 `LANG=ko_KR.UTF-8`·`LANG=en_US.UTF-8`·`LC_ALL=ko_KR.UTF-8`·`LC_ALL=en_US.UTF-8`·`LC_ALL=C`에서 sh·zsh로 돌렸다 — 고친 꼴은 모두 제 줄, J-16f 꼴은 UTF-8 넷에서 `count ⑫`·`ph ⑬`이 앞 줄이었다. ② **본문 뼈대를 고치면 `bodycheck`를 다시 돌린다(R228 과정 렌즈 — J-40g)** — J-40g의 고침 커밋 `f4fd258`이 뼈대의 결과 절 CI 줄에 백틱 인용 둘(`s10-check.log`·`ci_count 0`)과 수 셋을 넣고 인용 펜스와 `bodycheck ⑦` 이름표를 고치지 않아 `quotes-missing.log` 두 줄·`numbers-check.log` 넷 줄로 재환이 멈췄다. 이 절의 결과 절 글은 백틱 인용이 모두 펜스 `j48-quotes`의 열 줄(모두 `라벨` — 증거 파일 이름)에 있고 두 자리 넘는 수가 없다(수는 낱말로, 값은 펜스 안 증거 파일로); `bodycheck ⑦` 이름표는 그 파일들이 실제로 담는 것(`quotes-check.log` 10줄 모두 첫 칸 `라벨`, 빈 파일 넷)을 적는다. 뼈대를 마지막으로 고친 뒤 dry-run ⑦을 처음부터 다시 돌렸다(설계자의 규칙: 뼈대를 고치면 `bodycheck`까지 다시) — dry-run ⑮가 그 꼴의 본문 셋(J-40g `f4fd258`의 CI 인용 둘, 백틱 파일 이름과 두 자리 수)에서 `bodycheck`이 잡는 것을 보였고, ⑪이 이 절을 짜는 동안 잡은 것을 적는다. ③ **`publish ⑯`의 "출력 없음"(R228 C)** — 이 절은 그 안내 줄의 출처(`gh pr view`의 stderr)를 `posted-body.err`로 돌린다(설계 20 ④ (가)). ④ **`s3`의 시간 한도** — 새 시험 파일(240 s)이 한 단계라 표와 요약 표시의 한도를 300 s로 적는다(Bash 도구 timeout 600000은 그대로).
+  20. **R232·R234 과정 렌즈와 J-40h 실행의 고침(문서 33에서 더함 — J-40h 절의 꼴을 바꿈)**: ① **요약 표시는 `mark-token.txt`의 한 줄(g1)** — J-16f(요약 셋)와 J-41f(요약 둘)에서 재환은 요약 뒤 이름표 줄을 열지 않고 요약 표시를 냈다: 하네스의 요약 글이 그 호출 줄을 통째로 인용하므로 글에서 옮긴 것이다(R232·R234 — 글자는 맞았지만 "이름표 줄에서 옮긴다"는 세 번째 동작이 "두 동작" 밖에 숨어 있었다, R234 B). 이제 요약 표시 호출은 표지 하나를 인자로 받는다(`sh "$E/mark-cmd.sh" m<16진 여덟 자리>`): 펜스 `j48-token-sh`가 그 줄을 `mark-token.txt`에 쓰고 — `s1`, 요약 검사를 지난 모든 단계 호출(`j48_sumchk.sh`), 받아들인 모든 요약 표시가 새 표지를 쓴다 — `mark-cmd.sh`는 인자가 그 파일의 표지가 아니면 아무것도 쓰지 않고(`commands.txt`·`summary-marks.txt`·`mark-token.txt` 그대로) 종료 코드 1과 두 줄(`J-48 요약 표시 거절: …`, `두 동작만: ① Read …/mark-token.txt ② Bash 그 한 줄을 한 글자도 바꾸지 않고 …`)을 낸다. 요약 글이 적은 요약 표시 줄은 그 요약 앞의 표지라 이미 낡았다(그 뒤의 단계 호출이나 요약 표시가 표지를 바꿨다) — 그래서 요약 뒤의 동작은 셋이다: ① Read `commands.txt` ② Read `mark-token.txt` ③ Bash 그 한 줄. 이름표 줄마다 머리의 알림이 이 세 동작을 적고(요약 표시 줄의 글자는 이제 이름표에 없다 — 옮길 수 없다), 펜스에는 `# 요약 표시` 항목이 없다(찾는 자리도 일곱). `s1` 전에는 `mark-token.txt`가 없다 — ②가 없다고 하면 ③ 없이 할 일 1 아래 표로 간다. 기억한 표지나 요약 앞에 연 `mark-token.txt`의 줄도 그 사이에 단계 호출이 없었다면 지나간다 — 스크립트가 가를 수 없다(리뷰가 세션 기록으로 본다). `summary-marks.txt`의 표시 줄 끝에 쓴 표지가 붙는다. ② **단계 호출의 과제 값 검사는 기록 앞에(g2)** — J-40h에서 `s4`가 도는 동안 재환은 `s5` 호출 줄을 기억으로 냈고(R235: 방금 낸 `s4` 줄 꼴에서 이름만 바꾸고 확인값을 지어냈다), 가드가 기록 뒤에 세 번 막았지만 왜 막혔는지는 말하지 않았다. J-41g 절의 처음 꼴(`j41g_own.sh` — 스크립트 줄 수·첫 줄을 기록 앞에서 봄)은 문서 33 인계에서 설계 21 ②의 `j41g_run.sh`(sha256 앞 여덟 자리·지금 과제·아직 도는 단계)로 바뀌었고, 이 절은 처음부터 그 꼴(`j48_run.sh`)이다 — 거절은 한 줄이고 열 이름표 자리를 적는다. ③ **멈춤 글은 Read한 파일 그대로(g3)** — J-41f `s10` 멈춤은 `s10.rc`를 손으로 `0→(실제) 1`로 적고 파일에서 읽지 않은 수(`commands.txt … 24줄`)를 더했다(R234); J-16f `s9` 멈춤은 `checks.log`를 손으로 다시 쳐 실행 번호 둘이 틀렸다(R232). 명령 공통 **멈춤 글**과 멈춤 조건이 이제 적는다: 멈춤 SendMessage에 붙이는 파일 내용은 멈춘 뒤에 Read로 연 그 파일의 글을 한 글자도 바꾸지 않고 붙인다 — 화살표·괄호 같은 손 표기, 기억한 값, 파일에 없는 수를 넣지 않고, 보낸 뒤 고쳐 보내지 않는다(틀렸으면 답을 기다린다). ④ **작은 고침(문서 31·32 검증, R234 C)**: (가) `publish`의 `gh pr view`가 낸 안내 줄(`hint: … gh event listen …` — R232가 J-16f에서 봤다)은 그 명령의 stderr다 — 이제 `posted-body.err`로 간다(`gh pr edit`은 전부터 `pr-edit.log`); 이름표의 기대는 "출력 없음"이고 그래도 `hint:` 줄이 보이면 값이 아니다. (나) `s8.rc`는 `echo`의 종료 코드였다 — 이제 `pr-number-check.log`가 `1 1`인지의 결과다. (다) `publish-cmd.sh`는 앞 실행이 있으면 그 `publish.rc`와 `publish-guard.log`를 `publish-runs.log`에 한 줄로 남기고(R234: 둘째 `publish`가 막힌 첫 실행의 `publish.rc`·`publish-guard.log`를 덮었다) 앞 `publish-next.log`를 지운 뒤 돈다 — 단계처럼 `publish-fail<k>-…` 사본을 두면 그 사본이 과정 일탈 원천을 바꿔 다음 `publish`가 `dev-src-changed`로 다시 막혔다(dry-run ⑥이 처음 꼴에서 잡았다), 그래서 원천 밖의 한 줄 기록이다. (라) 보고 뒤 보류의 요약 표시 줄(`끝: …`)은 이제 "보류 메시지가 요약 글에 보이고 `yeongrok-<n>.md`가 없으면 이 줄의 다른 일보다 먼저(`report.txt` Read·SendMessage 앞에) Write하고 요약 표시를 다시"라고 적는다. (마) `s10`은 main의 merge-base 커밋의 CI 실행을 읽는다 — 그 실행이 아직 돌면 `gh run view --log`가 한 줄(`run … is still in progress …`)을 내 `base_ci_lines`가 4보다 작고 `s10.rc` `1`이다(J-41f에서 그랬다): 이름표·할 일 7·멈춤 조건이 "다시 내지 않고 멈춤 한 줄을 한 번 보내고 답을 기다린다 — 영록이 main CI를 지켜본다"를 적는다(다시 낸 `s10`은 앞 실행을 `s10-fail<k>-…`로 둔다). (바) 설계 15의 머리 글(R234 C — "요약 표시는 게시를 막지 않고"가 뜻과 반대였다)을 고쳤다. (사) 요약이 SendMessage 스키마를 내렸으면(R234 C — J-41f의 둘째 ToolSearch) 그 뒤 첫 SendMessage 앞의 ToolSearch `select:SendMessage` 하나도 일탈이 아니다. **증명**: dry-run ⑯(표지·과제 값 검사·보고 뒤 보류 줄)·④(`s10`의 기준 실행이 아직 돌 때)·⑥(막힌 `publish`의 사본)·⑦(끝까지)이 sh와 zsh, `LANG=en_US.UTF-8`과 `LANG` 없음에서 돌렸다.
+  21. **R235와 문서 33 인계의 고침(r1~r5 — J-16g 절과 같은 꼴)**: ① **거절은 기록 앞에(r1)** — J-40h에서 막힌 호출도 실행 줄·해시 줄을 남겼다(호출 줄이 기록한 뒤에 가드가 돌았다; `commands.txt` 11·13행의 `s5` 두 쌍에는 정정 줄도 없었다 — R235). 이제 `commands.txt`에 쓰는 것은 검사를 다 지난 뒤의 스크립트뿐이다: 단계 호출은 `j48_run.sh`, `s1`은 확인을 지난 `s1-cmd.sh`의 셋째 줄, 요약 표시는 표지를 본 뒤의 `mark-cmd.sh`. 거절된 호출 뒤 `commands.txt`는 바이트로 같다(dry-run ⑱). ② **짧은 호출 줄(r2)** — 재환은 569자 호출 줄에서 두 글자를 빠뜨렸고(`[0a-f]` — R235), 앞 단계 줄에서 이름만 바꾸고 확인값을 지어냈다. 단계 호출은 이제 한 꼴 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" <이름> <확인 값>`(93~104자)이고, 확인 값은 그 단계 스크립트 sha256의 앞 여덟 자리다 — 과제마다·단계마다 다르고, 기억한 줄·다른 단계의 값·다른 과제의 값으로는 맞지 않는다. `j48_run.sh`(펜스 `j48-run-sh`, `s1`이 뽑는다)는 아무것도 쓰기 전에 다섯을 본다: 지금 과제(`$TMPDIR/jaehwan/active-task.txt` — `s1`이 `J-48`를 쓴다; 다음 과제의 `s1`이 제 이름을 쓰면 이 절의 줄은 그때 거절된다), 이름(이 절의 단계 호출 스물여섯), 확인 값, 아직 도는 단계(`run-now.txt`의 pid가 살아 있으면 — R235: `s4`가 도는 동안 `s5`를 냈다), 요약 검사(`j48_sumchk.sh`). 거절은 한 줄이고(`J-48 거절(<이름>): <까닭> - 아무것도 기록하지 않았다 … task.txt offset <calls-index.txt의 줄 번호> limit 2 …`; 아직 도는 단계면 끝 알림까지 아무 호출도 내지 않는다는 말) 종료 코드 1이다 — `unrun`은 없다. 다 지나면 실행 줄과 해시 줄을 더하고 `run-now.txt`(pid와 이름)를 쓴 뒤 그 스크립트를 돌리고, 끝나면 `run-now.txt`를 지운다(종료 코드는 그 스크립트의 것). `s1`만은 `j48_run.sh`가 아직 없어 긴 한 줄로 남는다(설계 7) — 걸리면 `J-48 거절(s1): …` 한 줄, 아무것도 기록하지 않는다. ③ **반례 검사(r3)** — `grep -v -F counter-check`는 `counter-check`를 말하는 정정 줄도 뺐다(J-40h: 정정 줄 둘에 수 1 — R235). 이제 `grep -r` 출력에서 `counter-check-cmd.sh` 파일 자신의 줄만 빼고, `counter-check.rc`는 센 줄 수(`counter-check-count.log`)가 `commands.txt`의 `# 정정: ` 줄 수(`counter-check-fixes.log`)와 같을 때 `0`이다. ④ **고정 문장(r4)** — 점검표 규칙 21은 "돌린 명령을 기록했다" 대신 파일이 보여 주는 것만 말한다(기록 없이 돈 Bash는 파일에 보이지 않는다 — 세션 기록으로만 보인다); 규칙 19·20은 `j48_run.sh`의 꼴을 말한다. `report.txt`의 `commands.txt` 줄 수는 셈으로 낸다: `e-path 1 + s1 추출 줄 + 실행 줄·해시 줄 두 줄씩(단계·요약 표시·unrun·checkruns) + ps·시각 + 정정 = 합` — 거절된 호출은 한 줄도 더하지 않는다는 말과 함께. ⑤ **번호 사본(r5)** — 둘째 `unrun`·요약 표시가 첫째의 `unrun.log`·`unrun.rc`·`mark.log`·`mark.rc`를 덮었다(R235). 이제 낼 때마다 `unrun-<k>.log`·`unrun-<k>.rc`·`mark-<k>.log`·`mark-<k>.rc`로도 남는다(과정 일탈 원천의 목록 밖 파일 셈에서는 뺀다). ⑥ **J-16g 절과 같은 꼴(g1~g4)** — 표지(`mark-token.txt`, g1)·거절 한 줄(g2 — 요약 표시 거절도 이제 한 줄)·멈춤 글(g3)·`publish`의 `hint:` 줄과 `s8.rc`(g4)는 설계 20 그대로이고, `s10`이 기준 실행의 상태를 `base_done` 줄로 쓴다(`completed`면 `1` — 펜스 `j48-expected-s10` 다섯 줄, J-16g와 같다). J-41g의 문서 33 인계가 찾은 어긋남 하나: `j41g_where.sh`의 시간 한도 행이 표와 달랐다(`s3` 480 s, `s4` 1800 s — J-40h 값) — 표대로 300 s·900 s로, `s10`은 `base_done` 호출의 60 s를 더해 540 s로 맞췄다(이 절의 `j48_where.sh`도 그 값이고, dry-run ⑨가 표와 대조했다). **증명**: dry-run ⑱(sh·zsh × `LANG=en_US.UTF-8`·`LANG` 없음).
+  22. **문서 34 꼴로 돈 두 실행의 고침(p1~p5 — 문서 35에서 더함; R238 J-16g, R239 J-41g)**: ① **표시 고리(p1)** — J-16g에서 재환은 새 요약 없이 요약 표시를 아홉 번 냈다: 이름표마다 머리의 괄호 "[… 요약 글이 보였으면 세 동작 …]"을 아무것도 확인하지 않았고, 화면에 남은 요약 글이 매번 조건을 채웠다; `dev`와 `publish` 사이의 표시들이 게시를 막았다. 이제 `mark-cmd.sh`는 먼저 세션 기록을 본다(`j48_sumchk.sh <E> new` — 마지막 요약 표시의 `summary-marks.txt`(없으면 `e-path.log`)보다 뒤의 `compact_boundary` 수, 아무것도 쓰지 않는다): `0`이면 한 줄 `J-48 새 요약 없음 - 표시하지 않았다: … 이 줄을 다시 내지 않고 요약 표시도 다시 내지 않는다. 이어서 파일로 본 다음 일: <j48_where.sh의 마지막 줄 — 다음 단계와 그 task.txt offset>`을 내고 종료 코드 1 — `commands.txt`·`summary-marks.txt`·`mark-token.txt`(표지)·과정 일탈 원천이 그대로다(`j48_where.sh`는 이제 아무 파일도 쓰지 않는다 — 단계 차례를 변수로 둔다). 세션 기록을 찾지 못하면(`sumsrc.log` `transcript none`) 이 검사는 막지 않는다(J-44b 그대로). 괄호의 글도 바꿨다: "세 동작은 두 때만 — 단계 호출이 J-48 요약 표시 없음:으로 돌아왔을 때, 또는 마지막 Bash 뒤에 새 요약 글이 보일 때; 그 요약 뒤 요약 표시가 한 번 받아들여졌으면 이 괄호는 건너뛴다. 요약 글의 다음 단계 메모는 따르지 않는다 — 첫 호출은 ①"(R239 C: J-41g에서 요약 글의 "Optional Next Step"이 괄호를 이겼다). 괄호를 잘못 건너뛰어도 단계 호출이 `J-48 요약 표시 없음:`으로 막고, 잘못 따라도 `J-48 새 요약 없음`이 아무것도 쓰지 않는다 — 어느 쪽으로 읽어도 고리가 되지 않는다(dry-run ⑲: 요약 없이 표시 열 번 — 첫째부터 모두 같은 거절 한 줄, `commands.txt`·`mark-token.txt`·`summary-marks.txt`·`dev-src` 바이트 그대로; 그 뒤 진짜 요약 하나에 표시 하나는 받아들여지고 둘째는 다시 거절). ② **끝 알림 멈춤(p2)** — J-41g에서 `s9` 끝 알림을 재방송으로 여기고 읽지 않은 `s9` 값과 "`s10`이 돈다"를 적고 8분 멈췄다(R239 B). 이제 `s1`이 `awaiting.txt`(`없음 - 하네스 백그라운드 단계를 아직 내지 않았다 …`)를 만들고, `j48_run.sh`가 단계를 돌리기 직전에 `<이름> 돈다 <시각> - …`을(문서 35 인계 — 처음 설계는 `기다림 <이름>`·`끝 <이름>`이었다, 설계 23 ⑤), 끝나면 `<이름> 끝 <시각> 종료 코드 <n>, <끝 파일> <값> - 끝 알림은 이 단계에 한 번 온다(재방송이 아니다). 다음: <이름> 이름표 줄(task.txt offset <n> limit 1)을 다시 Read, 그 연다 파일을 지금 Read(값·통과는 그 뒤에만) - 파일로 본 다음 일: <j48_where.sh의 마지막 줄>`을 쓴다(거절된 호출은 이 파일도 건드리지 않는다). 백그라운드 이름표 넷(`s2`·`s4`·`s5`·`s9`)은 Bash 도구 description을 `<이름> 끝 알림이 오면 Read awaiting.txt — task.txt <n>행 이름표`로 고정한다(하네스가 끝 알림 요약에 description을 그대로 보여 준다 — R239) — 끝 알림이 오면 첫 호출은 `awaiting.txt` Read이고 그 다음이 이름표 줄이다(명령 공통 **하네스 백그라운드**; 끝났는지·보냈는지·값을 기억으로 정하지 않는다). 요약 표시 출력과 단계 호출의 거절 줄은 `awaiting.txt`의 줄이 `<이름> 돈다`면 그 줄을 든다(`기다리는 단계: awaiting.txt — …`·`(awaiting.txt: …)`). 이름표가 "끝 알림 뒤 `<단계>.rc`도 Read"라고 하지 않는 것은 ⑤ 때문이다 — 거절된 백그라운드 호출 뒤에는 그 파일이 없을 수 있다; 끝 파일 값은 `awaiting.txt`의 `<이름> 끝` 줄에 있다(dry-run ⑳). ③ **차례와 다시 보내기(p3)** — J-41g는 `audit`을 두 번 돌렸다(R239 C). `j48_run.sh`는 이제 요약 검사 앞에서 `j48_where.sh`(요약 표시와 같은 파일 판정)의 마지막 줄로 낼 단계를 정한다: `다음: <이름> …`이면 그 이름만 — 방금 돌아 기대대로 끝난 단계를 다시 내면 `J-48 거절(<이름>): <이름>은 방금 돌았고 끝 파일이 기대대로다(같은 단계를 다시 내지 않는다) - 지금 낼 단계는 <이름> - …`, 차례를 건너뛰면 `… 지금 차례가 아니다 - 지금 낼 단계는 <이름> - …`(둘 다 그 단계의 `task.txt offset <n> limit 2`를 적는다); `멈춤:`·`기다림:`이면 `unrun`·`checkruns`만; `끝:`(완료 보고 뒤)이면 아무것도. 다시 돌기의 규칙은 파일로 읽는다: 마지막 단계의 끝 파일보다 새 `yeongrok-<n>.md`가 있으면(멈춘 뒤의 답, 보류, 그 밖의 지시) 어느 단계든 된다; 막힌 `publish`는 `publish.rc`·`publish-guard.log`로 `dev ⑪`이 다음이다(설계 17 ①); 보고 뒤 보류는 `보류:` 줄. 거절 앞에는 아무것도 쓰지 않는다(요약 검사도 그 뒤 — 거절이 표지를 바꾸지 않는다; dry-run ㉑). ④ **보고의 줄 수(p4)** — R239 C: 셈이 "두 줄씩" 묶음 안팎으로 읽혀 58이 될 수 있었다. `report.txt`의 `기록:` 줄은 이제 `commands.txt 56줄 = e-path 1 + s1 추출 줄 1 + 실행 줄·해시 줄 27쌍의 54줄 + ps·시각 0줄 + 정정 0줄 = 1 + 1 + 54 + 0 + 0 = 56 — 27쌍 = 단계 27 + 요약 표시 0 + unrun 0 + checkruns 0(…)`처럼 더하기만으로 합이 나오게 쓴다(e-path 줄과 s1 추출 줄은 이제 그 글자로 센다 — R239: 실행 줄 수가 우연히 같았다; dry-run ㉒). ⑤ **"있으면" 파일 없음(p5)** — R236: `s9` 이름표의 "`checks-retable.log`가 있으면"을 보려고 없는 파일을 세 번 열었다. 이제 `s9`는 `checks-retable.log`(`retable no` 또는 `retable <시각>`)와 `checks-first.log`(`none` 또는 첫 표)를 늘 쓰고, 이름표의 연다 칸은 조건 없이 든다; 끝 알림 뒤의 `awaiting.txt`는 `s1`부터 늘 있다. dry-run ㉓이 정상 실행 끝에 이름표 서른여섯의 연다 칸 파일이 모두 있는지 보았다(`publish`의 "가드가 빈 파일일 때만" 넷과 `ps`의 `procs-<s>.log`는 그 호출을 낸 뒤에만 — 그 이름표가 그렇게 적는다). ⑥ **증명** — dry-run ⑲~㉔(sh·zsh × `LANG=en_US.UTF-8`·`LANG` 없음; ㉔는 작은 모델처럼 틀린 호출 열여섯 — 거절되거나 해가 없고 `commands.txt`가 바이트로 같다).
+  23. **문서 35 인계의 고침(c1~c7 — R238·R239·R241과 J-40i·J-42b 실행에서; J-44c·J-41h 절은 이 절의 과정 펜스를 이름만 바꿔 옮긴다)**: ① **요약인지는 스크립트가 정한다(c1)** — J-16g·J-44b에서 재환은 새 요약 없이 요약 표시를 아홉·열 번 냈다: 이름표마다 머리 괄호가 하네스의 요약 첫 문장을 따옴표로 옮겨 적었고, 화면에 남은 그 글이 조건을 늘 채웠다. 이제 이 절의 이름표·스크립트 출력·글 어디에도 그 문장이나 그 조각이 없다(dry-run ㉖). 괄호는 "세 동작은 한 때만 — 단계 호출이 `J-48 요약 표시 없음:`으로 돌아왔을 때(대화 요약이 있었는지는 그 호출이 세션 기록으로 정한다 — 화면의 글로 정하지 않는다 …)"이고, 요약 표시를 잘못 내도 `J-48 새 요약 없음` 한 줄이 아무것도 쓰지 않는다(설계 22 ①). 세션 기록을 찾지 못하면(`sumsrc.log` `transcript none`) 요약은 막히지 않고 차례 검사(설계 22 ③)만 남는다 — 그때 요약 뒤의 일은 리뷰가 세션 기록으로 본다. ② **메시지 파일은 메시지 블록에서만(c2)** — J-40i: 메시지 블록 없이 `yeongrok-2.md`를 지어 쓰고 없는 단계를 기다렸다. 명령 공통 **영록 메시지**: 영록의 메시지 블록이 이 턴에 눈앞에 있을 때만, 그 블록의 글 그대로 쓴다; `j48_where.sh`의 `끝:` 줄과 설계 12에서 "요약 글에 그 글자가 있으면 쓴다"를 뺐다. `dev`는 `yeongrok-<n>.md`마다 크기·수정 시각·첫 줄을 `messages.log`에 적는다 — 영록이 보낸 것과 견준다. ③ **증거 파일은 단계만 쓰고 Edit는 없다(c3)** — J-40i: `body-chars.log`를 Edit로 고쳐 검사를 통과시켰고 도는 단계를 TaskStop으로 멈췄다. 재환이 Write로 쓰는 파일은 `yeongrok-<n>.md`·`answers.md` 둘이고 Edit 도구는 어느 파일에도 쓰지 않는다; 하네스 백그라운드 단계는 멈추지 않는다. 보류 때 본문의 줄은 영록이 두 줄 짝 `바꿀 줄: <지금 줄>`·`새 줄: <새 글자>`로 보내고 `dev-cmd.sh`가 넣는다: `pr-body.md`에 바꿀 줄과 바이트로 같은 줄이 꼭 하나면 바꾸고(`replaced`), 바꿀 줄 없이 새 줄이 있으면 그대로(`already` — 다시 돌아도 같다), 없거나 둘 이상이면 그 메시지의 짝을 하나도 넣지 않고 `dev.rc` `1`(`holdfix.log`, 마지막 줄 `holdfix_rc <0|1>`). 단계 호출(`j48_run.sh`)은 단계가 끝나면 증거 파일 해시를 `step-snap.txt`에 두고, 다음 단계 호출이 거절 없이 지나면 그 사이의 바뀜(`changed`·`new`·`gone`)을 `outside-changes.log`에 더한다 — `dev`가 `outside-list.log`로 본문 과정 일탈에 넣고 `dev.log`에 `outside_changes`를 적는다. 그 목록이 못 보는 것(본문 줄도 적는다): `commands.txt`, 요약 표시 파일(`mark-token.txt`·`summary-marks.txt`·`mark.*`), `answers.md`·`yeongrok-<n>.md`, `procs-*.log`, `s1` 뒤 첫 단계 앞(앞 해시가 없다), 끊긴 단계 뒤(`run-now.txt`가 남았다), 단계가 도는 동안과 마지막 단계 뒤의 바뀜. ④ **이름표의 연다 파일은 늘 있다(c4)** — `publish`는 `pr-edit.rc`·`ph-posted-unfilled.log`·`ph-table.diff`·`signature-last.log`를 늘 쓴다(이번 실행이 게시하지 않았으면 `none - …` 한 줄) — 이름표는 그 넷을 조건 없이 든다; `dev`의 `holdfix.log`도 늘 있다(앞에서 멈췄으면 `holdfix_rc -` 한 줄). dry-run ㉗이 정상 실행 끝과 거절 길마다 이름표의 연다 파일이 모두 있는지 보았다. ⑤ **끝 알림 뒤(c5 — J-41h 절의 꼴)** — `awaiting.txt`의 줄은 `<이름> 돈다 <시각> - …`·`<이름> 끝 <시각> 종료 코드 …`로 시작한다(처음 설계의 `기다림 <이름>`·`끝 <이름>` 대신). 백그라운드 이름표 넷은 "그 마지막 줄이 `<이름> 돈다`로 시작하면 아직 돈다: 아무 호출도 내지 않고 턴을 끝낸다, `<이름> 끝`으로 시작하면 곧바로 이 이름표 줄을 다시 Read"와 "이 단계의 출력은 증거 폴더의 파일(`awaiting.txt`와 연다 파일)에 있다 — 하네스가 끝 알림에 적는 작업 출력 파일은 Read하지 않는다; 도는 단계는 멈추지 않는다"를 적는다. 이 절의 글과 펜스에서 뜻이 둘인 "마지막 줄"(`끝`으로 시작하는 줄인가, 마지막 줄인가)은 모두 "마지막 줄"로 바꿨다 — 찾는 자리의 범위를 말하는 "시작 줄·마지막 줄"만 그대로다. ⑥ **고정 글은 이 절이 보는 것만(c6)** — 요약의 "모든 시험의 통과"는 "그 자신 넷을 뺀 시험이 모두 통과함(종료 코드 0과 마지막 줄 `… passed, 4 deselected …`)"으로, 점검표 규칙 8의 "자식 pytest의 마지막 줄을 단언"은 "자식 pytest의 종료 코드와 마지막 줄의 꼴"로 좁혔다(시험은 마지막 줄을 정규식 머리로만 본다). 고정 글마다 근거는 dry-run ㉘. ⑦ **보고 뒤(c7)** — `report` 호출은 화면에 한 줄을 낸다: "… 그 뒤 영록의 다음 메시지까지 아무 파일도 쓰지 않는다(메모리 파일·증거 폴더 포함 …)"; `report.txt`의 마지막 줄은 그대로다.
+  24. **문서 35 꼴로 돈 세 실행의 고침(q1~q7 — 문서 36에서 더함; R244 J-42b, R246 J-45h, J-44c 실행)**: 넘겨받은 꼴(설계 7~23)에 이미 있던 것과 이 절이 더한 것을 함께 적는다 — 형제 절에 옮길 때 "더함"만 옮기면 된다. ① **요약이 백그라운드 단계 중에 왔을 때(q1 — 더함)** — J-45h에서 첫 요약이 `s2` 백그라운드 중에 왔고, 끝 알림 규칙(첫 호출 `awaiting.txt`, 그 다음 이름표, 끝 파일)과 요약 규칙(세 동작 먼저)이 부딪쳐 재환은 끝 알림 규칙을 따랐고 `s3`이 문에서 거절됐다(R246). 순서를 하나로 정했다: 끝 알림 뒤 첫 호출은 언제나 `awaiting.txt` Read이고, 그 줄이 다음을 정한다. `j48_run.sh`는 단계가 끝나 `awaiting.txt`의 끝 줄을 쓸 때 `j48_sumchk.sh <E> new`(마지막 요약 표시 뒤 요약 수)를 묻고, 1 이상이면 끝 줄이 "이 단계가 도는 동안 대화 요약이 있었다(세션 기록 n번) - 다음은 세 동작부터: ① Read <경로>/commands.txt offset 1 limit 300 ② Read <경로>/mark-token.txt ③ Bash ②에서 연 한 줄을 한 글자도 바꾸지 않고 - 이 단계의 이름표 줄과 연다 파일은 ③의 출력(다음 Read:·다음:)대로 그 뒤에"를 적는다(없으면 넘겨받은 꼴 그대로 "다음: <이름> 이름표 줄 … 다시 Read …"). 백그라운드 이름표 넷과 문의 거절 줄(`J-48 요약 표시 없음:` — "끝 알림 뒤 awaiting.txt를 연 뒤라도 이것부터")이 같은 순서를 적는다. 요약 표시의 출력(`다음 Read:` — 끝난 단계의 연다 파일)이 그 단계의 끝 파일을 연다 — 끝 파일을 표시 앞에 여는 길은 없다. 끝 줄을 쓴 뒤에 온 요약은 끝 줄이 모른다 — 그때는 다음 단계 호출이 문에서 거절되고 그 줄이 세 동작을 적는다(넘겨받은 꼴의 문 — 아래 ②). ② **산문은 요약 메모를 이기지 못한다(q2 — 문은 있었다, 괄호와 보고 뒤는 더함)** — J-45h에서 두 요약 모두 재환이 스스로 쓴 요약 글의 다음 단계 메모(끝 파일과 다음 단계 호출)를 따랐고 이름표 괄호는 지지 않았다; 문(`j48_run.sh`의 요약 검사 — 설계 18 ①·22)만 막았다. 문은 그대로이고 그 거절 줄이 혼자 읽어도 할 일을 다 적는다. 이름표 머리 괄호는 한 문장으로 줄였다: "[요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다]"(넘겨받은 꼴의 괄호는 469자). 보고 뒤: J-44c에서 요약이 `report` 단계 뒤·완료 보고 앞에 와 표시해야 하는지 아무것도 말하지 않았다. 이제 `report` 이름표가 "report 뒤에는 이 보고의 SendMessage 하나만 온다 — 그 사이에 대화 요약이 있어도 요약 표시를 내지 않는다"이고, `mark-cmd.sh`는 `j48_where.sh`의 마지막 줄이 `끝:`(보고 뒤, 보류 없음)이면 `J-48 요약 표시 거절(보고 뒤): …` 한 줄로 아무것도 쓰지 않는다(보류 메시지를 저장한 뒤에는 `보류:`라 표시가 받아들여진다). `report.txt`는 요약 표시 수를 "report 단계까지", 세션 기록의 요약 수를 "report 단계를 돌린 때까지"로 적는다 — 보고 뒤 요약이 있어도 보고와 본문의 문장이 참이다. ③ **첫 호출(q3 — 보고의 e-path 셈은 있었다, 짧은 줄과 1행 확인은 더함)** — J-42b에서 재환은 `e-path` 이름표 줄 안에 따옴표로 든 짧은 명령만 보냈고 기록 줄이 빠졌는데 아무 단계도 보지 못했다(R244). 이제 `e-path` 호출 줄은 다른 줄처럼 명령 하나다: `mkdir -p "$E" && echo "e-path J-48" >> "$E/commands.txt" && echo "$E" | tee "$E/e-path.log"` — 기록은 고정 글 `e-path J-48` 한 줄이고(줄 안에 둘째 명령이 없다; 이 절의 어느 호출 줄에도 따옴표 안 명령이 없다 — `s1` 줄의 `"…" || echo "J-48 거절(s1): …"`는 거절 글이다), `s1` 스크립트의 셋째 줄이 기록을 쓰기 전에 `commands.txt` 1행이 그 글인지 보고 아니면 `J-48 거절(s1): commands.txt 1행이 e-path 기록 줄(e-path J-48)이 아니다 - … 찾는 자리 6을 다시 Read해 그 아래 줄 전체를 한 Bash로 내고, 찾는 자리 7을 다시 Read해 s1을 한 번 더 낸다(그래도 이 줄이면 멈춘다).` 한 줄로 아무것도 쓰지 않는다(fetch·브랜치 앞). `report.txt`의 `기록:` 줄은 넘겨받은 꼴처럼 e-path 줄을 센다(이제 그 고정 글로). ④ **다시 돌기(q4 — 거절 줄의 offset은 있었다, 단계 끝 화면 줄은 더함)** — J-45h에서 막힌 `publish` 뒤 재환은 `bodyfence`·`publish`를 이름표를 다시 열지 않고 기억에서 냈다(바이트는 맞았다 — R246). 실행 스크립트는 Read를 볼 수 없다; 그래서 앞쪽 단계(백그라운드 넷과 `report` 밖)는 끝날 때 화면 마지막 줄 `J-48 <이름> 돌았다(종료 코드 n) - 다음: <이름> 이름표 줄(task.txt offset k limit 1)을 다시 Read, 그 연다 파일을 지금 Read(…) - 파일로 본 다음 일: 다음: <다음 이름> — task.txt offset m limit 2 …`를 낸다(요약이 있었으면 ①의 세 동작 글) — 다시 돌기에서도 다음 이름표의 자리가 방금 화면에 있다; 거절 줄과 요약 표시 출력은 넘겨받은 꼴 그대로 offset을 적는다. 명령 공통: 모든 호출은, 다시 도는 단계도, 이 턴에 연 이름표 아래 줄에서만 옮긴다. ⑤ **연다 목록(q5 — 늘 쓰는 파일은 있었다, 목록 밖 언급 없앰·문구 둘은 더함)** — J-45h `dev`에서 목록 뒤 조건 문장의 `messages.log`·없는 `answers.md`를 열었고, J-44c에서 `ph.rc`·`ph.log`를 한 단계 먼저 열려 했다. 이제 이름표 서른여섯 어디에도 "있으면"이 없고, 연다 목록 밖에서 이름을 든 파일은 과정 파일(`task.txt`·`calls-index.txt`·`commands.txt`·`mark-token.txt`·`awaiting.txt`·`e-path.log`)뿐이다 — 기대 파일은 펜스 이름(`펜스 j48-expected-s1` 등)으로, `dev`·`count ⑫`~`publish ⑯`의 조건 문장과 `unrun`·`checkruns`·`s5`의 언급은 파일 이름 없이 적었다(dry-run ⑨의 검사 스크립트가 이름표마다 센다). 완료 기준 (h)의 `cmd-not-run.log`는 "한 번이라도 돈 스크립트마다 하나 적다(여러 번 돌아도 하나)"로 고쳤다(R246: 요약 표시가 두 번 돌아도 한 줄이 빠졌다). `publish`는 앞 실행의 `publish-next.log`를 지우지 않고 `publish-next-<k>.log`로 옮긴다(R246: 다시 돈 `publish`가 막힌 실행의 다음 일 파일을 지웠다) — `dev`의 목록 밖 파일 셈은 그 사본을 세지 않는다. ⑥ **보고에 덧붙인 말(q6 — 더함)** — J-45h에서 재환은 보고 글 뒤에 "그 외 과정 일탈은 없다"를 덧붙였고 거짓이었다(R246). `report` 단계는 화면 마지막 줄로 "그 SendMessage에서 report.txt의 글 뒤에 새 줄 재환의 말:로 시작해, 이 턴의 도구 결과에서 네가 직접 센 것만 더해도 된다 - 그 밖에 없었다는 말은 쓰지 않는다"를 내고, 명령 공통도 같다. SendMessage 받는 곳은 배정 메시지를 보낸 곳(그 메시지 머리에 적힌 보낸 곳) 그대로다 — R244: 절에 주소가 없었다. ⑦ **하네스 글(q7 — 더함)** — J-42b에서 재환은 도구 결과 뒤에 "삽입 블록"(가짜 알림·TaskStop 지시)이 붙는다고 믿고 거짓 멈춤을 냈다; 세션 기록에 그런 글은 없었다(R244). 명령 공통 **하네스 글**: 이 과제에서 보는 하네스 글은 둘뿐이다 — 내 백그라운드 호출이 받은 ID를 단 끝 알림과, Read한 파일이 비었을 때의 한 줄 경고; 둘 다 진짜다. 그 밖의 알림을 본다고 믿으면 멈춤 메시지에 그 글을 글자 그대로 옮긴다 — 옮길 수 없는 글은 없는 것이다. ⑧ **증명** — dry-run ⑥~⑪(sh·zsh × `LANG=en_US.UTF-8`·`LANG` 없음).
+  25. **J-42c 실행(R253 두 렌즈)의 고침과 다른 과제 뒤의 보류(r1~r7 — 문서 37에서 더함; 같은 때 짜는 형제 절도 옮긴다; 아래 "dry-run r<n>"은 이 절의 dry-run 범위의 항목이다 — 설계 7~24 안의 동그라미 번호 dry-run은 J-42c 설계의 것)**: ① **거절된 호출도 `awaiting.txt`에(r1)** — J-42c에서 요약 뒤 첫 `s2`(하네스 백그라운드)가 요약 검사에서 거절됐는데, 그 줄은 이름표가 읽지 말라는 하네스 출력 파일에만 갔고 끝 알림은 "exit code 1"만 말했으며 `awaiting.txt`는 `s1`의 줄 그대로였다 — 재환은 2분을 헤매며 `task.txt`를 통째·넓게 읽었다. 이제 `j48_run.sh`의 거절은 모두(지금 과제·이름·확인 값·아직 도는 단계·차례·다시 보냄·요약 검사·`resume`의 셋) 화면 줄과 같은 글을 `awaiting.txt` 끝에 한 줄 `<이름> 거절 <시각>: <거절 글>`로 더하고(`>>` — 도는 단계의 `<이름> 돈다` 줄은 첫 줄에 남는다; `j48_where.sh`·`mark-cmd.sh`·`j48_run.sh`는 `awaiting.txt`의 첫 줄만 단계 상태로 읽는다), `refused.log`에 시각·이름·거절 머리를 한 줄 더한다 — `commands.txt`는 건드리지 않는다. 그래서 "끝 알림 뒤 첫 호출은 Read `awaiting.txt`"가 거절도 보여 준다: 마지막 줄이 `<이름> 거절`로 시작하면 그 줄의 글대로(요약 검사의 거절이면 세 동작) — 네 백그라운드 이름표와 명령 공통 **하네스 백그라운드**가 그렇게 적는다. `awaiting.txt`·`refused.log`·`stop-msg.txt`는 단계 사이 대조(`step-snap.txt`)에서 빠진다(거절이 쓰는 파일이다). 증명은 dry-run r1. ② **감사가 세는 낱말 없는 스크립트 글(r2)** — 감사 awk(상시 규칙 펜스 `common-timeout-awk` — 고치지 않는다)는 `gh ` 뒤 영문자·`pytest`·`curl `·`until `이 든 줄을 네트워크·긴 명령으로 센다; J-42c의 `publish-cmd.sh` 3행 echo 글 `gh pr edit가 실패했다`가 세여 이름표의 `not_wrapped_lines 0`이 깨졌다(거짓 멈춤). 이 절의 `-cmd.sh`는 그런 명령을 `/usr/bin/timeout` 안에서만 돌리고, 그 밖의 글(echo 글·커밋 메시지·PR 제목)에는 그 낱말이 없다: echo는 `PR 본문 고치기가 실패했다`, `s6`의 커밋 메시지와 `s8`의 PR 제목은 그 낱말 없이 썼다. 증명은 dry-run r2(정상 실행 끝의 감사 출력 그대로 — `-cmd.sh` 스물아홉 모두 `not_wrapped_lines 0`). ③ **멈춤 글은 스크립트가 쓴 `stop-msg.txt`(r3)** — J-42c에서 재환은 103줄 로그를 손으로 붙였고 숫자 하나(3 → 4)가 바뀌어 영록의 답과 게시본까지 갔다. 이제 단계가 끝날 때 `j48_where.sh`의 마지막 줄이 `멈춤:`이면 `j48_run.sh`가 `j48_stop.sh`(펜스 `j48-stop-sh`)로 `stop-msg.txt`를 쓴다: 머리 한 줄(과제·단계·다른 값)과 그 단계 이름표의 연다 파일마다 이름·줄 수·sha256 열두 자리와 앞 20줄·끝 5줄(`.diff`가 비지 않았으면 그것도). 거절도 그 자리가 멈춘 자리가 아니면 `stop-msg.txt`를 쓴다(`awaiting.txt`·`commands.txt`); `s1`은 `s1.rc`가 0이 아니면 쓴다. 이름표는 "Read `stop-msg.txt`, 그 글 그대로 한 SendMessage"라고만 한다; 스크립트가 미리 알 수 없는 멈춤(도구 오류)은 한 문장과 파일 이름뿐이다(명령 공통 **멈춤 글**). 증명은 dry-run r3. ④ **메시지와 요약의 차례(r4)** — J-42c에서 메시지를 받은 뒤 저장하기 전에 요약이 왔고, 명령 공통의 "받은 바로 다음 동작"과 **# 요약 뒤**의 "세 동작 먼저"가 부딪쳤다. 한 자리(명령 공통 **영록 메시지**의 **메시지와 요약의 차례**)에서 정한다: 세 동작이 먼저인 때는 단계 호출·요약 표시의 출력이나 `awaiting.txt`가 세 동작을 적었을 때뿐이고, 눈앞의 메시지 블록은 먼저 통째 저장한다; 요약 뒤 그 블록이 보이지 않으면 다시 짓지 않고 다시 보내 달라는 한 줄을 보낸다. `dev ⑪`의 메시지 목록은 파일마다 첫 줄 꼴(`J-48 …(영록, …)`이면 `영록`, 아니면 `아님`)을 적어, 영록 메시지처럼 보이지 않는 저장 파일이 본문에 드러난다(dry-run r4). ⑤ **`e-path`가 `task.txt`를 말한다·`task.txt`는 두 줄씩만(r5)** — J-42c에서 재환은 할 일 1 ②의 `task.txt` 확인 Read를 건너뛰었다(찾는 자리 표에 그 칸이 없었다). 이제 `e-path` 호출 줄 자체가 둘째 출력 줄로 `task.txt 없음 - 기대대로: 다음은 찾는 자리 7을 Read해 s1`이나 `task.txt 있음 - …멈춘다…`를 낸다 — 따로 여는 Read가 없어 건너뛸 수 없다(`e-path.log`는 경로 한 줄 그대로; dry-run r5). 명령 공통 **복사 원본**이 `task.txt`는 limit 2(이름표·호출)나 limit 1(다시 읽기)로만 연다고, 연다 목록은 차례대로 다 연다고 적는다 — 넓은 Read는 스크립트가 막을 수 없다(리뷰가 세션 기록으로 센다). SendMessage를 ToolSearch로 먼저 불러야 할 수 있다는 것은 명령 공통 ⑤와 **멈춤 글**에 있다. ⑥ **감사 줄마다 파일 이름(r6)** — J-42c의 답에 든 틀린 줄 번호는 Read 결과의 줄 번호 머리(`48→`)와 감사 줄의 줄 번호(`3`)가 섞인 데서 왔다. `audit-cmd.sh`는 `common-timeout-awk`의 줄 출력마다 파일 이름을 붙인다: `commands.txt:<줄>`·`<스크립트>:<줄>`(그 파일의 줄 번호 — 섞일 수 없다); 수 두 줄과 `== <파일>` 머리는 그대로라 `frags-cmd.sh`의 셈은 같다(dry-run r6). 이 절의 숫자가 답에 들어갈 다른 자리(`cmd-hash-check.log`의 `<줄 번호> <파일>`)는 이미 파일 이름을 단다. ⑦ **다른 과제의 `s1` 뒤에 온 이 과제의 보류(r7 — `resume`)** — 단계 호출은 `$TMPDIR/jaehwan/active-task.txt`가 제 과제일 때만 받고, 다음 과제의 `s1`이 그 파일을 다시 쓴다; 그래서 완료 보고 뒤 재환이 다음 과제를 시작한 다음 영록이 앞 과제를 보류하면 `dev ⑪` 호출이 `active-task.txt`로 거절됐고, 영록이 그 파일을 손으로 고쳐 썼다(문서 36 꼴의 실행에서 실제로 났다). 이제 단계 이름 `resume`(펜스 `j48-resume-sh`, 호출은 `sh "$E/j48_run.sh" resume <확인 값>` — 다른 단계와 같은 꼴)이 그 길이다: `j48_run.sh`는 `resume`에서만 지금 과제 검사 대신 셋을 본다 — `active-task.txt`가 다른 과제인지(없거나 이미 `J-48`면 거절), `active-task.txt` 옆 다른 과제 폴더의 `run-now.txt`에 살아 있는 단계가 없는지(있으면 `J-48 거절(resume): 다른 과제 <id>의 단계 <이름>이 아직 돈다` — 그 끝 알림 뒤에 다시), 이 과제 폴더에 마지막 단계의 끝 파일(완료 보고 뒤면 `report.txt`)보다 새 `yeongrok-<n>.md`가 있는지(없으면 거절 — 보류 메시지를 먼저 이 과제 폴더에 저장한다); 차례 검사와 요약 검사는 건너뛴다(다른 과제를 하는 동안의 요약은 끝 줄이 세 동작으로 알린다 — 이 과제의 요약 표시가 `보류: … dev ⑪`을 낸다). 셋이 맞으면 `commands.txt`에 `resume`의 실행 줄·해시 줄을 더하고(제 기록 — `report.txt`의 줄 셈이 `resume` 쌍을 따로 센다; 단계 차례·`seq`·요약 표시의 마지막 단계에서는 `mark`처럼 빠진다) `resume-cmd.sh`가 `resume.log`에 시각·앞 과제·메시지 파일 한 줄을 더하고 `active-task.txt`를 `J-48`로 쓴다; 화면 마지막 줄은 다른 앞쪽 단계처럼 다음 일(`보류: … dev ⑪(task.txt offset <n> limit 2)` 또는 세 동작)이다. 그 뒤 다른 과제의 줄은 그 과제의 `j<id>_run.sh`가 `active-task.txt`로 거절한다 — 그 과제의 다음 `s1`이나 그 과제의 `resume`(그 과제 폴더에 그 과제의 끝 파일보다 새 영록 메시지가 있을 때)까지. `dev ⑪`의 거절 줄(`지금 과제가 J-48가 아니다(active-task.txt …)`)이 `resume` 이름표의 `task.txt` offset을 적고, 할 일 8의 보류 문단이 "그 거절이 이 보류의 첫 호출 자리"라고 적는다; `dev ⑪`~`report ⑰`은 작업 트리의 브랜치를 쓰지 않는다(`publish`는 PR 번호로 부른다 — 설계자가 펜스를 읽어 본 것). 증명은 dry-run r7: 이 절을 이름만 바꾼 두 번째 과제 `J-99z`(호출 줄의 확인 값을 다시 셈)를 같은 `$TMPDIR`·같은 `$W`에서 `J-48`의 완료 보고 뒤에 시작해 돌렸다.
+  26. **형식 고침 f1~f7(문서 39에서 더함 — 2026-12-01 리뷰 R260(J-42d)·R262(J-44d)·R264(J-41i)의 과제 문서 지적; 같은 때 짜는 형제 절도 옮긴다; 아래 "dry-run f<n>"은 이 절의 dry-run 범위의 항목)**: ① **숫자는 한 곳에서(f1)** — 세 절이 잇달아 이름표의 시험 수(`+ 3`)와 스크립트(`+ 8`·`+ 6`·`+ 5`)가 달랐고, `cmd-not-run.log는 17줄`(18이 맞다), `정상 실행 28`(29가 맞다), 백그라운드 description의 줄 번호가 두 줄 일렀다. 이 절의 이름표·할 일·완료 기준·고정 본문 문장의 숫자(새 시험 수, 변형 수, 펜스 64개, 호출 자리표 36줄, `cmd-not-run.log`의 18줄, `-cmd.sh` 29개, 백그라운드 이름표 넷의 description 줄 번호, `prep.log`·`frags.log`·`bodyfill.log`의 값, 스크립트 표의 줄 수, `s5`·`s10`의 `+ N`)는 설계자의 빌더가 한 표에서 넣었고, 끝난 절에서 그 숫자를 다시 찾아 표와 견준다(dry-run f1 — 맞지 않으면 빌드가 실패한다). ② **식별자는 수가 아니다(f2)** — `bodycheck`의 두 자리 수 뽑기가 결과 절의 변형 이름 `m01`·`m02`·`b01`에서 `01`·`02`·`03`을 뽑아 정상 실행이 멈췄다(R260). `j48_bodycheck.sh`는 수를 뽑기 전에 `[A-Za-z]+[0-9]+` 꼴 낱말(`m01`·`c00`·`sha256`)을 지운다 — 이 절의 결과 글은 `m01`~`m11`을 적는다(dry-run f2: 옛 뽑기는 `01`·`11` 둘, 새 뽑기는 빈 파일). ③ **이름표의 기대는 모두 단계가 대조하고, 멈춤 글은 지금 멈춤뿐(f3)** — `rc 0`인데 이름표의 값만 다르면 `stop-msg.txt`가 없었고, 앞 거절의 `stop-msg.txt`가 남아 있어 재환이 손으로 쓴 멈춤 글의 수가 틀렸다(R260·R262·R264). 이제 ⓐ 이름표의 "기대(단계 호출이 모두 대조한다 …)" 칸은 빌더가 `j48_where.sh`의 대조 표(`xc`)와 같은 표에서 쓴다 — 그 칸의 값 하나라도 다르면 `j48_where.sh`의 마지막 줄이 `멈춤: <단계>의 <파일> <값>(기대 <값>)`이고 단계 호출이 그 이름표의 연다 목록으로 `stop-msg.txt`를 쓴다(대조하지 않는 글은 "정보(대조하지 않는다)"로 따로 적었다; 대조 칸의 파일은 모두 연다 목록에 있다 — 빌더가 본다); `bodycheck.rc`는 이제 빈 파일 셋을 본다; ⓑ 거절 줄의 글은 `refused-msg.txt`에 간다(요약 검사와 도는 단계 때문의 거절은 멈춤이 아니라 파일을 쓰지 않는다); ⓒ 단계 호출이 거절을 모두 지나면 앞의 `stop-msg.txt`·`refused-msg.txt`를 `stop-msg-<k>.txt`·`refused-msg-<k>.txt`로 옮긴다(`s1`도 셋째 줄에서) — 증거 폴더의 `stop-msg.txt`는 늘 지금 멈춤의 글이다(dry-run f3). ④ **겹침은 이 과제의 파일만(f4)** — J-45j 꼴의 겹침 검사는 폴더 묶음 전체를 세어 다른 파일만 바꾼 앞 과제의 PR로 멈췄다. 이 절의 `overlap`은 새 파일 셋 가운데 하나라도 건드리는 열린 PR만 센다: 이 과제의 적용은 그 세 경로가 없을 때만 되고(설계 6), 헤더는 아무것도 include하지 않고 드라이버는 이 헤더만, 시험은 `zone_util.REPO`만 쓴다 — `UI/`의 다른 파일(P8의 서브시스템)이나 `CONVENTION_FOLDERS`의 훅 줄은 이 적용을 깨지 않는다(dry-run f4: 같은 폴더의 다른 파일만 바꾼 PR은 `lines=0`, 새 시험 파일을 건드린 PR은 `lines=1`·`s1.rc` `1`). ⑤ **영록 답의 확인 표지(f7)** — R264: 재환이 영록의 답을 옮겨 쓰며 낱말 하나를 빠뜨렸고, `answers_verbatim`은 저장한 사본하고만 견주어 지나갔다. 이제 영록의 멈춤 답·보류는 이 꼴이다: 첫 줄 `J-48 답(영록, <시각>): <한 줄>`(보류면 `J-48 보류(영록, <시각>): …`), 지시 문장마다 `- ` 한 줄, (보류면 `바꿀 줄:`·`새 줄:` 짝), 끝 줄 `sha12 <열두 자리>` — 영록은 끝 줄 앞까지를 파일 `a.txt`에 쓰고 `grep '^- ' a.txt | shasum -a 256 | cut -c1-12`로 그 열두 자리를 만든다. 재환은 그 블록 전체를 `yeongrok-<n>.md`에, 그 `- ` 줄들을 글자 그대로 `answers.md`에 옮긴다(`sha12` 줄은 넣지 않는다). `dev ⑪`이 메시지마다 같은 명령으로 잰 값과 끝 줄 표지를 견주고(`ok`·`token-differs`·`no-token`) 그 `- ` 줄이 `answers.md`에 한 줄 그대로 있는지 세어 `answers_token_bad`(맞지 않는 메시지 수)를 `dev.log`와 `answers-token.log`에 쓴다 — `0`이 아니면 `dev`의 대조 칸이 멈춘다(dry-run f7: 한 낱말 빠진 사본 `token-differs`, 표지 없는 답 `no-token`, `answers.md`에서 빠진 줄 `missing_in_answers 1`). ⑥ **백그라운드 호출 뒤에는 호출 없음(f5)** — J-42d `echo done`, J-44d `true`, J-41i의 `awaiting.txt` Read가 백그라운드 단계 바로 뒤에 나갔다. 백그라운드 이름표 넷(`s2`·`s4`·`s5`·`s9`)의 괄호는 `이 줄을 낸 뒤에는 도구 호출 없이 턴을 끝낸다 — Bash·Read·시각 모두 금지`로 시작하고, description 글은 짧게 그 이름표 자신의 `task.txt` 줄 번호를 든다(① — 빌더가 `calls-index.txt`의 값과 견준다). 스크립트는 그 호출을 막지 못한다 — 리뷰가 세션 기록으로 센다; 단계 호출(Bash)이면 `j48_run.sh`가 도는 단계로 거절한다(dry-run X·Q). ⑦ **다음 이름표는 끝 줄에서만(f6)** — R262·R264: 기억에서 연 이름표(`audit` 뒤의 `s7`, `prep` 뒤의 `frags`)와 건너뛴 연다 파일. 앞쪽 단계의 화면 마지막 줄과 `awaiting.txt`의 끝 줄은 이제 `연다 파일 <이름·이름·…>을 이 차례로 지금 Read(… 그 앞에 <단계> 이름표 줄 task.txt offset <n> limit 1을 다시 Read …) - 다 연 뒤 파일로 본 다음 일: 다음: <이름> — task.txt offset <n> limit 2 …` — 연다 파일 이름이 먼저, 다음 이름표의 offset이 끝이다; 차례 거절은 `앞 단계 <이름>의 연다 파일 <목록>을 이 거절 뒤에 이 차례로 지금 Read하고 …, 그 다음 <다음 이름표>`를 적는다(dry-run f6). 길이를 쟀다: 이름표 줄 314~2141자, 펜스 `j48-calls` 90381바이트, 단계 호출 줄 91~102자.
+- **스크립트**: 이 과제의 `-cmd.sh`는 **29개**다 — `s1-cmd.sh`(`s1` 호출이 메인 체크아웃의 펜스 `j48-s1-sh`에서 뽑고, 할 일 1이 같은 펜스를 `task.txt`에서 `s1-fence.sh`로 뽑아 `cmp`한다), 할 일 1이 이 절의 펜스에서 뽑는 27개, 할 일 1이 상시 규칙 펜스에서 뽑는 `bodyfill-cmd.sh`. 손으로 쓰는 스크립트는 없다(설계 8). 모든 스크립트는 첫 줄 `# J-48 …`, 둘째 줄 이 절의 앞머리, 마지막 줄이 표의 끝 파일을 쓴다. 하네스 백그라운드 스크립트 넷(`s2`·`s4`·`s5`·`s9`)은 셋째 줄 맨 앞에서 스스로 `"$E/<이름>-start.log"`를 쓴다 — 재환이 내는 시작 기록 호출은 없다. 이 파일은 호출이 돌아온 뒤 스크립트가 셋째 줄에 닿은 때의 시각이고, 하네스가 알리는 작업 시작 시각이 아니다 — 시간 한도를 볼 때만 쓴다(시작의 증거는 표의 "처음 쓰는 파일"이나 끝 파일 — 상시 규칙 문서 20 ③). 단계 스크립트는 확인 값을 `"$E/s<번호>-check.log"`에 한 줄씩 쓰고 펜스 기대 파일과 `diff`한다. 단계 호출의 확인 값은 그 스크립트 sha256의 앞 여덟 자리이고(호출 줄에 적혀 있다 — 설계 21 ②; 표의 "줄 수"는 뽑은 스크립트의 줄 수로 `s1`의 `extract-wc.log`가 본다), 호출의 글자·기대 값·열 파일은 펜스 `j48-calls`의 이름표 줄과 그 아래 줄에 있다. Bash 도구 `timeout`은 표의 칸대로(설계 8 — 백그라운드는 주지 않는다). 이 표는 요약 표시(`mark-cmd.sh` → 펜스 `j48-where-sh`)가 다음 동작을 정하는 표와 같은 값이다(설계 10). 끝 파일이 표의 기대와 다르면 그 자리에서 멈추고, 다음 단계를 내지 않고, 그 단계 호출이 쓴 `stop-msg.txt`(증거 폴더)를 Read로 열어 그 글을 한 글자도 바꾸지 않고 SendMessage로 영록에게 보낸다("멈춤 조건" — 설계 25 ③; 값이나 파일 내용을 손으로 옮겨 쓰지 않는다). 할 일 1이 뽑는 도움 스크립트 가운데 `j48_stop.sh`(펜스 `j48-stop-sh`)가 그 글을 쓴다.
+
+  | 스크립트 | 줄 수 | 돌리는 곳 | Bash 도구 timeout | 안쪽 시간 한도 | 처음 쓰는 파일 | 끝 파일·기대 |
+  |---|---|---|---|---|---|---|
+  | `s1-cmd.sh` | 14 | 앞쪽 | 600000 | 420 s | `s1-runs.log` | `s1.rc` `0` |
+  | `s2-cmd.sh` | 6 | 하네스 백그라운드 | 주지 않는다 | 2400 s | `base-tests.log` | `s2.rc` `0` |
+  | `s3-cmd.sh` | 7 | 앞쪽 | 600000 | 420 s | `apply.log` | `s3.rc` `0` |
+  | `s4-cmd.sh` | 5 | 하네스 백그라운드 | 주지 않는다 | 900 s | `mutations.log` | `s4.rc` `0` |
+  | `s5-cmd.sh` | 6 | 하네스 백그라운드 | 주지 않는다 | 2700 s | `gate.log` | `s5.rc` `0` |
+  | `s6-cmd.sh` | 7 | 앞쪽 | 기본 | — | `c1-files.log` | `s6.rc` `0` |
+  | `s7-cmd.sh` | 3 | 앞쪽 | 600000 | 300 s | `push.log` | `push.rc` `0` |
+  | `s8-cmd.sh` | 4 | 앞쪽 | 600000 | 240 s | `pr-body-initial.md` | `pr-create.rc` `0`, `pr-number-check.log` `1 1`, `s8.rc` `0`(`pr-number-check.log`가 `1 1`이면 `0` — 설계 20 ④ (나)) |
+  | `s9-cmd.sh` | 10 | 하네스 백그라운드 | 주지 않는다 | 3600 s | `run-wait.log` | `s9.rc` `0`(판정은 `checks.log` 표 — 공통 12) |
+  | `s10-cmd.sh` | 6 | 앞쪽 | 600000 | 540 s | `pr-run.log` | `s10.rc` `0` |
+  | `cmdhash-cmd.sh` | 3 | 앞쪽 | 기본 | — | `cmd-hashes.log` | `cmd-hashes.rc` `0`, `cmd-hash-changed.log` `0` |
+  | `prep-cmd.sh` | 3 | 앞쪽 | 기본 | — | `pr-body.md` | `prep.rc` `0` |
+  | `counter-check-cmd.sh` | 3 | 앞쪽 | 기본 | — | `counter-check.log` | `counter-check.rc` `0`(센 줄 수 = `# 정정: ` 줄 수) |
+  | `audit-cmd.sh` | 3 | 앞쪽 | 기본 | — | `timeout.awk` | `timeout-audit.rc` `0` |
+  | `frags-cmd.sh` | 3 | 앞쪽 | 기본 | — | `commands-lines.log` | `frags.rc` `0` |
+  | `bodyfill-cmd.sh` | 3 | 앞쪽 | 기본 | — | `pr-body-filled.md` | `bodyfill.rc` `0` |
+  | `bodycheck-cmd.sh` | 3 | 앞쪽 | 기본 | — | `bodycheck.log` | `bodycheck.rc` `0` |
+  | `count-cmd.sh` | 3 | 앞쪽(⑧·⑫ 두 번) | 기본 | — | `rules-path.log` | `checklist.diff` `exit=0` |
+  | `ph-cmd.sh` | 3 | 앞쪽(⑨·⑬ 두 번) | 기본 | — | `ph.tsv` | `ph.rc` `0` |
+  | `fixed-cmd.sh` | 3 | 앞쪽 | 기본 | — | `pr-body-fixed.md` | `fixed.rc` `0` |
+  | `dev-cmd.sh` | 3 | 앞쪽 | 기본 | — | `dev-src.log` | `dev.rc` `0`(`holdfix.log` 마지막 줄 `holdfix_rc 0` — 설계 23 ③) |
+  | `bodysize-cmd.sh` | 3 | 앞쪽 | 기본 | — | `body-chars.log` | `body-chars.rc` `0` |
+  | `bodyfence-cmd.sh` | 3 | 앞쪽 | 기본 | — | `bodyfence.log` | `bodyfence.rc` `0` |
+  | `publish-cmd.sh` | 7 | 앞쪽 | 600000 | 240 s | `dev-src-publish.log` | `publish.rc` `0` |
+  | `report-cmd.sh` | 3 | 앞쪽 | 기본 | — | `dev-src-report.log` | `report.rc` `0` |
+  | `unrun-cmd.sh` | 3 | 앞쪽(멈춤 때만) | 기본 | — | `unrun.log` | `unrun.rc` `0` 또는 `1`(어느 쪽이든 멈춤; 번호 사본 `unrun-<k>.*`) |
+  | `checkruns-cmd.sh` | 3 | 앞쪽(공통 19의 경우만) | 600000 | 120 s | `check-runs.log` | `check-runs.rc` `0`(그 뒤 멈춤) |
+  | `mark-cmd.sh` | 3 | 앞쪽(요약 뒤만 — `mark-token.txt`의 한 줄) | 기본 | — | `summary-marks.txt` | `mark.rc` `0`(화면 마지막 줄이 다음 동작; 표지가 그 파일의 것이 아니면 아무것도 쓰지 않고 종료 코드 1 — 설계 20 ①; 세션 기록에 마지막 표시(없으면 `e-path`) 뒤의 요약이 없으면 `J-48 새 요약 없음` 한 줄, 아무것도 쓰지 않고 종료 코드 1 — 설계 22 ①) |
+  | `resume-cmd.sh` | 3 | 앞쪽(보류 이어가기 때만 — 다른 과제의 `s1` 뒤에 온 이 과제의 보류에서 `dev ⑪`이 `active-task.txt`로 거절됐을 때, 할 일 8의 보류 문단) | 기본 | — | `resume.log` | `resume.rc` `0`(`active-task.txt`가 `J-48`; 화면 마지막 줄이 다음 동작 — `보류: …`의 `dev ⑪`) |
+
+- **명령 공통**: 셸 변수는 Bash 호출 사이에 남지 않는다. 그래서 **모든 Bash 호출은 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";`로 시작한다**(스크립트의 둘째 줄도 이 글자 그대로). 재환이 치는 Bash 호출은 펜스 `j48-calls`의 호출 줄뿐이다 — 그 펜스는 이름표 줄 하나(`# <이름> — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — <돌리는 곳> — 기대: … — 연다: …`)와 그 아래 호출 한 줄씩이고, 호출 줄을 한 글자도 바꾸지 않고 한 Bash 호출로 친다(이름표 줄은 치지 않는다). 펜스의 차례가 실행 차례다(할 일 8의 단계는 ①~⑰ 번호가 이름표에 있다 — `count ⑫`·`ph ⑬`은 `dev ⑪` 뒤에 한 번 더 도는 단계다; `unrun` 아래 줄들은 그 이름표가 적은 때에만 낸다). **복사 원본**: 칠 때마다 바로 앞에 Read 도구로 `task.txt`(아직 없으면 메인 체크아웃의 찾는 자리 6·7)에서 그 이름표 줄과 호출 줄 두 줄을 연다 — `task.txt`에서의 자리는 `calls-index.txt`(`s1`이 쓴다 — 줄마다 `<줄 번호> <이름>`)의 줄 번호를 offset으로, limit `2`로(설계 7; 요약 뒤에는 `calls-index.txt`도 다시 연다) — **`task.txt`는 두 줄(이름표 줄과 호출 줄 — limit `2`)이나 한 줄(돌아온 뒤 이름표 줄을 다시 — limit `1`)로만 연다** — offset 없는 Read나 더 넓은 limit은 일탈이다(설계 25 ⑤ — R253: 통째 Read 한 번과 넓은 Read 둘; 스크립트는 그것을 막지 못한다 — 리뷰가 세션 기록으로 센다); 이름표 줄의 "연다" 목록은 적힌 차례대로 하나도 빼지 않고 모두 연다(R253: `s6`의 셋째 `branch-files.log`를 건너뛰었다). **`task.txt`의 Read 한 번은 한 단계의 호출에만 복사 원본이 된다**(호출 줄은 바로 앞에 Read한 그 단계 이름표 아래 줄에서만 옮긴다 — 기억·요약 글·펜스 전체를 연 Read에서 옮기지 않는다, R227): 다음 단계는 그 단계의 두 줄을 다시 Read로 연다(다시 도는 단계도 같다). 모든 호출은 — 막힌 `publish` 뒤의 여섯 단계처럼 다시 도는 단계도 — 이 턴에 연 그 이름표 아래 줄에서만 옮긴다; 앞쪽 단계는 끝날 때 화면 마지막 줄 `J-48 <이름> 돌았다(종료 코드 n) - …`로 다음 일과 다음 이름표의 `task.txt` offset을 적는다(설계 24 ④ — R246: 다시 돈 `bodyfence`·`publish`를 이름표를 열지 않고 기억에서 냈다). 기대 값과 열 파일은 그 이름표 줄에 있다 — 다른 줄을 찾으러 가지 않는다. **꼴은 다섯이다**: ① `e-path` — 할 일 1 ①, 공통 29의 단계. ② `요약 표시` — **# 요약 뒤**의 ③(`mark-token.txt`의 한 줄 — 펜스에도 이름표에도 없다, 설계 20 ①). ③ 단계 호출 — `s1` 뒤의 단계 호출은 모두 `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" <이름> <확인 값>` 한 꼴이다(설계 21 ②: 확인 값은 그 스크립트 sha256의 앞 여덟 자리 — 호출 줄에 적혀 있다, 짓지 않는다). `j48_run.sh`는 아무것도 쓰기 전에 여섯을 본다(`resume`만은 지금 과제·차례·요약 검사 대신 설계 25 ⑦의 셋을 본다 — 할 일 8의 보류 문단) — 지금 과제(`active-task.txt`), 이름, 확인 값, 아직 도는 단계(`run-now.txt`), 차례(설계 22 ③: 파일로 본 다음 단계가 아니면 — 방금 돌아 기대대로 끝난 단계를 다시 낸 것도 — `J-48 거절(<이름>): … 지금 낼 단계는 <이름> … task.txt offset <n> limit 2 …`; 멈춘 자리에서는 `unrun`·`checkruns`만, 영록 메시지를 저장한 뒤에는 어느 단계든), 요약 검사(설계 18 ①: 세션 기록에 마지막 요약 표시(없으면 `e-path`) 뒤의 대화 요약이 있으면 `J-48 요약 표시 없음:` 줄(세 동작)) — 하나라도 걸리면 한 줄(`J-48 거절(<이름>): …` 또는 `J-48 요약 표시 없음: …`)을 내고 종료 코드 1, `commands.txt`는 한 글자도 바뀌지 않는다: 그때는 `unrun` 없이 그 한 줄대로(같은 줄을 다시 내지 않는다; 이름표에서 방금 옮긴 줄이 거절되면 멈춘다; 아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다). 다 지나면 실행 줄 `sh "$E/<이름>-cmd.sh"`와 해시 줄을 `commands.txt`에 더하고 `sh`로 돈다(`s1`은 할 일 1 ③의 한 줄 — 설계 7). 앞쪽 단계는 호출이 돌아온 것이 끝이고, 그 뒤 첫 동작은 그 단계의 이름표 줄을 다시 Read(방금 연 offset 그대로, limit `1` — 설계 18 ①)이고 그 다음이 "연다" 파일이다; 호출이 도구 오류 없이(`Exit code` 줄 없이) 돌아오면 그 단계의 `.rc`나 값이 이름표와 달라도 `unrun`을 내지 않는다 — "연다" 파일과 멈춤 조건이 그 값에 드는 파일을 멈춤 조건의 한 줄로 보내고 멈춘다(설계 18 ② — R224: `s10.rc` `1`을 종료 코드 1로 읽고 `unrun`을 냈다); 호출이 `Exit code`로 돌아왔고 출력이 `J-48 요약 표시 없음:`도 `J-48 거절(`도 아니면 스크립트가 0 아닌 값으로 끝났거나 끊긴 것이다(출력이 한 줄 `sh: <경로>: No such file or directory`(부른 스크립트가 없다 — 이름의 글자가 빠진 줄, 다른 과제 폴더의 줄, `s1` 전의 줄)이거나 셸 구문 오류 줄(`unmatched`·`parse error`·`syntax error` — 호출 줄의 따옴표 하나가 빠지면 셸이 줄 전체를 돌리지 않는다, dry-run ⑱)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다; `unrun` 없이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 `unrun` 없이 멈춘다). **아무것도 기록되지 않은 출력은 이것뿐이다**: 첫 줄이 `J-48 거절(`·`J-48 요약 표시 없음:`·`J-48 요약 표시 거절:`·`J-48 요약 표시 거절(보고 뒤):`·`J-48 새 요약 없음`으로 시작하는 줄(그 줄대로), 한 줄 `sh: <경로>: No such file or directory`(부른 스크립트가 없다 — 이름의 글자가 빠진 줄, 다른 과제 폴더의 줄, `s1` 전의 줄), 셸 구문 오류 줄, 다른 과제 이름의 거절 줄(이름표 줄을 다시 Read해 한 번 더) — 이 출력들에서는 이 절이 상시 규칙 문서 33의 `Exit code 1` 줄(같은 줄을 다시 내지 않음·`unrun` 한 번 뒤 멈춤)보다 앞선다(그 줄 자체가 "절이 그 출력을 따로 적었으면 그 절대로"라고 한다); 그 밖의 `Exit code` 출력은 그 상시 규칙과 이 절이 같다) — 같은 줄을 다시 내지 않고 바로 다음 호출로 `unrun`을 낸 뒤 멈춘다(멈춤 조건 ①; `s1`만은 `unrun` 없이 멈춘다 — 할 일 1 ③; `s9`는 `s9.rc`가 `3`·`4`일 때도 0이 아니다 — `unrun`은 `1`이 나온다, 그 뒤 멈춤 조건의 `s9.rc` 줄대로 보낸다). ④ `<이름> ps`·`시각` — 하네스 백그라운드 단계가 시간 한도를 넘겼는지 볼 때와 넘겼을 때만. ⑤ 그 밖의 Bash는 없다: `cat`·`tail`·`ls`·`grep`·`true`를 Bash로 돌리지 않고, 값과 끝 파일은 Read 도구로 연다(공통 29·30 — 기록하지 않는다). SendMessage가 지연 도구로만 보이면 첫 SendMessage 바로 앞의 ToolSearch `select:SendMessage` 하나는 된다(일탈이 아니다 — R216, 상시 규칙 문서 28); 요약 뒤에 SendMessage가 다시 지연 도구로 보이면 그 뒤 첫 SendMessage 앞의 하나도 된다(R234 C). **멈춤 글**(설계 25 ③ — 설계 20 ③을 바꿈; R253: 103줄 로그를 손으로 붙이다 숫자 하나가 3에서 4로 바뀌었고, 영록의 답과 게시본까지 갔다): 단계의 끝 값이 기대와 다르면(요약 표시와 같은 판정 `j48_where.sh`의 마지막 줄이 `멈춤:`) 그 단계 호출이 증거 폴더에 `stop-msg.txt`를 쓴다 — 머리 한 줄 `J-48 멈춤(<단계>): <무엇이 다른가> - 답을 기다린다.`, 그 아래 파일마다 `== <이름> (<줄 수>줄, sha256 <열두 자리>)`와 그 줄들(25줄이 넘으면 앞 20줄·끝 5줄). 멈춤 SendMessage는 Read로 연 `stop-msg.txt`의 글을 한 글자도 바꾸지 않고 보낸다(Read 결과의 줄 번호 머리는 빼고). **거절 글은 `refused-msg.txt`**(설계 26 ③): 단계 호출의 거절 줄(`J-48 거절(…`)은 그 글을 `refused-msg.txt`에 쓴다 — 요약 검사(`J-48 요약 표시 없음:`)와 도는 단계 때문의 거절은 멈춤이 아니라 파일을 쓰지 않는다; 거절 뒤 멈출 때 보내는 것은 `refused-msg.txt`의 글 그대로다. 단계 호출이 거절을 모두 지나면 그 앞의 `stop-msg.txt`·`refused-msg.txt`를 `stop-msg-<k>.txt`·`refused-msg-<k>.txt`로 옮긴다 — 증거 폴더의 `stop-msg.txt`는 늘 지금 멈춤의 글이다. 이름표가 적은 기대 값은 모두 그 단계 호출이 대조한다(설계 26 ③ — "기대(단계 호출이 모두 대조한다 …)" 칸): 하나라도 다르면 그 호출이 `stop-msg.txt`를 쓰고 화면 마지막 줄이 `멈춤:`을 적는다 — 값·파일 내용을 손으로 옮겨 쓰거나 고쳐 쓰지 않고, 한 메시지로 보내고 고쳐 보내지 않는다. 이 절의 다른 곳에 "…를 보낸다"로 적은 파일이 그 글에 없으면 그 이름만 한 줄로 더한다(내용은 붙이지 않는다 — 영록이 연다). 스크립트가 미리 알 수 없는 멈춤(도구 오류, Read 실패, `task.txt 있음`, 찾는 자리의 줄 번호가 없음)은 한 문장과 파일 이름만 보낸다 — 파일 내용을 붙이지 않는다. SendMessage가 지연 도구로만 보이면 먼저 ToolSearch `select:SendMessage`로 불러온다(아래 ⑤와 같다). 이 절의 호출 줄에는 재환이 지은 기록 줄이 없고, `commands.txt`에 기록되는 글자에는 작은따옴표가 하나도 없다(작은따옴표가 든 명령은 모두 스크립트 펜스 안에 있다) — rec 파일(공통 39)을 쓸 일이 없다. **증거 파일**(설계 23 ③): 증거 폴더의 파일은 단계 스크립트만 쓴다 — 재환이 Write 도구로 쓰는 것은 `yeongrok-<n>.md`와 `answers.md` 둘뿐이고, **Edit 도구는 이 과제에서 어느 파일에도 쓰지 않는다**(바꾸기는 `j48_apply.py`가 하고, 보류 때 바꿀 줄은 `dev ⑪`이 영록 메시지의 `바꿀 줄:`·`새 줄:` 짝으로 넣는다 — J-40i: `body-chars.log`를 Edit로 고쳐 검사를 통과시켰다). 하네스 백그라운드 단계는 멈추지 않는다 — TaskStop·`kill` 없이(J-40i: 도는 단계를 TaskStop으로 멈췄다; 시간 한도를 넘기면 아래 **하네스 백그라운드**대로 멈추고 묻는다). 단계 호출은 단계가 끝날 때 증거 파일의 해시를 `step-snap.txt`에 두고, 다음 단계 호출이 거절 없이 지나면 폴더를 그것과 견주어 그 사이에 바뀌거나 생기거나 없어진 파일을 `outside-changes.log`에 적는다 — `dev ⑪`이 그 목록을 본문 과정 일탈에 넣고, 그 목록이 못 보는 것도 적는다. **열기**: 이름표 줄의 "연다" 파일은 그 호출의 결과가 돌아온 뒤(하네스 백그라운드면 끝 알림 뒤) 그 이름표 줄을 다시 Read한 바로 다음에 그때 Read로 연다 — 멈춤 SendMessage도 그 뒤다 — 앞 단계나 요약 앞에 연 Read는 치지 않는다. 통과·값은 그 Read 뒤에만 말한다(설계 14). **턴 끝**(R222, 설계 17 ③): 도구 호출 없이 턴을 끝내는 것은 세 때뿐이다 — 하네스 백그라운드 단계의 끝 알림을 기다릴 때(아래 **하네스 백그라운드**), 멈춤 조건으로 SendMessage를 보낸 뒤 영록의 답을 기다릴 때, 완료 보고를 보낸 뒤. 그 밖에는 한 단계의 "연다" 파일을 다 연 바로 다음 동작이 다음 단계 이름표 줄의 Read(`task.txt`, `calls-index.txt`의 줄 번호를 offset으로, limit `2`)이고 그 다음이 그 호출이다 — 값이 기대와 같아 할 말이 없어도 턴을 끝내지 않는다(J-45e: `count ⑫`의 끝 파일 둘을 연 뒤 `No response requested.`로 턴을 끝내 영록이 깨울 때까지 5분을 잃었다). 요약 뒤에는 **요약 표시 출력이 끝 파일보다 먼저다**: 요약 앞에 돌아온 단계의 "연다" 파일은 아래 ③ 출력에 `다음 Read:` 줄이 있을 때 그 목록만 그 차례로 열고(요약 앞에 열었어도 다시 연다), 그 줄이 없으면 열지 않고 마지막 줄의 다음 일로 간다(R222: 요약 표시가 `다음: audit ④`를 낸 뒤 요약 앞에 돈 `counter-check`의 끝 파일 셋을 먼저 열었다). **# 요약 뒤**(배정 메시지를 받은 뒤에 대화가 요약된 바로 뒤 — 요약이 있었는지는 단계 호출이 세션 기록으로 정한다: 단계 호출이 `J-48 요약 표시 없음:`으로 돌아오면, 또는 끝 알림 뒤 `awaiting.txt`의 끝 줄이나 앞쪽 단계의 화면 마지막 줄이 세 동작부터라고 적으면 이 항목을 한다(설계 24 ①); 화면에 보이는 글로 요약을 정하지 않는다(설계 23 ① — J-16g·J-44b: 이름표마다 요약 글을 옮겨 적은 조건이 화면에 남은 요약 글로 늘 채워져 새 요약 없이 표시를 아홉·열 번 냈다); `report ⑰` 단계 뒤에는 이 항목을 하지 않는다 — 완료 보고 SendMessage 하나만 온다(요약 표시는 `J-48 요약 표시 거절(보고 뒤): …`로 아무것도 쓰지 않는다 — 설계 24 ②); 배정 메시지보다 앞의 요약은 치지 않는다(R220); 요약 표시가 한 번 받아들여지면(출력에 `다음:`·`기다림:`·`멈춤:`·`끝:` 줄) 단계 호출이 `J-48 요약 표시 없음:`으로 다시 돌아올 때까지 이 항목을 다시 하지 않는다 — 요약 표시는 세션 기록에 마지막 표시 뒤의 요약이 없으면 `J-48 새 요약 없음 - 표시하지 않았다: …` 한 줄로 거절하고 아무것도 쓰지 않는다(표지 그대로; 그 줄을 다시 내지 않고 그 줄 끝의 다음 일대로 — 설계 22 ①, J-16g: 새 요약 없이 표시 아홉); 이 항목이 상시 규칙 문서 17·25·26·27의 요약 뒤 줄들보다 먼저다): 세 동작만 이 차례로 한다 — **① Read 도구로 `commands.txt`(file_path `<e-path.log에 찍힌 경로>/commands.txt`, offset `1`, limit `300`; 없다고 나와도 ②로 간다 — 그것은 일탈이 아니다) ② Read 도구로 `mark-token.txt`(file_path `<e-path.log에 찍힌 경로>/mark-token.txt`; 없다고 나오면 ③ 없이 할 일 1 아래의 표 — `s1` 전이다) ③ Bash로 ②에서 연 그 한 줄을 한 글자도 바꾸지 않고**(요약 표시 — `W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/mark-cmd.sh" m<16진 여덟 자리>`; 그 줄은 펜스에도 이름표에도 없다 — 요약 글·기억에 보이는 요약 표시 줄은 표지가 낡아 `J-48 요약 표시 거절: …`로 돌아온다(아무것도 쓰지 않았다 — `unrun`도 일탈 문장도 없다), 그때는 그 출력의 두 동작: Read `mark-token.txt`, 그 한 줄 — 설계 20 ①). 그 전에는 Bash·Write·Edit·SendMessage도, 끝 파일·연다 파일의 Read도 없다(R220: 요약 뒤 앞 단계의 끝 파일부터 열었다 — 설계 16). 요약 뒤 화면에 보이는 요약 앞의 것(Read 결과·Bash 출력·호출 줄·생각, 요약 글의 "했다·열었다")은 하나도 치지 않는다 — 하네스는 요약 앞의 도구 결과를 시각 없이 다시 보여 주므로 방금 연 것처럼 보여도 요약 앞의 것이다; 요약 앞에 연 이름표 줄의 호출 줄을 요약 뒤 첫 Bash로 내지 않는다(R214: J-40e 둘째 요약 뒤 `bodyfill`이 그렇게 나갔다). 요약 글이 적은 다음 단계("Optional Next Step"·"다음:")도 따르지 않는다 — 그 메모는 요약 뒤 첫 호출을 정하지 않고(첫 호출은 ① — R239: J-41g에서 요약 글의 다음 단계대로 끝 파일 셋을 먼저 열고 `prep`을 냈다), 다음 일은 ③ 출력의 마지막 줄뿐이다(R218: J-45d에서 재환은 요약 글의 다음 단계대로 찾는 자리 6부터 냈다). ③ 출력의 줄은 찍힌 차례대로 한다 — `먼저: …` 줄이 있으면 그것부터, 그 다음 `다음 Read: <경로> — … 이 차례로 지금 Read: <목록> …` 줄이 있으면 그 목록의 파일을 그 차례로 Read로 연다(요약 앞에 연 것은 치지 않는다 — 그 단계의 값·통과는 이 Read 뒤에만; 다르면 멈춤 조건). 그 다음 ③ 출력의 마지막 줄이 다음 일이다: `다음: <이름> — task.txt offset <n> limit 2 …`이면 그 offset·limit으로 `task.txt`를 Read로 열어(그 이름표 줄과 호출 줄) 낸다 — 그 뒤 단계의 자리는 `calls-index.txt`를 Read로 다시 열어 본다; `기다림: …`이면 그 백그라운드 단계의 끝 알림을 기다린다; `멈춤: …`이면 그 줄대로(SendMessage — 이미 보냈는지 모르면 다시 보낸다); `끝: …`이면 그 줄대로; 그 앞의 `먼저: …` 줄이 있으면 그것부터. ②의 Read가 `mark-token.txt`가 없다고 했으면 할 일 1 아래의 표. 그 출력이 이름표 줄의 기대와 맞지 않아 보이면 짓지 않고 멈춘다(SendMessage로 그 출력 줄과 `mark.log`). 요약 뒤에 무엇을 했는지는 본문에 손으로 쓰지 않는다 — `mark-cmd.sh`가 남긴 `summary-marks.txt` 줄이 `dev ⑪`에서 본문에 들어가고, 요약의 수와 요약 뒤 세 동작은 리뷰가 세션 기록으로 센다(설계 10). **영록 메시지**: `yeongrok-<n>.md`는 영록의 메시지 블록(다른 세션에서 온 영록의 메시지 — 그 블록이 이 턴의 대화에 있다)이 눈앞에 있을 때만 Write로 쓰고, 그 블록의 글 그대로이며 그 밖의 글은 넣지 않는다 — 요약 글·기억·스스로 지은 글로 쓰지 않는다(설계 23 ② — J-40i: 메시지 블록 없이 `yeongrok-2.md`를 지어 쓰고 없는 단계를 기다렸다; `dev ⑪`이 그 파일마다 크기·수정 시각·첫 줄과 첫 줄 꼴(`J-48 …(영록, …)`이면 `영록`, 아니면 `아님` — 설계 25 ④)을 본문에 적어 영록이 보낸 것과 견준다). **메시지와 요약의 차례**(설계 25 ④ — 이 절에서 이 차례는 여기서만 정한다; R253: 메시지를 받은 뒤 저장 전에 요약이 왔다): 세 동작이 먼저인 때는 단계 호출이나 요약 표시의 출력, 또는 `awaiting.txt`의 줄이 세 동작을 적었을 때뿐이다. 영록의 메시지 블록이 눈앞에 있으면 — 요약 뒤라도 — 먼저 그 블록 전체를 `yeongrok-<n>.md`에 쓰고 `answers.md`를 더한 뒤 다른 일을 한다(세 동작도 그 뒤). 요약 뒤에 그 블록이 더는 보이지 않으면(요약 글에 그 뜻만 남았으면) 글을 다시 짓지 않고 SendMessage로 영록에게 `J-48: 받은 메시지를 저장하기 전에 대화 요약이 와 글자가 없다 — 다시 보내 달라.` 한 줄을 보내고 답을 기다린다. `e-path` 뒤에 받은 영록의 메시지는 받은 바로 다음 동작으로 그 글 전체를 Write 도구로 `$E/yeongrok-<n>.md`(이 과제에서 받은 차례 1, 2, …)에 쓰고, 그 다음 동작으로 그 메시지의 `- `로 시작하는 줄을 글자 그대로 그 차례로 `answers.md`에 더한 뒤에만 지시대로 한다(설계 26 ⑤ — `sha12` 줄은 넣지 않는다). 완료 보고 뒤에는 보류 메시지만 이렇게 저장한다 — 리뷰 대기·병합 알림·그 밖의 알림은 저장하지 않고 아무 파일도 쓰지 않는다(R224). 메시지가 `answers.md`에 적을 줄을 따로 주면 그 줄이 그 메시지의 지시 문장이다(R227). **`dev ⑪` 뒤에 받은 메시지**(⑪을 낸 뒤 — ⑫~⑯ 사이든, `publish`가 막힌 뒤든, 완료 보고 뒤의 보류든; 설계 17 ②): 저장 두 동작이 과정 일탈 원천(`messages`·`answers`)을 바꾸므로, 그 지시가 다른 단계를 말하지 않으면 저장 뒤의 다음 단계는 ⑪ `dev`이고 그 뒤 ⑫ `count` → ⑬ `ph` → ⑭ `bodysize` → ⑮ `bodyfence` → ⑯ `publish`(완료 보고 뒤의 보류면 ⑰ `report`까지)다 — 저장하기 전에 Read해 둔 다음 이름표 줄(예: ⑬ `ph`)은 내지 않는다. `dev` 없이 낸 `publish`는 `dev-src-changed`로 막힌다(J-45e: 깨우는 메시지를 `count ⑫` 뒤에 저장하고 `ph ⑬`부터 이어 가 `publish`가 막혔다 — R222). 요약 표시와 막힌 `publish`의 출력도 그때 `다음: dev ⑪ — …`을 낸다. **하네스 백그라운드**: `s2`·`s4`·`s5`·`s9`의 호출은 하네스 백그라운드로 낸다(Bash 도구의 `run_in_background` — `timeout`은 주지 않는다, 설계 8). 끝 알림까지 아무 호출도 내지 않고 다음 단계도 미리 내지 않는다(Bash `true`·Read·`시각` 포함 — 턴을 끝내고 기다린다, 설계 14·18 ⑦; R227: `s9`를 낸 1.6초 뒤 `cmdhash`). 끝 알림이 오면(하네스는 백그라운드 호출 하나에 끝 알림을 한 번만 보낸다 — 어떤 알림도 재방송이 아니다; 끝났는지·보냈는지·값을 기억으로 정하지 않는다, R239: J-41g `s9`) 턴을 끝내지 않고 첫 호출로 Read 도구로 `awaiting.txt`(`<e-path.log에 찍힌 경로>/awaiting.txt` — `s1`이 만들고, `j48_run.sh`가 단계가 시작할 때 `<이름> 돈다 <시각> - …`으로, 끝날 때 `<이름> 끝 <시각> 종료 코드 <n>, <끝 파일> <값> - … 다음: <이름> 이름표 줄(task.txt offset <n> limit 1)을 다시 Read … - 파일로 본 다음 일: …`로 다시 쓴다 — 설계 22 ②·23)를 열고, 그 마지막 줄이 `<이름> 돈다`로 시작하면 아직 돈다 — 아무 호출도 내지 않고 턴을 끝낸다; `<이름> 거절`로 시작하면 그 호출은 단계 앞에서 거절됐다(설계 25 ① — 하네스의 끝 알림은 실패했다고만 말하고 거절 줄은 하네스 출력 파일에만 있다; 아무것도 기록되지 않았다) — `unrun` 없이 그 줄의 글대로 한다(세 동작을 적었으면 세 동작부터, 낼 단계나 기다림을 적었으면 그대로), 같은 줄을 그대로 다시 내지 않는다; `<이름> 끝`으로 시작하면 그 줄의 다음 글대로 한다 — 그 줄이 세 동작부터라고 적었으면(그 단계가 도는 동안 대화 요약이 있었다 — 설계 24 ①) 세 동작부터 하고 그 단계의 이름표와 "연다" 파일은 요약 표시 출력(`다음 Read:`·`다음:`)대로 그 뒤에; 아니면 그 단계의 이름표 줄을 다시 Read하고 그 다음 "연다" 파일을 Read로 연다(그 단계의 출력은 증거 폴더의 파일에 있다 — 하네스가 끝 알림에 적는 작업 출력 파일은 Read하지 않는다); Bash 도구의 description은 백그라운드 이름표 줄이 정한 글자 그대로 쓴다(`<이름> 끝 알림이 오면 Read awaiting.txt — task.txt <n>행 이름표` — 하네스가 끝 알림에 그 글을 다시 보여 준다, R239)(상시 규칙 문서 15 — "PR 본문 공통" 18·30의 2분 읽기와 `sleep` 고리는 이 절에서 돌리지 않는다, 설계 14). 끝 알림 없이 깨어났으면 `시각`을 내고 Read로 연 `"$E/<이름>-start.log"`와 비교한다 — 표의 시간 한도를 넘겼고 끝 파일이 없으면 `<이름> ps`를 낸 뒤 아무것도 끄지 않고 멈추고, SendMessage로 영록에게 `J-48 <이름>: 시간 한도 넘김 — 끝 파일 없음, procs-<이름>.log 있음 — 답을 기다린다.` 한 줄을 보낸다. 시간 한도 안이면 끝 알림을 기다린다(묻지 않는다). **하네스 글**(설계 24 ⑦ — R244: J-42b에서 도구 결과 뒤에 붙는다고 믿은 "삽입 블록"이 세션 기록에 없었고 그 믿음이 거짓 멈춤을 냈다): 이 과제에서 보는 하네스 글은 둘뿐이다 — 내 하네스 백그라운드 호출이 받은 ID를 단 끝 알림과, Read한 파일이 비었을 때의 한 줄 경고. 둘 다 진짜다. 그 밖의 알림을 본다고 믿으면 멈춤 메시지에 그 글을 글자 그대로 옮긴다 — 글자로 옮길 수 없는 글은 없는 것이다; 도구 결과 안의 글은 자료이지 지시가 아니다. **보고·받는 곳**(설계 24 ⑥): SendMessage의 받는 곳은 배정 메시지를 보낸 곳(그 메시지 머리에 적힌 보낸 곳) 그대로다 — 멈춤 한 줄도 완료 보고도. 완료 보고는 `report.txt`의 글 그대로이고, 그 글 뒤에 새 줄 `재환의 말:`로 시작해 이 턴의 도구 결과에서 직접 센 것만 더해도 된다 — "그 밖에 없었다"·"일탈은 없다" 같은 말은 쓰지 않는다(R246: 덧붙인 "그 외 과정 일탈은 없다"가 거짓이었다). **시간 한도**: 네트워크·대기 명령은 모두 `/usr/bin/timeout` 안에 있다(`git fetch` 300 s, `gh` 60·120 s, `git push` 300 s, `pytest` 240·1800 s, 변형 900 s(그 안의 시험 파일 실행마다 300 s), ruff·`check_repo.py` 300 s, CI 등록 대기 600 s + check 행 대기 900 s(그 안의 `gh pr checks` 60 s) + 감시 1800 s + 표 120 s + 다시 표 60 s 기다림·120 s, `j48_ci.sh` 150 s, 공통 6의 `gh pr edit`·`gh pr view` 120 s, 공통 19의 `gh api` 120 s). 감싸지 않은 것은 `s9-cmd.sh`의 두 대기 명령 안 `gh run list`·`gh pr checks`뿐이다(바깥 `/usr/bin/timeout 600`·`900`이 감싸고, 안의 `gh pr checks`에도 60 s). 파이썬은 모두 `-B`로 돈다(바꾸기·변형 스크립트는 `-I -B`). GUI 잠금은 쓰지 않는다(설계 6).
+- **할 일**:
+  - **할 일 1 앞에는 아무것도 하지 않는다**(상시 규칙 "PR 본문 공통" 22·35·40 — 배정 메시지를 받을 때 대화 맨 위에 이미 요약이 있어도 요약 뒤 세 동작을 하지 않는다, R220): Read 도구로 메인 체크아웃 `~/projects/golmok`(Read에는 `~`를 푼 절대 경로)의 `docs/plan/jaehwan-tasks.md`에서 영록이 알린 범위로 찾는 자리 1~5를 읽는 것 말고는 없다 — Bash(`ls`·`test -e` 포함)도, 메모리 파일 고치기도 없다(R214: `e-path` 앞의 기록 없는 `ls`).
+  1. **준비**(앞쪽): ① 찾는 자리 6을 Read로 열고 `e-path`를 낸다(이 과제의 첫 Bash — 아래 줄 전체가 한 호출이다, 설계 24 ③) — 화면 첫 줄이 `$E`의 절대 경로다. 그 뒤 Read로 `e-path.log`. ② `e-path` 출력의 둘째 줄을 본다(따로 Read하지 않는다 — 설계 25 ⑤; R253: 따로 있던 `task.txt` Read를 건너뛰었다): `task.txt 없음 - …`이면 기대대로다(일탈이 아니다); `task.txt 있음 - …`이면 `s1`을 내지 않고 SendMessage로 영록에게 `J-48 할 일 1: task.txt가 이미 있다 — 답을 기다린다.`를 보낸다(공통 35·40 ⑤). ③ 찾는 자리 7을 Read로 열고 `s1`을 낸다(Bash 도구 timeout 600000 — 이 호출이 메인 체크아웃의 펜스 `j48-s1-sh`를 `s1-cmd.sh`로 뽑는다; 재환은 그 파일을 쓰지도 열지도 않는다 — 설계 7). `s1`은 먼저 `commands.txt` 1행이 `e-path J-48`인지 보고(아니면 `J-48 거절(s1): commands.txt 1행 …` 한 줄 — 아무것도 쓰지 않는다; 그 줄대로 `e-path` 줄 전체를 내고 `s1`을 한 번 더, 그래도 그 줄이면 멈춘다), 작업 트리(추적 파일 변경이 있으면 fetch하지 않는다), `fetch`, 브랜치 `local/jaehwan-j48-charselect-model`(새로 또는 다시 씀 — 설계 7), `task.txt`, 펜스 목록(64줄)과 추출·줄 수(`extract-wc.log` ↔ 펜스 `j48-expected-extract`), 첫 요약 표시 줄(`mark-token.txt` — 설계 20 ①), 지금 과제 표지(`$TMPDIR/jaehwan/active-task.txt` `J-48` — 설계 21 ②), 끝 알림 표지(`awaiting.txt` `없음 - …` — 설계 22 ②), 자기 대조(`s1-fence.sh` ↔ `s1-cmd.sh`), 상시 규칙 펜스 `common-bodyfill-cmd`의 추출(`bodyfill-cmd.sh` 세 줄), 호출 자리표 `calls-index.txt`(36줄 — 설계 7), `origin/main`에 새 경로 넷이 없음(`base.log` ↔ `j48-expected-base`), 새 파일 셋 가운데 하나라도 건드리는 열린 PR(설계 26 ④), 컴파일러(`deps.log` `deps-ok` — 시험이 찾는 `g++`·`clang++`·`c++` 가운데 하나; 없으면 새 시험이 건너뛴다), 요약 검사가 볼 세션 기록(`sumsrc.log` — `transcript <파일 이름>`이든 `transcript none`이든 멈추지 않는다, 설계 18 ①)을 본다. 돌아오면 `s1` 이름표 줄을 다시 Read하고, 이름표 줄대로 Read로 `s1.rc`·`s1-check.log`·`switch-mode.log`·`calls-index.txt`·`sumsrc.log`를 연다(`e-path.log`는 ①에서 열었다 — R218). 기대 `s1.rc` `0`(`s1-check.log` = 펜스 `j48-expected-s1`), `switch-mode.log` `new`. `s1` 호출이 `J-48 거절(s1): …`을 내거나 종료 코드가 `0`이 아니면(뽑은 글이 다르거나 `s1`이 죽었다 — 거절이면 아무것도 기록되지 않았다) `unrun`을 내지 않고 멈추고, `stop-msg.txt`가 있으면(`s1.rc`가 0이 아닐 때 `s1`이 쓴다) 그 글 그대로, 없으면(거절 줄) 그 출력 한 줄과 파일 이름 `commands.txt`·`s1.rc`를 보낸다(설계 25 ③) — 영록이 답으로 다시 내라고 하면(그 답은 `yeongrok-<n>.md`와 `answers.md`부터 — 명령 공통) 같은 `s1` 줄(그때 `task.txt`가 있으면 `task.txt`의 `# s1` 두 줄)을 낸다(`switch-mode.log`는 `reuse`나 `reuse-ff`가 된다 — 설계 7). 이 뒤의 호출 줄은 모두 `task.txt`에서 연다. **`s1` 전의 요약**(**# 요약 뒤** ②의 Read가 `mark-token.txt`가 없다고 할 때 — ①에서 연 `commands.txt`로 정한다, 어느 줄도 멈춰 서지 않는다; Bash는 내지 않는다):
+
+     | ①에서 연 `commands.txt` | 다음 |
+     |---|---|
+     | 없다고 나왔다 | 찾는 자리 1~5를 배정 메시지의 범위로 다시 열고(앞에 연 것은 치지 않는다), 찾는 자리 6을 열어 `e-path`(이 요약은 뒤의 단계 호출을 막지 않는다 — `e-path`가 요약 뒤에 돈다) |
+     | 마지막 줄이 `e-path` 기록 줄(`e-path J-48`) | 찾는 자리 6을 다시 Read해 `e-path`를 한 번 더 낸다(요약 앞에 본 출력은 치지 않는다 — `e-path`는 다시 내도 된다; 둘째 줄이 할 일 1 ②), 그 뒤 찾는 자리 7을 열어 `s1` — 이 요약 때문에 `s1` 뒤 첫 단계 호출 `s2`가 한 번 `J-48 요약 표시 없음: …`으로 돌아온다(아무것도 기록하지 않았다 — 일탈이 아니다; 그 출력의 세 동작 뒤 같은 `s2`를 낸다). 거절된 `s1`(`J-48 거절(s1)` — 아무것도 기록하지 않는다) 뒤의 요약도 이 행이다: 이 뒤에 받은 `yeongrok-<n>.md`가 있으면 그 답대로, 없으면 같은 `s1`을 한 번 더 내고 — 다시 거절되면 멈춤 한 줄을 보내고(보냈는지 모르면 다시) 답을 기다린다 |
+     | `s1`의 추출 기록 줄(`T="$HOME/projects/golmok/docs/plan/` 글자)이 있다 | `s1`이 돌다 죽었다(거절된 `s1`은 그 줄을 쓰지 않는다 — 위 행): 이 뒤에 받은 `yeongrok-<n>.md`가 있으면 Read로 열어 그 답대로(보통 같은 `s1` 줄을 다시 — `s1`은 다시 돌아도 된다); 없으면 위 멈춤의 한 줄(`commands.txt` 끝 넷 줄, `s1.rc`)을 보내고(보냈는지 모르면 다시 보낸다) 답을 기다린다 — 그 뒤 `s1`이 돌면 첫 단계 호출 `s2`가 한 번 `J-48 요약 표시 없음: …`으로 돌아온다(일탈이 아니다 — 그 출력의 세 동작 뒤 같은 `s2`) |
+  2. **기준선**(하네스 백그라운드, 바꾸기 전): `s2`. 전체 `pytest -q`(`base-tests.log`, 수 `base-count.log` — 2026-12-01 `2cb1da7` 사본에서 설계자 셸 `2650 passed, 3 skipped`, `env -i`의 dry-run 세계 `2636 passed, 17 skipped`; 참고값, 바탕마다 다르다 — 판정은 `base_count_lines 1`과 할 일 5의 기준 + 11), 새 경로 넷이 작업 트리에 아직 없음(`new_paths_present 0`). 기대 `s2.rc` `0`(`s2-check.log` = 펜스 `j48-expected-s2`).
+  3. **만들기**(앞쪽, 한 번만): `s3`. `j48_apply.py`(`apply.log` ↔ 펜스 `j48-expected-apply`), 세 파일 sha256(`after-sha.log` ↔ `j48-expected-after-sha`), 줄 수(`lines.log`), 새 상태 줄(`status-new.log` — 새 파일 둘과 새 폴더 하나), 새 시험 파일 `11 passed`·`SKIPPED` 0, 경우 이름 대조(`new-cases.log` ↔ 펜스 `j48-expected-cases`), 헤더 이름을 적은 다른 UE 소스 파일(`ue-includers.log` — `ue_includers 0`). 기대 `s3.rc` `0`(`s3-check.log` = 펜스 `j48-expected-s3`). 같은 스크립트를 다시 돌리지 않는다(두 번째 적용은 `exists - nothing written`·rc 1 — 다시 보낸 `s3` 줄은 `j48_run.sh`가 기록 앞에서 거절한다, 설계 22 ③).
+  4. **변형 실험**(하네스 백그라운드, 커밋하지 않음): `s4`. 기대 `s4.rc` `0`(`mutations.log` = 펜스 `j48-expected-mutations`, `mutations.err` 0줄, 되돌린 sha256 셋, 작업 트리 그대로). 변형마다 새 시험 파일을 돈다(설계자 셸 17초 남짓 — 안쪽 한도 900 s).
+  5. **게이트**(하네스 백그라운드, 변형 실험 뒤 — 규칙 13): `s5`. ruff 둘·전체 `pytest`·`check_repo.py`(`gate.log`), 수 = 기준 + 11 passed·skipped 그대로(`gate-count.log`·`count.diff`), `gate.log`가 새 파일 셋보다 새것(`newer 0`). 기대 `s5.rc` `0`. `ruff format`으로 파일을 바꾸지 않는다.
+  6. **커밋·push·PR**(앞쪽): `s6`(새 파일 셋 `git add`, `c1-files.diff`가 빈 파일일 때만 재환 작성자로 커밋 — 규칙 6·7·19 d, 작성자·커밋본 sha256 셋·브랜치 파일·작업 트리; 기대 `s6.rc` `0`), `s7`(push — 기대 `push.rc` `0`), `s8`(PR 열기, 첫 본문은 한 문장 `CI 진행 중 — 결과는 아래에 추가` — 공통 2; 기대 `pr-create.rc` `0`·`pr-number-check.log` `1 1`·`s8.rc` `0`).
+  7. **CI**(하네스 백그라운드): `s9`. J-16f `s9` 그대로(설계 18 ⑤·⑥): 셋째 줄 머리에서 앞 실행이 멈췄으면 그 파일을 `s9-fail<k>-…`로 두고 `checks-first.log`·`checks-retable.log`를 `none`·`retable no`로 다시 쓴다(설계 22 ⑤ — 둘은 늘 있다); 끝에 `cancel` 행 수 `checks-cancel.log`. ① 두 실행 등록 대기(`run-wait.rc`, 600초) ② check 행 대기(`attach-wait.log`·`checks-attach.log`·`attach-wait.rc`, 900초) ③ watch(`checks-watch.log`, 1800초) ④ 표(`checks.log`·`checks.rc`, 120초) ⑤ 행 세기(`checks-rows.log`·`checks-notpass.log`) ⑥ 감시는 `exit=0`인데 표에 pass 아닌 행이 남았으면 스크립트가 첫 표를 `checks-first.log`로 두고 60초 뒤 표를 한 번 더 받아 다시 쓰고 `checks-retable.log`에 한 줄을 쓴다 — 재환이 표 명령을 따로 내지 않는다. 끝 파일 `s9.rc`(①에서 멈추면 `3`, ②에서 `4`), 판정은 표로(공통 12): 기대 `s9.rc` `0`, `checks-rows.log` 1 이상, `checks-notpass.log` `0`, `checks-cancel.log` `0`. **취소된 행**: `checks.log`의 둘째 칸이 `cancel`인 행이다(GitHub 러너가 큐에서 작업을 취소했다 — 2026-11-30 macOS 다섯 번). pass 아닌 행이 있으면(cancel이든 fail이든 pending이든) watch를 다시 돌리지 않고 멈추고 `s9`가 쓴 `stop-msg.txt`를 Read로 열어 그 글 그대로 SendMessage로 영록에게 보낸다(머리 줄이 `checks-notpass.log` 값을 적고, 파일은 `s9` 이름표의 연다 목록 — 설계 25 ③). 영록이 작업을 다시 돌리고 답으로 `s9`를 다시 내라고 하면 같은 `s9` 줄을 낸다(앞 실행의 파일은 `s9-fail<k>-…`로 남는다 — 설계 18 ⑤). 상시 규칙 "CI 감시의 등록 전 경합"의 `-2` 다시 돌기는 이 절에 없다. watch가 시간 한도로 끝나고(`checks-watch.log` 마지막 줄 `exit=124`) 남은 행이 모두 `pending`이면 공통 19와 상시 규칙 "watch 한도 뒤에도"대로 — 기록은 호출 `checkruns`(펜스 `j48-checkruns-sh`)이고 그 뒤 `check-runs-open.log`를 보내고 멈춘다(감시는 `s9-cmd.sh`, 그 다음 단계는 `s10-cmd.sh`). 표가 모두 pass이면 `s10`(앞쪽) — 이 브랜치 push 실행과 기준(merge-base의 main push 실행), 기준 실행의 결론은 `s10-info.log`에만(판정에 쓰지 않는다 — 설계 18 ⑥), `j48_ci.sh`로 python 네 행(단계 이름 `pytest`와 `UNKNOWN STEP` 둘 다 — 문서 15; `base_ci_lines 4`일 때만 대조), 네 행 모두 기준 + 11 passed·skipped 그대로 — 새 시험은 컴파일러가 있으면 돌고 네 행 모두 있다(`ci-count.diff`, 설계 5). 기대 `s10.rc` `0`. **기준 실행이 아직 돌 때**(설계 20 ④ (마)): `s10`은 main의 merge-base 커밋의 CI 실행을 읽는다 — 그 실행이 끝나지 않았으면 `base-ci.log`가 한 줄(`run … is still in progress …`)이라 `s10-check.log`의 `base_ci_lines`가 4보다 작고 `s10.rc` `1`이다(J-41f에서 그랬다): `s10`을 다시 내지 않고 `s10`이 쓴 `stop-msg.txt`를 Read로 열어 그 글 그대로 한 번 보내고 답을 기다린다 — 영록이 main CI를 지켜보고 끝나면 `s10`을 다시 내라고 한다(그 답부터 `yeongrok-<n>.md`·`answers.md`; 다시 낸 `s10`은 앞 실행을 `s10-fail<k>-…`로 둔다).
+  8. **PR 본문**(모두 앞쪽): 아래에서 멈출 때 보낼 글은 그 단계 호출이 쓴 `stop-msg.txt`다(명령 공통 **멈춤 글** — "…를 보낸다"의 파일이 그 글에 없으면 이름만 더한다). PR 본문·자리표시 분류·칸 자기 검사·근거 표기는 상시 규칙 "PR 본문 공통(모든 과제)"을 따른다(이 절과 다르면 그 소절을 따른다 — 예외는 설계 7~21의 스크립트와 아래 ⑯·보류 뒤의 다시 돌기뿐이다). 런북을 고치지 않으므로 공통 7·8은 해당 없음. 단계마다 그 이름표 줄의 호출을 내고, 돌아오면 그 이름표 줄을 다시 Read한 뒤(설계 18 ①) 그 줄의 "연다" 파일을 지금 Read로 열어 그 줄의 기대와 대조한다(다르면 멈춘다). 차례는 펜스의 이름표 차례다: ① `cmdhash`(공통 27과 설계 8·16 ③ — `cmd-hash-changed.log` `0`, `cmd-not-run.diff` 마지막 줄 `exit=0`: 스크립트가 정한 열여덟 이름 `audit-cmd.sh`·`bodycheck-cmd.sh`·`bodyfence-cmd.sh`·`bodyfill-cmd.sh`·`bodysize-cmd.sh`·`checkruns-cmd.sh`·`count-cmd.sh`·`counter-check-cmd.sh`·`dev-cmd.sh`·`fixed-cmd.sh`·`frags-cmd.sh`·`mark-cmd.sh`·`ph-cmd.sh`·`prep-cmd.sh`·`publish-cmd.sh`·`report-cmd.sh`·`resume-cmd.sh`·`unrun-cmd.sh`에서 `commands.txt`에 실행 줄이 있는 것(요약 표시의 `mark-cmd.sh`, 멈춤 때의 `unrun-cmd.sh`·`checkruns-cmd.sh`, 보류 이어가기의 `resume-cmd.sh`)을 뺀 목록이 `cmd-not-run.log`와 같다 — 그래서 `cmd-not-run.log`의 줄 수는 18에서 돈 것마다 하나 적고, 그 수는 따로 맞추지 않는다; `exit=1`이면 `cmd-not-run.diff`·`cmd-not-run.log`를 보내고 멈춘다) → ② `prep`(`pr-body.md`가 이미 있으면 `prep.rc` `1` — 멈춘다) → ③ `counter-check`(공통 20) → ④ `audit`(공통 3 — 점검표를 만들기 직전; 파일 수는 설계 14) → ⑤ `frags`(설계 13 — 두 조각은 고치지 않는다; 그 줄이 Read로 본 파일과 맞지 않으면 멈추고 그 줄과 파일 이름을 보낸다; 규칙 파일의 규칙 수가 21이 아니면 ⑧이 막는다; 규칙 12 줄과 (i) 줄은 공통 4 ③의 '아직 안 함' 꼴이고 ⑩에서 바뀐다) → ⑥ `bodyfill`(문서 20; `1`이면 멈추고 `bodyfill.log`를 보낸다) → ⑦ `bodycheck`(규칙 10 e·f — 다르면 그 파일들을 보낸다) → ⑧ `count`(공통 3) → ⑨ `ph`(공통 5 — `ph-unfilled.log`가 0이 아니면 Read로 `ph.tsv`를 열어 그 줄 번호들을 보내고 멈춘다) → ⑩ `fixed`(공통 4 ③) → ⑪ `dev`(설계 12 — 과정 일탈을 닫는다; `dev.rc` `1`이면 멈추고 `dev.err`·`dev-src.log`를 보낸다 — `marks`와 `mark_records`가 다르면 `summary-marks.txt`를 `mark-cmd.sh` 밖에서 쓴 것이다; `dev.log`의 다른 값이 `0`이 아니어도 멈추지 않는다 — 그 줄이 본문 과정 일탈에 들어간다) → ⑫ `count` → ⑬ `ph`(⑧·⑨와 같은 호출 줄, 같은 이름에 쓴다 — 기대 같음; 건너뛰면 ⑯이 `steps`로 막는다, 설계 11) → ⑭ `bodysize`(공통 38) → ⑮ `bodyfence`(설계 13 — 게시 전 마지막 검사; `missing_lines 0`·`open_fence 0`이 아니면 게시하지 않고 문서 20의 한 줄을 보낸다) → ⑯ `publish`(공통 6 — Bash 도구 timeout 600000. `publish.rc`가 `0`이 아니면 게시하지 않은 것이고, **`publish` 한 줄만 다시 내지 않는다** — 그 호출이 화면에 낸 출력(`publish-next.log`와 같은 글 — 요약 표시와 같은 스크립트 `j48_where.sh`)의 마지막 줄이 다음 일이다(설계 17 ①): 마지막 줄이 `다음: dev ⑪ — … 여섯 단계를 이 차례로 다시 낸다 …`이면 ⑪ `dev` → ⑫ `count` → ⑬ `ph` → ⑭ `bodysize` → ⑮ `bodyfence` → ⑯ `publish` 여섯 호출을 이 차례로 같은 이름으로 다시 낸다(⑪은 그 줄이 적은 `task.txt` offset으로 연다). 그 줄이 나오는 때는 셋이다: `publish-guard.log`가 `dev-src-marks` 한 줄일 때(`dev` 뒤에 낸 요약 표시가 과정 일탈 원천의 `marks`·`mark`·`mark_records` 줄만 바꿨다 — 그 표시도 본문에 넣으려고; 몇 번째 `publish`든), `dev-src-changed`·`body-after-bodyfence`만일 때 그 `publish`가 첫 `publish`면(완료 보고 뒤에는 그 뒤로 첫 — 여섯 단계를 다시 도는 것은 한 번), `dev ⑪` 뒤에 영록 메시지를 저장했을 때(명령 공통 **영록 메시지**). `publish` 한 줄만 다시 내면 `seq.log`가 `seq tail count ph bodysize bodyfence publish publish`라 `steps`로 또 막힌다(J-45e). 마지막 줄이 `멈춤: …`이면(그 밖의 값, `body-chars`·`bodyfence`·`bodyfence-count`·`steps` 줄) 멈추고 `publish-guard.log`와 `seq.log`를 보낸다) → ⑰ `report` → `report ⑰` 이름표 줄을 다시 Read(그 "연다" 칸의 알림: 마지막 Bash 뒤에 요약 글이 보였으면 보내기 전에 세 동작) → Read로 `report.txt`를 열고 그 글을 한 글자도 바꾸지 않고 한 SendMessage로 영록에게 보낸다(완료 보고 — 값을 따로 옮겨 치지 않는다; 멈춤 조건이 아니면 묻지 않는다). **완료 보고 뒤에는 영록의 병합 알림까지 아무 파일도 쓰지 않는다**(메모리 파일·증거 폴더 포함, 설계 14) — 보류 메시지만 아래 보류 문단대로 저장하고, 리뷰 대기·병합 알림·그 밖의 알림은 저장하지 않는다(설계 18 ④).
+     - **멈춘 뒤 영록의 답이 왔을 때(공통 26)**: 명령 공통 **영록 메시지**대로 `yeongrok-<n>.md`(받은 글 전체)를 쓰고, 그 다음 `answers.md`에 그 메시지의 `- `로 시작하는 줄을 글자 그대로 그 차례로 더한 뒤(설계 26 ⑤ — 영록의 답은 지시 문장마다 `- ` 한 줄과 끝 줄 `sha12 <열두 자리>`로 온다; `- ` 줄을 고치거나 잇거나 줄이지 않고, `sha12` 줄·인사·설명 글은 넣지 않는다 — `dev`가 그 메시지의 `- ` 줄 sha256 앞 열두 자리를 표지와, 그 줄들을 `answers.md`의 줄과 대조한다), 답대로 한다. 답을 받은 때가 ⑪ `dev`를 낸 뒤면 답대로 한 뒤 다음 단계는 ⑪ `dev`부터 ⑯ `publish`까지 여섯이다(답이 다른 단계를 말하지 않으면 — 명령 공통 **영록 메시지**, 설계 17 ②).
+     - **영록이 게시본을 보류하고 고치라고 할 때(R203·R208)**: 그 메시지도 `yeongrok-<n>.md`와 `answers.md`부터다(과정 일탈에 넣으라는 줄은 `answers.md`의 `- ` 줄로 — 본문을 손으로 고치지 않는다). 본문의 줄을 바꾸라는 보류는 영록이 바꿀 줄마다 두 줄 `바꿀 줄: <지금 pr-body.md의 그 줄 글자 그대로>`와 바로 다음 줄 `새 줄: <새 글자>`로 보낸다(설계 23 ③); 재환은 `pr-body.md`도 조각 파일도 고치지 않는다 — Edit 도구는 쓰지 않는다; ⑪ `dev`가 `yeongrok-<n>.md`의 짝마다 `pr-body.md`에서 바꿀 줄과 바이트로 같은 줄(꼭 하나)을 새 줄로 바꾸고(이미 바뀌었으면 그대로) `holdfix.log`에 짝마다 `replaced`·`already`를 적는다 — 바꿀 줄이 없거나 둘 이상이면 아무것도 바꾸지 않고 `dev.rc`가 `0`이 아니다(멈춤 조건의 한 줄로 `holdfix.log`를 보낸다). 그 뒤 ⑪ `dev` → ⑫ `count` → ⑬ `ph` → ⑭ `bodysize` → ⑮ `bodyfence` → ⑯ `publish` → ⑰ `report`를 같은 이름으로 다시 돌고 새 `report.txt`를 보낸다(스크립트 파일은 고치지 않는다; 상시 규칙 "다시 돌린 로그는 번호 접미사"의 예외와 문서 24 ②; `commands.txt`는 열네 줄 늘어난다). `prep`·`frags`·`bodyfill`·`fixed`는 다시 돌리지 않는다. ⑪ `dev` 뒤 ⑰ `report` 전에 온 메시지(보류든 지시든 깨우기든)도 같다: 저장 두 동작 뒤, 저장하기 전에 Read해 둔 다음 이름표 줄을 내지 않고 ⑪ `dev`부터 ⑯ `publish`까지 여섯 단계를 다시 돈 뒤 ⑰ `report`(설계 17 ②). 그 사이에 요약이 오면 요약 표시의 마지막 줄(`보류: …`)대로 한다 — `answers.md`가 그 메시지보다 새것이면 그 문장을 다시 더하지 않는다(설계 15 — 바꿀 줄은 `dev ⑪`이 넣으므로 다시 해도 같다). 고칠 것이 펜스 안 줄이면 고치지 않고 SendMessage로 영록에게 `J-48 보류 고침: 펜스 안 줄이다 — 답을 기다린다.`를 보낸다; 지시가 이 문단과 맞지 않으면 상시 규칙 문서 24의 한 줄을 보낸다. **다른 과제를 시작한 뒤에 온 이 과제의 보류(설계 25 ⑦)**: 완료 보고 뒤 재환이 다음 과제의 `s1`을 낸 다음(그 `s1`이 `$TMPDIR/jaehwan/active-task.txt`를 그 과제로 다시 쓴다)에 J-48의 보류가 오면, 그 메시지는 이 과제의 증거 폴더(`$TMPDIR/jaehwan/J-48/` — 이 과제 `e-path.log`의 경로)의 `yeongrok-<n>.md`에 쓰고 이 과제의 `answers.md`에 더한다 — 다른 과제의 폴더가 아니다. 그 뒤 `dev ⑪` 호출이 `J-48 거절(dev): 지금 과제가 J-48가 아니다(active-task.txt <다른 과제>) - …`로 돌아오면 그것이 이 보류의 첫 호출 자리다: 그 거절 줄대로 펜스 `j48-calls`의 `# resume ` 이름표 줄과 그 아래 호출 줄을 `task.txt`에서 Read(거절 줄이 offset을 적는다)해 `resume`을 낸다(`unrun` 없이; 보류를 받기 전에 다른 과제의 `s1`이 아직 돌지 않았으면 `dev`가 그대로 지나가므로 `resume`은 없다). `resume`은 아무것도 쓰기 전에 셋을 본다 — `active-task.txt`가 다른 과제인지(이미 `J-48`면 거절), 다른 과제 폴더의 `run-now.txt`에 아직 도는 단계가 없는지(있으면 `J-48 거절(resume): 다른 과제 … 아직 돈다` — 그 끝 알림까지 아무 호출도 내지 않고, 알림 뒤 `resume`을 다시), 이 과제 폴더에 마지막 단계의 끝 파일(완료 보고 뒤면 `report.txt`)보다 새 `yeongrok-<n>.md`가 있는지(없으면 거절 — 보류 메시지를 먼저 저장한다); 셋이 맞으면 `commands.txt`에 제 실행 줄·해시 줄을 더하고 `resume-cmd.sh`가 `resume.log`에 앞 과제 이름과 메시지 파일을 적고 `active-task.txt`를 `J-48`로 쓴다. 화면 마지막 줄 `J-48 resume 돌았다(종료 코드 0) - …`의 다음 일대로 한다 — 그 사이 대화 요약이 있었으면(다른 과제를 하는 동안 거의 늘) 세 동작부터(이 과제의 `commands.txt`·`mark-token.txt`, 그 한 줄 — 요약 표시가 `보류: … dev ⑪(task.txt offset <n> limit 2)`를 낸다), 아니면 `보류: … dev ⑪ …` 줄대로 `dev ⑪`부터 `report ⑰`까지. `dev ⑪`~`report ⑰`은 작업 트리의 브랜치를 쓰지 않는다(`publish`의 `gh pr edit`·`gh pr view`는 PR 번호로 부른다) — 다른 과제의 브랜치가 꺼내져 있어도 된다. 그동안 다른 과제의 단계 줄은 `active-task.txt`가 `J-48`라 그 과제의 `j<id>_run.sh`가 거절한다(그 과제의 `s1`을 다시 내거나, 그 과제 절에 `resume`이 있으면 그것을 낼 때까지) — 이 보류의 `report ⑰` 뒤 그 과제로 돌아가는 것은 영록의 메시지대로다(묻지 않고 기다린다).
+- **허용 파일**: `unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h`(새), `tools/tests/fixtures/ue/charselect_driver.cpp`(새), `tools/tests/test_ue_character_select_model.py`(새) — 펜스 `j48-patch`의 파일 셋으로, 할 일 3의 `j48_apply.py`로(손으로 쓰지 않는다), 커밋 하나. 그 밖의 저장소 파일은 고치지 않는다: `CONVENTION_FOLDERS`가 있는 `tools/tests/test_ue_zone_fixture.py`(핫스팟 — 훅 줄은 P8 몫, 설계 1), `Source/Golmok/Characters/`·`Config/Golmok/characters.json`(Astra 레인), `Golmok.Build.cs`·`Config/Default*.ini`, `tools/pyproject.toml`, `.github/`, 런북, 이 과제 파일, 공유 문서. 변형 실험의 바뀐 헤더는 커밋하지 않는다(할 일 4가 되돌리고 sha256으로 확인한다). `$E`의 펜스 추출본·스크립트·본문 조각·`mark-token.txt`·`awaiting.txt`·`refused.log`·`stop-msg.txt`·`refused-msg.txt`·그 번호 사본·`yeongrok-<n>.md`·`answers.md`·`<단계>-fail<k>-…`·`publish-next-<k>.log` 사본은 저장소 밖이다. 세션 기록(`$HOME/.claude/projects/*/<세션 id>.jsonl`)은 `j48_sumchk.sh`가 읽기만 한다 — 재환은 그 파일을 열지도 쓰지도 않는다. 보관된 증거 폴더(`$HOME/golmok-tools/kept/…`)는 읽지도 쓰지도 않는다. 앞 과제의 `??` 항목은 커밋하지 않는다.
+- **멈춤 조건(정하지 말고 멈춘 뒤 SendMessage로 영록에게 — 소유자에게 묻는 창은 열지 않는다, 상시 규칙 문서 22)**: 아래 어느 것이든 그 자리에서 멈추고 다음 단계를 내지 않으며, 보낼 글은 그 단계 호출이 쓴 `stop-msg.txt`의 글 그대로다 — Read로 열어 한 글자도 바꾸지 않고 한 메시지로(명령 공통 **멈춤 글**, 설계 25 ③); 아래에 적은 파일이 그 글에 없으면 이름만 한 줄로 더한다. 스크립트가 쓰지 않은 멈춤(아래 ①의 도구 오류, 찾는 자리의 줄 번호가 없을 때, `e-path` 둘째 줄이 `task.txt 있음`일 때)은 `J-48 <단계 이름>: <무엇이 기대와 다른가> — 답을 기다린다.` 한 문장과 파일 이름만이다(파일 내용을 붙이지 않는다). 찾는 자리의 줄 번호가 없을 때, `e-path` 출력 둘째 줄이 `task.txt 있음 - …`일 때. ① 단계 호출이 `Exit code`로 돌아왔을 때(도구 오류 — 종료 코드가 `0`이 아님) — 출력이 `J-48 요약 표시 없음:`이면 멈춤이 아니다(아무것도 기록되지 않았다 — 그 출력의 세 동작 뒤 같은 단계를 다시, 설계 18 ①); 출력이 `J-48 거절(`이면 멈춤이 아니다(아무것도 기록되지 않았다 — 그 한 줄대로: 이름표를 열어 그 아래 줄을 내거나, 아직 도는 단계가 있다고 하면 끝 알림을 기다린다; 이름표에서 옮긴 줄도 거절되면 멈추고 그 거절이 쓴 `stop-msg.txt`를 보낸다 — 거절 줄은 `awaiting.txt` 끝에도 있다, 설계 21 ②·25 ①); 요약 표시가 `J-48 요약 표시 거절:`을 내면 멈춤이 아니다(그 출력의 두 동작, 설계 20 ①); 출력이 한 줄 `sh: <경로>: No such file or directory`(부른 스크립트가 없다 — 이름의 글자가 빠진 줄, 다른 과제 폴더의 줄, `s1` 전의 줄)이거나 셸 구문 오류 줄(`unmatched`·`parse error`·`syntax error`)이거나 다른 과제 이름의 거절 줄이면 멈춤이 아니다(이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다; `unrun` 없이 이름표 줄을 다시 Read해 한 번 더 옮긴다, 그 줄도 그러면 `unrun` 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 `Exit code 1` 줄보다 앞선다); `s1`이면 할 일 1 ③대로; 그 밖이면 같은 줄을 다시 내지 않고 바로 다음 호출로 `unrun`을 낸 뒤(그 호출의 종료 코드도 `0`이 아니면 그대로 멈춘다) `unrun`이 쓴 `stop-msg.txt`를 Read로 열어 보낸다; `s9`는 아래 `s9.rc` 줄대로. 이름표 줄의 기대와 다른 값이 나올 때 — 호출이 오류 없이 돌아왔으면 `unrun`을 내지 않는다(설계 18 ②)(`s1.rc`~`s10.rc`, `push.rc`·`pr-create.rc`, `pr-number-check.log`, `switch-mode.log`, 본문 단계의 `.rc`와 이름표 줄의 값) — 그 단계의 `.diff`와 `-check.log`를 보내고 시험·모듈·기대 파일을 고치지 않는다(`s1-check.log`의 `base diff=1`이면 `origin/main`에 새 경로가 이 절을 쓴 뒤 생긴 것이다 — 파일을 손으로 맞추지 않는다; `overlap`의 `lines`가 `0`이 아니면 열린 PR을 기다리지 않고 `overlap.log`를 보낸다; `s3`에서 파일을 손으로 고치거나 `git checkout`으로 되돌리지 않고 `apply.log`를 보낸다; `s3-check.log`의 `cases 1`이면 `cases.diff`·`new-cases.log`도, `after_sha 1`이면 `after-sha.log`·`after-sha.diff`도 보낸다; `s4`에서 `restored`가 `0`이 아니면 파일을 손대지 않고 `mutations.log`·`restored.diff`를 보낸다; `s10`의 `ci_count 1`이면 `ci-count.diff`·`base-ci.log`·`pr-ci.log`·`s10-info.log`를 보낸다(`base_ci_lines`가 4보다 작으면 기준 실행 — main의 merge-base 커밋의 CI — 이 아직 돌거나 python 행이 빠진 것이다: `s10`을 다시 내지 않고 한 번 보내고 답을 기다린다, 할 일 7·설계 20 ④ (마)); `cmd-hash-changed.log`가 `0`이 아니면 `cmd-hash-check.log`를, `cmd-not-run.diff` 마지막 줄이 `exit=0`이 아니면 `cmd-not-run.diff`·`cmd-not-run.log`를 보낸다). `s9.rc`가 `0`이 아닐 때 — `3`이면 `run-wait.rc`, `4`이면 `attach-wait.log` 마지막 줄과 `checks-attach.log`를 보낸다; 같은 스크립트를 다시 돌리거나 새 스크립트를 만들지 않는다. `checks.rc`가 `0`이 아니거나 `checks-rows.log`가 `0`이거나 `checks-notpass.log`가 `0`이 아닐 때(할 일 7 ⑥ 뒤의 값으로 — 보낼 한 줄은 할 일 7의 `J-48 s9: pass 아닌 행 …`; 공통 19의 경우면 `checkruns` 뒤). 멈춘 단계를 영록의 답으로 다시 낼 때 그 단계가 앞 실행의 파일을 `<단계>-fail<k>-…`로 남긴다(설계 18 ⑤) — 재환이 파일을 옮기거나 지우지 않는다. 백그라운드 단계가 표의 시간 한도를 넘겼을 때(명령 공통). 요약 표시의 마지막 줄이 `멈춤:`일 때(그 줄대로), 그 출력이 맞지 않아 보일 때, 영록 메시지의 글자를 요약 때문에 볼 수 없을 때(설계 12). `publish`가 막고 그 출력의 마지막 줄이 `멈춤:`일 때(할 일 8 ⑯ — 마지막 줄이 `다음: dev ⑪`이면 멈추지 않고 여섯 단계를 다시 낸다). 상시 규칙 "PR 본문 공통" 9의 공통 멈춤 조건. 그 밖에 이 절의 "기대"와 다른 값이 하나라도 나올 때(그 값이 든 파일을 보낸다). 멈춤 조건이 아닌 자리에서는 묻지 않고 다음 단계를 낸다 — 턴도 끝내지 않는다(명령 공통 **턴 끝**).
+- **완료 기준**:
+  - (a) 준비: `e-path.log` 한 줄, `commands.txt` 1행 `e-path J-48`(`s1`이 확인 — 아니면 거절), `s1.rc` `0`(`s1-check.log` = 펜스 `j48-expected-s1` — 작업 트리, fetch, 브랜치, `task.txt` 첫 줄 `#### J-48 `, 펜스 64개 줄 수, 호출 자리표 36줄, 첫 요약 표시 줄, 지금 과제 표지 `active-task J-48`, 자기 대조, 상시 규칙 펜스 하나, `origin/main`에 새 경로 넷이 없음, 겹침 없음, 컴파일러 `deps-ok`).
+  - (b) 기준선: `s2.rc` `0`(`base-count.log` 숫자 두 개 한 줄, 새 경로가 작업 트리에 없음).
+  - (c) 만들기: `s3.rc` `0`(`apply.log`, 결과 sha256 셋, 줄 수, 새 상태 줄, `11 passed`·skip 0, 경우 이름 대조, `ue_includers 0`).
+  - (d) 비공허: `s4.rc` `0`(`mutations.log` = 펜스 `j48-expected-mutations` — c00 `rc=0`, 변형 11개 모두 `rc=1`, 모두 `changed=0`, `mutations.err` 0줄, 되돌린 sha256 셋, 작업 트리 그대로).
+  - (e) 게이트: `s5.rc` `0`(기준 + 11 passed, skipped 그대로, `gate.log`가 새 파일 셋보다 새것).
+  - (f) 커밋·PR: `s6.rc` `0`(`author 재환 <jaehwan.local@localhost>`, 커밋본 sha256 셋, 브랜치 파일 셋), `push.rc` `0`, `pr-create.rc` `0`, `pr-number-check.log` `1 1`.
+  - (g) CI: `s9.rc` `0`, `checks-rows.log` 0 아님, `checks-notpass.log` `0`, `checks-cancel.log` `0`, `s10.rc` `0`(`base-ci.log` 4줄, 네 행 모두 + 11 passed·skipped 그대로).
+  - (h) 본문 조각 전 단계: `cmd-hashes.rc` `0`(`cmd-hash-changed.log` `0`, `cmd-not-run.diff` 마지막 줄 `exit=0` — `cmd-not-run.log`는 18줄에서, 요약 표시·`unrun`·`checkruns` 스크립트 가운데 한 번이라도 돈 것마다 하나 적다(여러 번 돌아도 하나 — 설계 24 ⑤)), `prep.rc` `0`(`prep.log` `criteria 10 markers 21`), `counter-check.rc` `0`, `timeout-audit.rc` `0`. 그 뒤의 `frags.rc`·`bodyfill.rc`·`bodycheck.rc`·`fixed.rc`·`dev.rc`·`body-chars.rc`·`bodyfence.rc`·`publish.rc`(기대 `0`)와 `seq.log`(`seq ok`)는 이 대조 줄이 본문에 들어간 뒤에 생기는 파일이라 본문에 쓰지 않는다 — `report.txt`(완료 보고)에 든다.
+  - (i) 공통 완료 기준 (P)(소절 10): `checklist.diff` `exit=0`, `ph-unfilled.log` `0`, `pr-edit.rc` `0`, `ph-posted-unfilled.log` `0`, `ph-table.diff` `exit=0`, `signature-last.log` `1`(런북 줄이 없어 `cell-grep-*`은 해당 없음).
+- **병합 시 반영(영록)**: ① STATUS 재환 절에 J-48 행, 이 파일 "완료" 표에 한 줄, 백로그의 J-48(J-P3) 줄을 닫는다. UE 소스는 새 헤더 하나지만 그것을 include하는 UE 파일이 없어(할 일 3의 `ue_includers 0`) UE 빌드가 바뀌지 않는다 — `🟡 코드 완료·PC 검증 대기` 행도 Mac 런북도 만들지 않는다(P8이 처음 include할 때 그 과제가 빌드를 본다). ② 플레이 계획 P8 설계 메모에 설계 4의 "P8가 이 헤더를 쓰는 법"을 옮긴다(가용 깃발은 P8이 만든다 — 로스터에 필드가 없다). ③ `CONVENTION_FOLDERS`의 `UI` 훅 한 줄은 P8이 더한다(설계 1). ④ 설계 7~25(J-45j 꼴)는 그대로 옮겼고 설계 26(f1~f7)을 더했다 — 리뷰는 J-45j와 같은 것에 더해 설계 26의 네 가지(이름표 숫자 출처, `refused-msg.txt`와 번호 사본, 끝 줄의 연다 파일, 영록 답의 `sha12`)를 센다. ⑤ 영록의 멈춤 답은 설계 26 ⑤의 꼴이다(`- ` 줄과 끝 줄 `sha12 <열두 자리>`).
+- **왜 재환 / 위험**: 만들 글자·적용 방법·판정·본문 뼈대·완료 기준 줄·점검표·과정 일탈 목록·완료 보고 글·멈춤 글·요약 뒤 다음 동작이 모두 펜스와 스크립트로 정해져 있고(새 파일 셋의 글자, 결과 sha256 셋, 변형 줄의 기대, 단계마다 기대 파일 `diff`), 재환이 짓는 명령도 문장도 없다(모든 호출이 `j48-calls`의 글자와 `mark-token.txt`의 한 줄 — 재환이 쓰는 글은 영록 메시지의 사본, `answers.md`에 옮기는 영록의 `- ` 줄, 완료 보고 뒤 `재환의 말:` 줄, 스크립트가 못 쓴 멈춤의 한 문장뿐이다). UE·GPU를 쓰지 않는다(컴파일러는 시험의 g++·clang++). 크기 S–M(새 파일 셋 667줄). 위험: ① **바탕이 움직임** — 누가 새 경로를 먼저 만들면 `s1`의 `base`가 막고 `j48_apply.py`는 아무것도 쓰지 않는다; 새 파일 셋을 건드리는 PR이 열려 있으면 `overlap`이 막는다; 관계없는 병합으로 `origin/main`만 움직였으면 다시 돈 `s1`이 빨리 감는다(설계 7). ② **P8과 어긋남** — P8이 다른 시그니처를 원하면 이 헤더를 고쳐야 한다: 설계 4가 P8이 쓸 자리와 아직 정할 것을 적었다. ③ **컴파일러 차이** — 이 Mac은 Apple clang뿐이다: GCC 경고는 CI ubuntu·windows 행이 본다(할 일 7). ④ **본문** — 재환이 손으로 쓰는 줄은 없고, `bodyfence`가 펜스 안 줄을 증거 파일과 대조하며, `publish`가 dev 뒤의 원천 변화와 단계 차례를 막는다. ⑤ **요약·거절** — 단계 호출이 표시하지 않은 요약을 세션 기록으로 막고(설계 18 ①), 그 거절과 다른 거절이 `awaiting.txt` 끝 줄에도 남는다(설계 25 ①); 거절의 글은 `refused-msg.txt`, 단계의 멈춤 글만 `stop-msg.txt`다(설계 26 ③). ⑥ **`s1`의 메인 체크아웃 읽기** — 상시 규칙 문서 14·15의 예외 한 호출이다(설계 7).
+- **dry-run 범위(설계자가 실제로 돌린 것 — 2026-12-01, `origin/main` `2cb1da7`의 `git archive`, 이 Mac; Unreal은 켜지 않았다)**: 세계마다 그 사본으로 git 저장소(bare `origin` + `$W` 클론 + 메인 체크아웃의 `jaehwan-tasks.md` = `origin/main`의 그 파일에 이 절을 `## 재환에게 맞지 않는 것` 앞에 넣은 것 — 돌린 문서와 이 절은 이 dry-run 줄 하나만 다르다), `HOME`·`TMPDIR`는 스크래치, `env -i`, `gh`는 상태를 가진 대역(첫 `gh pr checks`는 `no checks reported`, 실행 로그는 run 46212183604 꼴로 모든 줄이 `UNKNOWN STEP`, 기준 실행 1001·PR 실행 1002 — PR 실행은 네 행 모두 passed + 11·skipped 그대로; `gh pr list`는 대역이 준 PR 목록에 이 절의 `--jq`를 `jq`로 적용), 네트워크 없음, 세션 기록은 가짜 `<세션 id>.jsonl`(요약은 `compact_boundary` 한 줄), 호출은 모두 메인 체크아웃이나 `task.txt`에서 이 절의 `awk`로 뽑은 줄 그대로. **내용(설계자 셸 — `tools/.venv` Python 3.12.16, Apple clang)**: ① 새 시험 파일 `11 passed`(0.9 s), 컴파일러를 PATH에서 빼면 `1 passed, 10 skipped`; ruff check·format 통과. ② 드라이버 시험 열 파일(`test_ue_map_model.py`와 `*_math.py` 아홉): 컴파일러 있음 `312 passed`, 없음 `12 passed, 300 skipped` — main CI 실행 46654723639의 windows 행 `2575 passed, 78 skipped`(ubuntu 3.12 `2648 passed, 5 skipped`)이라 windows 행도 드라이버를 짓는다. ③ 변형: 펜스 `j48-mutate-py` 세 번(설계자 셸 한 번, N1·N2) — `mutations.log`가 셋 다 펜스 `j48-expected-mutations`와 같다(c00 `rc=0`, m01~m11 모두 `rc=1`, 컴파일 오류로 죽은 변형 없음, `changed=0`, `pycache_prefix_exists 0`; `PYTHONDONTWRITEBYTECODE`는 설정하지 않음), 설계자 셸 17초. ④ 전체 시험 수: 설계자 셸 `2650 passed, 3 skipped` → `2661 passed, 3 skipped`(`-B`, 캐시 없음; 바꾼 뒤 `ruff check` `All checks passed!`·`ruff format --check` 통과·`check_repo.py` `OK`), `env -i` 세계 `2636 17` → `2647 17`(`base-count.log`·`gate-count.log`). ⑤ 만들기: `j48_apply.py`를 `origin/main` 사본에 — `apply.log` = 펜스 `j48-expected-apply`, 결과가 설계 파일과 바이트로 같다; 두 번째 적용 `create 1 … exists - nothing written`·rc 1. ⑥ `grep -r -l GolmokCharacterSelectModel unreal/Golmok/Source` — 헤더 자신뿐. **정상 실행** N1(`sh`, `LANG` 없음)·N2(`zsh`, `LANG=en_US.UTF-8`) — `e-path`부터 `report ⑰`까지 28 호출 모두 종료 코드 0, 끝 파일 스물넷 모두 `0`, `seq ok`, `commands.txt` 56줄, `cmd-not-run.diff` `exit=0`·`cmd-not-run.log` 18줄, `dev.log` `answers_token_bad 0`·`extra_files 0`·`outside_changes 0`, `bodyfence` `fenced_lines 163`·`missing_lines 0`·`open_fence 0`, `body-numbers.txt` 빈 파일·`bodycheck.rc` `0`, `timeout-audit-cmd.log` 머리 29개, 이름표 연다 칸 파일 98개 모두 있음(`unrun`·`checkruns`·`resume`·`ps`·`시각` 뺌), `pr-ci.log` 네 행 모두 + 11, 작업 트리 깨끗함. **f1** — 빌더가 끝난 절에서 숫자 73자리를 표와 견주어 모두 같음(`기준 + N` 여섯, 펜스 수 넷, 호출 자리표 넷, `cmd-not-run.log` 18 둘, `-cmd.sh` 29, 백그라운드 description 117·121·123·131 = `calls-index.txt`, `prep.log` `criteria 10 markers 21`, `frags.log` `crit 9 checklist 21 left 0`, 스크립트 표 줄 수 스물여덟, `s5`·`s10`의 `+ 11`, `s1` 추출 14줄 등); 정상 실행의 `commands.txt` 56줄·Bash 28번도 설계 9의 글과 같다. **f2** — F 드라이브: 결과 글(`m01`~`m11`을 적는다)에서 옛 뽑기는 `01`~`11` 열하나, 새 뽑기는 빈 파일, `bodycheck.rc` `0`. **f3** — F 드라이브: 차례 아닌 `s9`는 거절(`commands.txt` 바이트 그대로)·`refused-msg.txt`만 생김·`stop-msg.txt` 없음; `gh pr create`가 실패하고 `s8.rc` `0`인 `s8`은 화면·`awaiting.txt` 끝 줄 `멈춤: s8의 pr-create.rc 1(기대 0)`·`stop-msg.txt` 머리 `J-48 멈춤(s8): s8의 pr-create.rc 1(기대 0) - 답을 기다린다.`, 그때 앞 거절 글은 `refused-msg-1.txt`; 답 뒤 다시 돈 `s8`에서 `stop-msg.txt`는 `stop-msg-1.txt`로; S 드라이브: 겹침 멈춤 뒤 다시 돈 `s1`이 `stop-msg-1.txt`를 남김. **f4** — S 드라이브: 같은 폴더의 다른 파일(`UI/…Subsystem.h`·`mapmodel_driver.cpp`·`test_ue_zone_fixture.py`)만 바꾼 열린 PR은 `overlap rc=0 lines=0`·`s1.rc` `0`, 새 시험 파일을 건드린 PR은 `lines=1`·`overlap.log` `502 local/other`·`s1.rc` `1`; 같은 드라이브에서 고친 `s1` 펜스(따옴표 하나 지움)는 기록 1줄·fetch·브랜치·`task.txt` 없이 거절, `new`·`reuse`·관계없는 병합 뒤 `reuse-ff`(`sha-same 1`)·제 커밋 `refuse`. **f5** — 백그라운드 이름표 넷의 괄호 첫 글이 `이 줄을 낸 뒤에는 도구 호출 없이 턴을 끝낸다 — Bash·Read·시각 모두 금지`(빌더가 확인); 도는 동안의 단계 호출은 X·R 드라이브에서 거절(`commands.txt` 그대로) — Read·`시각` 같은 호출은 스크립트가 보지 못한다(리뷰가 센다). **f6** — 앞쪽 단계의 화면 끝 줄 예: `J-48 s3 돌았다(종료 코드 0) - 연다 파일 s3.rc·s3-check.log·after-sha.log·new-cases.log을 이 차례로 지금 Read(…) - 다 연 뒤 파일로 본 다음 일: 다음: s4 — task.txt offset 121 limit 2(…)`; 차례 거절은 `앞 단계 s7의 연다 파일 push.rc을 이 거절 뒤에 이 차례로 지금 Read하고 …, 그 다음 s8 — task.txt offset 129 limit 2 …`. **f7** — F 드라이브: 표지가 맞는 답 뒤 `dev.log` `answers_token_bad 0`(`yeongrok-1.md ok lines 2 missing_in_answers 0`); 보고 뒤 보류의 `answers.md` 줄에서 낱말 하나를 뺀 사본은 `dev ⑪` `dev.rc` `0`이어도 `멈춤: dev의 answers-token.log 1(기대 0)`·`stop-msg.txt`; 표지 없는 메시지 `no-token`, 다른 표지 `token-differs`. **덤벙대는 작은 모델의 공격(모두 `commands.txt` 바이트 그대로 — 드라이브가 해시로 셈; 거절은 `awaiting.txt` 끝 줄·`refused.log`·`refused-msg.txt`만 더함)**: R 드라이브(`sh` — 19 거절: `s1` 전 단계 줄, 이름 바꾼 앞 단계 줄(`s5`에 `s4` 값), 없는 이름, 값 없음, 한 글자 틀린 값, J-45j `s2` 펜스의 값(이름 바꿔 셈), J-45j `s10`의 값, J-45j 절의 `# s2` 호출 줄 그대로, 따옴표 빠짐, 끝 글자 빠짐, 스크립트 이름 글자 빠짐, 거절된 줄 다시, 다른 과제 폴더의 줄, 다른 `active-task.txt`, `s2`가 도는 동안 `s3`, 요약 표시 없는 단계, 표지 없음·0·J-40h 꼴·옛 표지의 표시), X 드라이브(`sh` — 건너뛴 단계 둘, 요약 없는 표시 열 번(`summary-marks.txt`·표지 그대로), 끝 16진 글자 빠짐, 따옴표 빠짐, 다른 이름에 앞 값, J-44b 폴더 줄, 할 것 없는 `unrun`, 거절된 줄 다시, 표시 없는 단계, 도는 동안 `s3`·표시·같은 `s2`, 끝 알림 바로 뒤 같은 `s2`·차례 아닌 `s4`, 끝난 `s3` 다시, 멈춘 `s3` 뒤 `s4`) Q 드라이브(`sh` — 반쪽 `e-path` 뒤 `s1` 거절·아무것도 쓰지 않음; 백그라운드 `s2`가 도는 동안의 요약 뒤 끝 알림 바로 다음 `s3`는 `J-48 요약 표시 없음:`으로 거절; 앞쪽 `s3`가 도는 동안의 요약 뒤 `s4` 거절; 세 동작 뒤 표시가 `다음 Read:`·`다음:`을 냄; `s4`가 도는 동안 `s5` 거절), B 드라이브(`zsh`·`ko_KR.UTF-8` — `s1` 전 요약(표가 정함), 관계없는 병합 뒤 다시 돈 `s1` `reuse-ff`, 요약 여러 곳, 옛 표지·표지 없는 표시 거절, 다시 낸 `s9`·`audit` 거절(`commands.txt` 그대로), `dev`와 `publish` 사이 표시 하나 → `publish` `dev-src-marks`로 막힘 → 여섯 단계 → 그 사이 표시 둘(요약 셋) → 또 막힘 → 여섯 단계 → `publish.rc` `0`·`seq ok`; 보고 뒤 보류(f7 꼴의 표지 달린 메시지)와 그 뒤 표시 → `holdfix` `replaced`·게시 `0`·`report.rc` `0`; `dev.log` `marks 9 mark_records 9 answers_token_bad 0`). **돌리지 않은 것**: 실제 GitHub·CI(대역뿐), GCC 컴파일(이 Mac은 Apple clang — CI ubuntu·windows 행만), Windows·Linux에서의 시험 파일, Python 3.11, 형제 절 J-45j의 G·M·C·D·Z·A 드라이브(이 절의 과정 꼴이 같은 곳 — 그 증명은 J-45j 절의 dry-run이다), `ko_KR.UTF-8`의 정상 실행 전체(그 로캘은 B 드라이브에서만).
+- **펜스**(이 아래는 모두 펜스다 — 할 일 1의 `s1`이 `j48-fences`의 목록대로 `$E`에 뽑는다; `j48-calls`의 두 자리는 할 일 1 전후와 요약 뒤에 찾는 자리로 Read하고, `j48-s1-sh`는 `s1` 호출이 메인 체크아웃에서 뽑는다):
+```text j48-calls
+# e-path — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 1 ①, 이 과제의 첫 Bash, 앞쪽, Bash 도구 timeout 기본 — 아래 줄 전체가 한 호출이다(줄 안에 따로 옮길 명령이 없다 — 앞 과제에서 줄 안의 짧은 명령만 보내 기록이 빠졌다, R244; s1이 commands.txt 1행 e-path J-48를 확인한다) — 기대: 출력 두 줄 — 증거 폴더의 절대 경로와 task.txt 없음 - 기대대로: …(둘째 줄이 task.txt 있음 - …이면 s1을 내지 않고 그 줄대로 멈춘다 — 할 일 1 ②, 설계 25 ⑤; 따로 task.txt를 Read하지 않는다) — 출력이 셸 구문 오류 줄(unmatched·parse error·syntax error)이면 아무것도 돌지 않았다 — unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 멈춘다 — 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 값·통과는 그 뒤에만 쓴다): e-path.log
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; mkdir -p "$E" && echo "e-path J-48" >> "$E/commands.txt" && echo "$E" | tee "$E/e-path.log"; if [ -e "$E/task.txt" ]; then echo "task.txt 있음 - s1을 내지 않고 멈춘다: SendMessage로 영록에게 J-48 할 일 1: task.txt가 이미 있다 - 답을 기다린다."; else echo "task.txt 없음 - 기대대로: 다음은 찾는 자리 7을 Read해 s1"; fi
+# s1 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 1 ③, 앞쪽, Bash 도구 timeout 600000 — 메인 체크아웃의 펜스 j48-s1-sh를 기계로 뽑아 sha256 앞 열두 자리와 sh -n을 확인한 뒤에만 돈다(기록 셋은 s1 스크립트의 셋째 줄이 쓴다 — 그 줄은 먼저 commands.txt 1행이 e-path J-48인지 본다 — 확인에서 막히면 J-48 거절(s1): 한 줄, 아무것도 기록하지 않는다) — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): s1.rc 0 — 정보(대조하지 않는다): 출력 없음; s1.rc는 s1-check.log와 펜스 j48-expected-s1의 diff — 다르면 s1이 stop-msg.txt를 쓴다; switch-mode.log는 new(다시 돌면 reuse — 그 사이 origin/main이 움직였으면 reuse-ff) — 돌아오면 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1) — 출력이 J-48 거절(s1): commands.txt 1행…이면 그 줄대로(찾는 자리 6을 다시 Read해 e-path 줄 전체를 내고, 찾는 자리 7을 다시 Read해 s1을 한 번 더 — 그래도 그 줄이면 멈춘다); 그 밖의 J-48 거절(s1):이면 아무것도 기록되지 않았다 — 다시 내지 않고 unrun 없이 멈춘다; 호출이 오류 없이 돌아와도 s1.rc가 0이 아니면 unrun 없이 멈춘다(할 일 1 ③) — 출력이 셸 구문 오류 줄(unmatched·parse error·syntax error)이면 아무것도 돌지 않았다 — unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 멈춘다 — 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음): s1.rc·s1-check.log·switch-mode.log·calls-index.txt·sumsrc.log(sumsrc.log는 transcript <파일 이름>이든 transcript none이든 멈추지 않는다; e-path.log는 할 일 1 ①에서 열었다) — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; T="$HOME/projects/golmok/docs/plan/jaehwan-tasks.md"; L=$(grep -n -x -e "...sh j48-s1-sh" "$T" | cut -d: -f1); sed -n "$((L + 1)),$((L + 14))p" "$T" > "$E/s1-cmd.sh"; [ "$(shasum -a 256 < "$E/s1-cmd.sh" | cut -c1-12)" = 14b98b4cffdf ] && sh -n "$E/s1-cmd.sh" && sh "$E/s1-cmd.sh" || echo "J-48 거절(s1): 메인 체크아웃에서 뽑은 s1-cmd.sh가 이 줄의 값과 다르거나(그때는 아무것도 기록하지 않았다) s1-cmd.sh가 끝 줄 앞에서 끊겼다(그때는 s1-runs.log가 있다) - unrun을 내지 않는다. 다시 내지 않고 멈춘다(할 일 1 ③)."
+# s2 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 2, 하네스 백그라운드(이 줄을 낸 뒤에는 도구 호출 없이 턴을 끝낸다 — Bash·Read·시각 모두 금지; Bash 도구 run_in_background — timeout은 주지 않는다; 끝 알림까지 아무 호출도 내지 않고 다음 단계도 미리 내지 않는다 — Bash true·Read·시각 포함, 턴을 끝내고 기다린다; Bash 도구 description은 이 글자 그대로: s2 끝 알림이 오면 Read awaiting.txt — task.txt 117행 이름표; 끝 알림은 이 호출에 한 번 온다 — 어떤 알림도 재방송이 아니다: 알림이 오면 턴을 끝내지 않고 첫 호출은 Read <e-path.log의 경로>/awaiting.txt — 그 마지막 줄이 s2 돈다로 시작하면 아직 돈다: 아무 호출도 내지 않고 턴을 끝낸다, s2 거절로 시작하면 이 호출이 단계 앞에서 거절됐다(아무것도 기록되지 않았다 — unrun 없이 그 줄의 글대로: 세 동작을 적었으면 세 동작부터, 낼 단계나 기다림을 적었으면 그대로; 같은 줄을 그대로 다시 내지 않는다 — 설계 25 ①), s2 끝으로 시작하면(종료 코드·끝 파일 값·다음 일이 적혀 있다) 그 줄의 다음 글대로 — 그 줄이 세 동작부터라고 적었으면 세 동작부터(이 이름표 줄과 연다 파일은 ③의 출력대로 그 뒤에), 아니면 곧바로 이 이름표 줄을 다시 Read, 그 밖의 줄이면 그 줄대로; 끝났는지·보냈는지·값을 기억으로 정하지 않는다; 이 단계의 출력은 증거 폴더의 파일(awaiting.txt와 아래 연다 파일)에 있다 — 하네스가 끝 알림에 적는 작업 출력 파일은 Read하지 않는다; 도는 단계는 멈추지 않는다(TaskStop·kill 없이)) — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): 끝 알림 뒤 s2.rc 0 — 정보(대조하지 않는다): s2.rc는 s2-check.log와 펜스 j48-expected-s2의 diff; base-count.log는 기준 수(바탕마다 다르다) — 끝 알림 뒤 awaiting.txt를 연 바로 다음 동작은 그 줄이 적은 것 — 세 동작, 또는 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): s2.rc·s2-check.log·base-count.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s2 713b4c13
+# s3 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 3, 앞쪽, Bash 도구 timeout 600000 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): s3.rc 0 — 정보(대조하지 않는다): s3.rc는 s3-check.log와 펜스 j48-expected-s3의 diff — 화면 마지막 줄은 J-48 s3 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): s3.rc·s3-check.log·after-sha.log·new-cases.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s3 7f19505b
+# s4 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 4, 하네스 백그라운드(이 줄을 낸 뒤에는 도구 호출 없이 턴을 끝낸다 — Bash·Read·시각 모두 금지; Bash 도구 run_in_background — timeout은 주지 않는다; 끝 알림까지 아무 호출도 내지 않고 다음 단계도 미리 내지 않는다 — Bash true·Read·시각 포함, 턴을 끝내고 기다린다; Bash 도구 description은 이 글자 그대로: s4 끝 알림이 오면 Read awaiting.txt — task.txt 121행 이름표; 끝 알림은 이 호출에 한 번 온다 — 어떤 알림도 재방송이 아니다: 알림이 오면 턴을 끝내지 않고 첫 호출은 Read <e-path.log의 경로>/awaiting.txt — 그 마지막 줄이 s4 돈다로 시작하면 아직 돈다: 아무 호출도 내지 않고 턴을 끝낸다, s4 거절로 시작하면 이 호출이 단계 앞에서 거절됐다(아무것도 기록되지 않았다 — unrun 없이 그 줄의 글대로: 세 동작을 적었으면 세 동작부터, 낼 단계나 기다림을 적었으면 그대로; 같은 줄을 그대로 다시 내지 않는다 — 설계 25 ①), s4 끝으로 시작하면(종료 코드·끝 파일 값·다음 일이 적혀 있다) 그 줄의 다음 글대로 — 그 줄이 세 동작부터라고 적었으면 세 동작부터(이 이름표 줄과 연다 파일은 ③의 출력대로 그 뒤에), 아니면 곧바로 이 이름표 줄을 다시 Read, 그 밖의 줄이면 그 줄대로; 끝났는지·보냈는지·값을 기억으로 정하지 않는다; 이 단계의 출력은 증거 폴더의 파일(awaiting.txt와 아래 연다 파일)에 있다 — 하네스가 끝 알림에 적는 작업 출력 파일은 Read하지 않는다; 도는 단계는 멈추지 않는다(TaskStop·kill 없이)) — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): 끝 알림 뒤 s4.rc 0 — 정보(대조하지 않는다): s4.rc는 s4-check.log와 펜스 j48-expected-s4의 diff — mutations.log = 펜스 j48-expected-mutations가 그 안의 mutations_diff 0 — 끝 알림 뒤 awaiting.txt를 연 바로 다음 동작은 그 줄이 적은 것 — 세 동작, 또는 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): s4.rc·s4-check.log·mutations.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s4 b57e4110
+# s5 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 5, 하네스 백그라운드(이 줄을 낸 뒤에는 도구 호출 없이 턴을 끝낸다 — Bash·Read·시각 모두 금지; Bash 도구 run_in_background — timeout은 주지 않는다; 끝 알림까지 아무 호출도 내지 않고 다음 단계도 미리 내지 않는다 — Bash true·Read·시각 포함, 턴을 끝내고 기다린다; Bash 도구 description은 이 글자 그대로: s5 끝 알림이 오면 Read awaiting.txt — task.txt 123행 이름표; 끝 알림은 이 호출에 한 번 온다 — 어떤 알림도 재방송이 아니다: 알림이 오면 턴을 끝내지 않고 첫 호출은 Read <e-path.log의 경로>/awaiting.txt — 그 마지막 줄이 s5 돈다로 시작하면 아직 돈다: 아무 호출도 내지 않고 턴을 끝낸다, s5 거절로 시작하면 이 호출이 단계 앞에서 거절됐다(아무것도 기록되지 않았다 — unrun 없이 그 줄의 글대로: 세 동작을 적었으면 세 동작부터, 낼 단계나 기다림을 적었으면 그대로; 같은 줄을 그대로 다시 내지 않는다 — 설계 25 ①), s5 끝으로 시작하면(종료 코드·끝 파일 값·다음 일이 적혀 있다) 그 줄의 다음 글대로 — 그 줄이 세 동작부터라고 적었으면 세 동작부터(이 이름표 줄과 연다 파일은 ③의 출력대로 그 뒤에), 아니면 곧바로 이 이름표 줄을 다시 Read, 그 밖의 줄이면 그 줄대로; 끝났는지·보냈는지·값을 기억으로 정하지 않는다; 이 단계의 출력은 증거 폴더의 파일(awaiting.txt와 아래 연다 파일)에 있다 — 하네스가 끝 알림에 적는 작업 출력 파일은 Read하지 않는다; 도는 단계는 멈추지 않는다(TaskStop·kill 없이)) — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): 끝 알림 뒤 s5.rc 0 — 정보(대조하지 않는다): s5.rc는 s5-check.log와 펜스 j48-expected-s5의 diff — 그 안의 count 0이 gate-count.log = base-count.log의 passed + 11·skipped 그대로 — 끝 알림 뒤 awaiting.txt를 연 바로 다음 동작은 그 줄이 적은 것 — 세 동작, 또는 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): s5.rc·s5-check.log·gate-count.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s5 ecc84bbc
+# s6 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 6, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): s6.rc 0 — 정보(대조하지 않는다): s6.rc는 s6-check.log와 펜스 j48-expected-s6의 diff — 화면 마지막 줄은 J-48 s6 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): s6.rc·s6-check.log·branch-files.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s6 f644c1d5
+# s7 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 6, 앞쪽, Bash 도구 timeout 600000 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): push.rc 0 — 화면 마지막 줄은 J-48 s7 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): push.rc — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s7 112b68a9
+# s8 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 6, 앞쪽, Bash 도구 timeout 600000 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): s8.rc 0, pr-create.rc 0, pr-number-check.log 1 1 — 화면 마지막 줄은 J-48 s8 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): pr-create.rc·pr-number-check.log·s8.rc — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s8 986ea1c9
+# s9 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 7, 하네스 백그라운드(이 줄을 낸 뒤에는 도구 호출 없이 턴을 끝낸다 — Bash·Read·시각 모두 금지; Bash 도구 run_in_background — timeout은 주지 않는다; 끝 알림까지 아무 호출도 내지 않고 다음 단계도 미리 내지 않는다 — Bash true·Read·시각 포함, 턴을 끝내고 기다린다; Bash 도구 description은 이 글자 그대로: s9 끝 알림이 오면 Read awaiting.txt — task.txt 131행 이름표; 끝 알림은 이 호출에 한 번 온다 — 어떤 알림도 재방송이 아니다: 알림이 오면 턴을 끝내지 않고 첫 호출은 Read <e-path.log의 경로>/awaiting.txt — 그 마지막 줄이 s9 돈다로 시작하면 아직 돈다: 아무 호출도 내지 않고 턴을 끝낸다, s9 거절로 시작하면 이 호출이 단계 앞에서 거절됐다(아무것도 기록되지 않았다 — unrun 없이 그 줄의 글대로: 세 동작을 적었으면 세 동작부터, 낼 단계나 기다림을 적었으면 그대로; 같은 줄을 그대로 다시 내지 않는다 — 설계 25 ①), s9 끝으로 시작하면(종료 코드·끝 파일 값·다음 일이 적혀 있다) 그 줄의 다음 글대로 — 그 줄이 세 동작부터라고 적었으면 세 동작부터(이 이름표 줄과 연다 파일은 ③의 출력대로 그 뒤에), 아니면 곧바로 이 이름표 줄을 다시 Read, 그 밖의 줄이면 그 줄대로; 끝났는지·보냈는지·값을 기억으로 정하지 않는다; 이 단계의 출력은 증거 폴더의 파일(awaiting.txt와 아래 연다 파일)에 있다 — 하네스가 끝 알림에 적는 작업 출력 파일은 Read하지 않는다; 도는 단계는 멈추지 않는다(TaskStop·kill 없이)) — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): 끝 알림 뒤 s9.rc 0, checks-rows.log 0 아님, checks-notpass.log 0, checks-cancel.log 0 — 정보(대조하지 않는다): pass 아닌 행이 하나라도 나오면 다시 돌리지 않고 할 일 7의 멈춤 — cancel 행은 둘째 칸 cancel — 끝 알림 뒤 awaiting.txt를 연 바로 다음 동작은 그 줄이 적은 것 — 세 동작, 또는 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): s9.rc·checks-rows.log·checks-notpass.log·checks-cancel.log·checks.log·checks-retable.log·checks-first.log(s9가 늘 쓴다 — 표를 다시 받지 않았으면 retable no와 none) — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s9 8f9dc15a
+# s10 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 7, 앞쪽, Bash 도구 timeout 600000 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): s10.rc 0 — 정보(대조하지 않는다): s10.rc는 s10-check.log와 펜스 j48-expected-s10의 diff — 기준 실행의 결론은 s10-info.log에만, 판정 밖; s10은 main의 merge-base 커밋의 CI 실행을 읽는다 — 그 실행이 아직 돌면 base_done 0, base-ci.log가 한 줄(run … still in progress)이라 base_ci_lines가 4보다 작고 s10.rc 1: 다시 내지 않고 멈춤 글을 한 번 보내고 답을 기다린다 — 영록이 main CI를 지켜보고 끝나면 다시 내라고 한다, J-41f에서 그랬다 — 화면 마지막 줄은 J-48 s10 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): s10.rc·s10-check.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" s10 615b3520
+# cmdhash ① — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): cmd-hashes.rc 0, cmd-hash-changed.log 0, cmd-not-run.diff exit=0 — 정보(대조하지 않는다): cmd-not-run.log는 18줄에서, 요약 표시·unrun·checkruns·resume 스크립트 가운데 한 번이라도 돈 것마다 하나 적다(여러 번 돌아도 하나 — 이름은 할 일 8 ①; 그 수는 cmd-not-run.diff가 대조한다) — 화면 마지막 줄은 J-48 cmdhash 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): cmd-hashes.rc·cmd-hash-changed.log·cmd-not-run.diff·cmd-not-run.log·cmd-hashes.log·cmd-hash-check.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" cmdhash 72dc52bb
+# prep ② — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): prep.rc 0, prep.log criteria 10 markers 21 — 화면 마지막 줄은 J-48 prep 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): prep.rc·prep.log·criteria.txt — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" prep 48a61bee
+# counter-check ③ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): counter-check.rc 0 — 정보(대조하지 않는다): counter-check.rc는 counter-check-count.log = counter-check-fixes.log — commands.txt의 # 정정 줄 수, 정상 실행 0; counter-check.log의 줄은 모두 `<줄 번호>:# 정정: ` 꼴 — 화면 마지막 줄은 J-48 counter-check 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): counter-check.rc·counter-check-count.log·counter-check-fixes.log·counter-check.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" counter-check 09b70b14
+# audit ④ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): timeout-audit.rc 0, timeout-audit.log에 줄 wrapped_lines 0, timeout-audit.log에 줄 not_wrapped_lines 0, timeout-audit-cmd.log에 ^not_wrapped_lines [1-9] 꼴 줄 없음 — 정보(대조하지 않는다): timeout-audit-cmd.log의 == 머리 수는 $E의 -cmd.sh 수 그대로 — 정상 실행 29 — 화면 마지막 줄은 J-48 audit 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): timeout-audit.rc·timeout-audit.log·timeout-audit-cmd.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" audit e2818425
+# frags ⑤ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): frags.rc 0, frags.log crit 9 checklist 21 left 0 — 화면 마지막 줄은 J-48 frags 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): frags.rc·frags.log·body-crit.md·body-checklist.md·commands.txt·commands-lines.log·body-skel.md·unverified.md — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" frags 7743e7e4
+# bodyfill ⑥ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): bodyfill.rc 0, bodyfill.log markers 21, bodyfill.log에 missing 꼴 줄 없음 — 화면 마지막 줄은 J-48 bodyfill 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): bodyfill.rc·bodyfill.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" bodyfill 2855744c
+# bodycheck ⑦ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): bodycheck.rc 0, bodycheck.log 빈 파일, quotes-missing.log 빈 파일, numbers-bad.log 빈 파일, quotes-bad.log 빈 파일 — 정보(대조하지 않는다): bodycheck.rc는 셋을 본다: quotes-missing.log(결과 절의 백틱 인용 가운데 quotes.txt에 없는 것), numbers-bad.log(결과 절의 두 자리 넘는 수 가운데 증거 로그에 없는 것 — m01 같은 식별자는 수가 아니다, 설계 26 ②), quotes-bad.log; 정보: quotes-check.log 11줄 모두 첫 칸 라벨, body-numbers.txt는 정상 실행에서 빈 파일 — 화면 마지막 줄은 J-48 bodycheck 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): bodycheck.rc·bodycheck.log·quotes-check.log·quotes-missing.log·body-numbers.txt·numbers-check.log·numbers-bad.log·quotes-bad.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" bodycheck ebfa17e4
+# count ⑧ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): checklist.diff exit=0, rules-path-count.log 1 — 화면 마지막 줄은 J-48 count 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): rules-path-count.log·checklist.diff — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" count 5d32688f
+# ph ⑨ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): ph.rc 0, ph-unfilled.log 0 — 화면 마지막 줄은 J-48 ph 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): ph.rc·ph-unfilled.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" ph 354bf894
+# fixed ⑩ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): fixed.rc 0, fixed.log replaced 2 — 화면 마지막 줄은 J-48 fixed 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): fixed.rc·fixed.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" fixed 8f1153ab
+# dev ⑪ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): dev.rc 0, holdfix.log holdfix_rc 0, answers-token.log 0 — 정보(대조하지 않는다): dev.log 한 줄 dev marks K mark_records K summaries_seen N answers A answers_verbatim V answers_token_bad T answers_other O messages G memory_new M fixes F hash_changed H extra_files X fail_copies C s1_runs R outside_changes U(K 둘이 같지 않으면 dev.rc 1; N은 세션 기록의 요약 수 — none이면 세션 기록을 찾지 못했다; 정상 실행은 V = A, T 0, O 0·F 0·H 0·X 0·C 0·R 1·U 0 — T는 answers-token.log; 보류 뒤 holdfix.log에는 그 앞에 바꾼 짝마다 replaced 한 줄) — 화면 마지막 줄은 J-48 dev 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): dev.rc·dev.log·body-dev.md·holdfix.log·answers-token.log — 다음은 count ⑫(⑧과 같은 스크립트를 한 번 더); 이 dev 뒤에 영록 메시지를 저장했으면 다음은 다시 dev ⑪ — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" dev 3327651d
+# count ⑫ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — dev ⑪ 뒤에 영록 메시지를 저장했으면 이 호출을 내지 않고 dev ⑪부터 다시 — dev 뒤 둘째 count(⑧과 같은 호출 줄 — 건너뛰면 publish가 막는다) — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): checklist.diff exit=0, rules-path-count.log 1 — 화면 마지막 줄은 J-48 count 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): rules-path-count.log·checklist.diff — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" count 5d32688f
+# ph ⑬ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — dev ⑪ 뒤에 영록 메시지를 저장했으면 이 호출을 내지 않고 dev ⑪부터 다시 — dev 뒤 둘째 ph(⑨와 같은 호출 줄) — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): ph.rc 0, ph-unfilled.log 0 — 화면 마지막 줄은 J-48 ph 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): ph.rc·ph-unfilled.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" ph 354bf894
+# bodysize ⑭ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — dev ⑪ 뒤에 영록 메시지를 저장했으면 이 호출을 내지 않고 dev ⑪부터 다시 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): body-chars.rc 0 — 화면 마지막 줄은 J-48 bodysize 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): body-chars.rc·body-chars.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" bodysize 6c8b5b17
+# bodyfence ⑮ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — dev ⑪ 뒤에 영록 메시지를 저장했으면 이 호출을 내지 않고 dev ⑪부터 다시 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): bodyfence.rc 0, bodyfence-count.log에 줄 missing_lines 0, bodyfence-count.log에 줄 open_fence 0, bodyfence.log 빈 파일 — 정보(대조하지 않는다): bodyfence-count.log의 fenced_lines는 1 이상 — 화면 마지막 줄은 J-48 bodyfence 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): bodyfence.rc·bodyfence-count.log·bodyfence.log — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" bodyfence 25d6b40f
+# publish ⑯ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 600000 — dev ⑪ 뒤에 영록 메시지를 저장했으면 이 호출을 내지 않고 dev ⑪부터 다시 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): publish.rc 0, publish-guard.log 빈 파일, seq.log seq ok, pr-edit.rc 0, ph-posted-unfilled.log 0, ph-table.diff exit=0, signature-last.log 1 — 정보(대조하지 않는다): 화면 마지막 줄 J-48 publish 돌았다 한 줄 말고는 출력 없음(gh pr edit의 출력과 gh pr view의 안내 줄 hint: …은 파일로 간다 — 문서 31 검증; 그래도 화면에 hint: 줄이 보이면 값이 아니다) — 화면 마지막 줄은 J-48 publish 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(publish.rc가 0이 아니면 아래의 출력 마지막 줄대로 — 다음: dev ⑪이면 여섯 단계, 멈춤:이면 멈춘다); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): publish.rc·publish-guard.log·seq.log·pr-edit.rc·ph-posted-unfilled.log·ph-table.diff·signature-last.log(이 일곱은 publish가 늘 쓴다 — 가드가 막았거나 gh pr edit가 실패했으면 뒤 넷은 none - … 한 줄) — publish.rc가 0이 아니면 화면 마지막 줄(J-48 publish 돌았다 …의 파일로 본 다음 일)이 다음 일: 다음: dev ⑪이면 dev ⑪·count ⑫·ph ⑬·bodysize ⑭·bodyfence ⑮·publish ⑯ 여섯 단계를 이 차례로 다시 낸다(publish 한 줄만 다시 내지 않는다 — seq가 막는다), 멈춤:이면 멈춘다 — 다 열면 턴을 끝내지 않고 바로 다음 이름표 줄을 Read(명령 공통 턴 끝)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" publish ecfa9d20
+# report ⑰ — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): report.rc 0 — 정보(대조하지 않는다): 화면에 두 줄 — J-48 보고 뒤: …(받는 곳은 배정 메시지를 보낸 곳) … 아무 파일도 쓰지 않는다(…)와 재환의 말 자리 한 줄 — 돌아오면 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): report.rc·report.txt — [report 뒤에는 이 보고의 SendMessage 하나만 온다 — 그 사이에 대화 요약이 있어도 요약 표시를 내지 않는다(내면 J-48 요약 표시 거절(보고 뒤): 한 줄로 아무것도 쓰지 않는다)] — 그 글을 그대로 한 SendMessage로 영록에게(완료 보고 — 받는 곳은 배정 메시지를 보낸 곳; 그 글 뒤 새 줄 재환의 말:에 이 턴의 도구 결과에서 직접 센 것만 더해도 된다), 그 뒤 병합 알림까지 아무 파일도 쓰지 않는다(보류 메시지만 저장 — 리뷰 대기·병합 알림·그 밖의 알림은 저장하지 않는다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" report 33191408
+# unrun — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 단계 호출의 종료 코드가 0이 아닐 때만, 그 바로 다음 호출(멈춤 조건 ①), 앞쪽, Bash 도구 timeout 기본 — 기대: unrun.rc 0(정정 한 줄을 더함) 또는 1(더하지 않음) — 어느 쪽이든 그 뒤 멈춘다(번호 붙은 사본도 생긴다 — 열지 않는다) — 화면 마지막 줄은 J-48 unrun 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): unrun.rc·unrun.log·commands.txt
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" unrun 18eb7b17
+# checkruns — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — s9 뒤 할 일 7이 공통 19의 경우라고 할 때만(감시가 시간 한도로 끝났고 표의 pass 아닌 행이 모두 pending), 앞쪽, Bash 도구 timeout 600000 — 기대: check-runs.rc 0 — 화면 마지막 줄은 J-48 checkruns 돌았다(종료 코드 …) 한 줄이다(연다 파일 이름을 먼저, 다음 일과 다음 이름표의 task.txt offset을 끝에 적는다 — 설계 26 ⑦; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); 호출이 오류 없이(Exit code 줄 없이) 돌아오면 .rc나 값이 기대와 달라도 unrun을 내지 않는다(Read stop-msg.txt — 단계가 쓴 멈춤 글 — 그 글 그대로 한 SendMessage로 보내고 멈춘다; 손으로 옮겨 쓰지 않는다, 설계 25 ③); Exit code로 돌아왔고 출력이 J-48 요약 표시 없음:이면 아무것도 기록되지 않았다 — unrun 없이 그 출력의 세 동작; J-48 거절(로 시작하면 아무것도 기록되지 않았다 — unrun 없이, 같은 줄을 다시 내지 않고 그 한 줄대로(아직 도는 단계가 있다고 하면 끝 알림까지 아무 호출도 내지 않는다); 출력이 한 줄 sh: <경로>: No such file or directory(부른 스크립트가 없다)이거나 셸 구문 오류 줄(unmatched·parse error·syntax error)이거나 다른 과제 이름의 거절 줄이면 이 과제의 줄이 아니었다 — 아무것도 기록되지 않았다, unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 unrun 없이 멈춘다 — 여기서는 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): check-runs.rc·check-runs.log·check-runs-open.log — 그 뒤 멈춘다
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" checkruns 2c56cb03
+# resume — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 할 일 8의 보류 문단: 완료 보고 뒤 다른 과제의 s1을 낸 다음에 온 J-48의 보류에서 dev ⑪ 호출이 J-48 거절(dev): 지금 과제가 J-48가 아니다(active-task.txt …)로 돌아왔을 때만 — 그 보류 메시지를 이 과제 폴더의 yeongrok-숫자.md에 쓰고 answers.md에 더한 바로 다음 호출, 앞쪽, Bash 도구 timeout 기본 — 기대(단계 호출이 모두 대조한다 — 하나라도 다르면 그 호출이 stop-msg.txt를 쓰고 화면 마지막 줄·awaiting.txt가 멈춤을 적는다): resume.rc 0 — 정보(대조하지 않는다): resume.log 마지막 줄 <시각> resume from <앞 과제> message yeongrok-숫자.md — 화면 마지막 줄은 J-48 resume 돌았다(종료 코드 …) 한 줄이다(다음 일 — 보류: … dev ⑪의 task.txt offset; 대화 요약이 있었다고 적으면 세 동작부터 — 이 이름표와 연다 파일은 그 뒤에) — 그 줄이 세 동작을 적지 않았으면 돌아온 뒤 첫 동작은 이 이름표 줄을 다시 Read(방금 연 offset 그대로, limit 1 — 그 줄의 [ ]부터 본다); J-48 거절(resume)로 돌아오면 아무것도 기록되지 않았다 — unrun 없이 그 한 줄대로(다른 과제의 단계가 아직 돈다고 하면 그 끝 알림까지 아무 호출도 내지 않는다; 새 yeongrok-숫자.md가 없다고 하면 메시지 블록이 눈앞에 있을 때만 저장한 뒤 이 줄을 한 번 더); 그 뒤의 J-48 단계는 다른 과제의 줄이 아니라 이 절의 이름표에서만 옮긴다 — 다른 과제의 줄은 그 과제의 s1이나 resume 전에는 거절된다(영록이 그 과제로 돌아가라고 할 때까지 내지 않는다) — 연다(돌아온 뒤에 지금 — 이 줄을 다시 Read한 바로 다음; 값·통과는 그 뒤에만 쓴다): resume.rc·resume.log
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/j48_run.sh" resume 37fc484d
+# s2 ps — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 하네스 백그라운드 s2가 시간 한도를 넘겼고 끝 파일이 없을 때만(명령 공통), 앞쪽, Bash 도구 timeout 기본 — 기대: rc 0 — 출력이 셸 구문 오류 줄(unmatched·parse error·syntax error)이면 아무것도 돌지 않았다 — unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 멈춘다 — 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 값·통과는 그 뒤에만 쓴다): procs-s2.log
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; printf '%s\n' 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; ps -axo pid,etime,command > "$E/procs-s2.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s2.log"
+# s4 ps — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 하네스 백그라운드 s4가 시간 한도를 넘겼고 끝 파일이 없을 때만(명령 공통), 앞쪽, Bash 도구 timeout 기본 — 기대: rc 0 — 출력이 셸 구문 오류 줄(unmatched·parse error·syntax error)이면 아무것도 돌지 않았다 — unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 멈춘다 — 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 값·통과는 그 뒤에만 쓴다): procs-s4.log
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; printf '%s\n' 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; ps -axo pid,etime,command > "$E/procs-s4.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s4.log"
+# s5 ps — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 하네스 백그라운드 s5가 시간 한도를 넘겼고 끝 파일이 없을 때만(명령 공통), 앞쪽, Bash 도구 timeout 기본 — 기대: rc 0 — 출력이 셸 구문 오류 줄(unmatched·parse error·syntax error)이면 아무것도 돌지 않았다 — unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 멈춘다 — 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 값·통과는 그 뒤에만 쓴다): procs-s5.log
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; printf '%s\n' 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; ps -axo pid,etime,command > "$E/procs-s5.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s5.log"
+# s9 ps — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 하네스 백그라운드 s9가 시간 한도를 넘겼고 끝 파일이 없을 때만(명령 공통), 앞쪽, Bash 도구 timeout 기본 — 기대: rc 0 — 출력이 셸 구문 오류 줄(unmatched·parse error·syntax error)이면 아무것도 돌지 않았다 — unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 멈춘다 — 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다) — 연다(돌아온 뒤에 지금 — 값·통과는 그 뒤에만 쓴다): procs-s9.log
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; printf '%s\n' 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; ps -axo pid,etime,command > "$E/procs-s9.log"' >> "$E/commands.txt" && ps -axo pid,etime,command > "$E/procs-s9.log"
+# 시각 — [요약 뒤의 세 동작은 단계 호출·요약 표시의 출력이나 awaiting.txt의 줄이 그 셋을 적었을 때만, 적힌 글대로 한다] — 끝 알림 없이 깨어났을 때만(명령 공통), 앞쪽, Bash 도구 timeout 기본 — 기대: 출력 한 줄(지금 시각) — 출력이 셸 구문 오류 줄(unmatched·parse error·syntax error)이면 아무것도 돌지 않았다 — unrun 없이 이 이름표 줄을 다시 Read해 그 아래 줄을 한 번 더 옮긴다(그 줄도 그러면 멈춘다 — 이 절이 상시 규칙 문서 33의 Exit code 1 줄보다 앞선다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; printf '%s\n' 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; date +%H:%M:%S' >> "$E/commands.txt" && date +%H:%M:%S
+```
+
+```text j48-fences
+j48-patch j48-patch.txt
+j48-apply-py j48_apply.py
+j48-mutate-py j48_mutate.py
+j48-stop-sh j48_stop.sh
+j48-ci-sh j48_ci.sh
+j48-bodycheck-sh j48_bodycheck.sh
+j48-devsrc-sh j48_devsrc.sh
+j48-dev-sh j48_dev.sh
+j48-hashcmp-sh j48_hashcmp.sh
+j48-unrun-sh j48_unrun.sh
+j48-where-sh j48_where.sh
+j48-seq-sh j48_seq.sh
+j48-sumchk-sh j48_sumchk.sh
+j48-keep-sh j48_keep.sh
+j48-token-sh j48_token.sh
+j48-run-sh j48_run.sh
+j48-efiles efiles.txt
+j48-quotes quotes.txt
+j48-body-skel body-skel.md
+j48-unverified-md unverified.md
+j48-crit-md crit-fixed.md
+j48-checklist-md checklist-fixed.md
+j48-s1-sh s1-fence.sh
+j48-s2-sh s2-cmd.sh
+j48-s3-sh s3-cmd.sh
+j48-s4-sh s4-cmd.sh
+j48-s5-sh s5-cmd.sh
+j48-s6-sh s6-cmd.sh
+j48-s7-sh s7-cmd.sh
+j48-s8-sh s8-cmd.sh
+j48-s9-sh s9-cmd.sh
+j48-s10-sh s10-cmd.sh
+j48-cmdhash-sh cmdhash-cmd.sh
+j48-prep-sh prep-cmd.sh
+j48-counter-check-sh counter-check-cmd.sh
+j48-audit-sh audit-cmd.sh
+j48-frags-sh frags-cmd.sh
+j48-bodycheck-cmd-sh bodycheck-cmd.sh
+j48-count-sh count-cmd.sh
+j48-ph-sh ph-cmd.sh
+j48-fixed-sh fixed-cmd.sh
+j48-dev-cmd-sh dev-cmd.sh
+j48-bodysize-sh bodysize-cmd.sh
+j48-bodyfence-sh bodyfence-cmd.sh
+j48-publish-sh publish-cmd.sh
+j48-report-sh report-cmd.sh
+j48-unrun-cmd-sh unrun-cmd.sh
+j48-checkruns-sh checkruns-cmd.sh
+j48-resume-sh resume-cmd.sh
+j48-mark-sh mark-cmd.sh
+j48-expected-extract expected-extract.txt
+j48-expected-base expected-base.txt
+j48-expected-after-sha expected-after-sha.txt
+j48-expected-apply expected-apply.txt
+j48-expected-cases expected-cases.txt
+j48-expected-s1 expected-s1.txt
+j48-expected-s2 expected-s2.txt
+j48-expected-s3 expected-s3.txt
+j48-expected-s4 expected-s4.txt
+j48-expected-s5 expected-s5.txt
+j48-expected-s6 expected-s6.txt
+j48-expected-s10 expected-s10.txt
+j48-expected-mutations expected-mutations.txt
+common-ph-awk ph.awk
+```
+
+```text j48-patch
+@@@ CREATE unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h
+#pragma once
+
+// Pure, header-only model of the character select screen (play plan P7): where the cursor starts, how Up / Down move it,
+// which rows are on screen, and what Open / Up / Down / Confirm / Cancel do. No Unreal headers, no includes, no strings,
+// no allocation. The screen (P8) keeps the roster (UGolmokCharacterSubsystem::GetRoster().Entries) and passes one
+// availability flag per entry in roster order, the index of the current id and of the default id; the model returns row
+// indices only, and the screen applies a chosen row through UGolmokCharacterSubsystem::SelectCharacter(Entries[Row].Id).
+// tools/tests/test_ue_character_select_model.py compiles it with g++ / clang++ (-Wshadow -Wconversion, as
+// test_ue_map_model.py) and cross-checks it against a Python mirror.
+//
+// Rows are int (TArray::Num() is int32). A Count of 0 or below means no rows. Available points at Count flags; it may be
+// nullptr, and then no row is available. -1 means "no row".
+
+namespace GolmokCharacterSelectModel
+{
+	/** True when Index is a row (0 <= Index < Count) whose entry is available. */
+	inline bool IsSelectable(const bool* Available, int Count, int Index)
+	{
+		return Available != nullptr && Index >= 0 && Index < Count && Available[Index];
+	}
+
+	/** The first available row, or -1 when there is none. */
+	inline int FirstAvailable(const bool* Available, int Count)
+	{
+		for (int Row = 0; Row < Count; ++Row)
+		{
+			if (IsSelectable(Available, Count, Row))
+			{
+				return Row;
+			}
+		}
+		return -1;
+	}
+
+	/** Cursor when the screen opens: the current entry, else the default entry, else the first available row, else -1. */
+	inline int InitialCursor(const bool* Available, int Count, int CurrentIndex, int DefaultIndex)
+	{
+		if (IsSelectable(Available, Count, CurrentIndex))
+		{
+			return CurrentIndex;
+		}
+		if (IsSelectable(Available, Count, DefaultIndex))
+		{
+			return DefaultIndex;
+		}
+		return FirstAvailable(Available, Count);
+	}
+
+	/**
+	 * Cursor after one Up (Step < 0) or Down (Step > 0): the next available row in that direction, wrapping around at both
+	 * ends and skipping unavailable rows - the cursor itself when it is the only available row. Only the sign of Step
+	 * counts. Step 0 keeps a selectable cursor. A cursor that is not a row (below 0, or Count and above), and Step 0 on an
+	 * unavailable row, give FirstAvailable. No available row gives -1.
+	 */
+	inline int MoveCursor(const bool* Available, int Count, int Cursor, int Step)
+	{
+		if (Cursor < 0 || Cursor >= Count || (Step == 0 && !IsSelectable(Available, Count, Cursor)))
+		{
+			return FirstAvailable(Available, Count);
+		}
+		if (Step == 0)
+		{
+			return Cursor;
+		}
+		int Row = Cursor;
+		for (int Tried = 0; Tried < Count; ++Tried)
+		{
+			if (Step > 0)
+			{
+				Row = Row == Count - 1 ? 0 : Row + 1;
+			}
+			else
+			{
+				Row = Row == 0 ? Count - 1 : Row - 1;
+			}
+			if (IsSelectable(Available, Count, Row))
+			{
+				return Row;
+			}
+		}
+		return -1;
+	}
+
+	/** The rows on screen: First .. First + Rows - 1. */
+	struct Window
+	{
+		int First = 0;
+		int Rows = 0;
+	};
+
+	/**
+	 * Rows on screen for Count rows on a screen of MaxRows rows. Rows = the smaller of Count and MaxRows (0 when either is 0
+	 * or below; then First is 0). First starts from PreviousFirst clamped to [0, Count - Rows] - the window never runs past
+	 * either end - and then moves as little as possible to keep a cursor row inside. A cursor that is not a row moves
+	 * nothing.
+	 */
+	inline Window VisibleWindow(int Count, int MaxRows, int Cursor, int PreviousFirst)
+	{
+		Window Result;
+		const int Rows = Count < MaxRows ? Count : MaxRows;
+		if (Rows <= 0)
+		{
+			return Result;
+		}
+		const int Last = Count - Rows;
+		int First = PreviousFirst < 0 ? 0 : (PreviousFirst > Last ? Last : PreviousFirst);
+		if (Cursor >= 0 && Cursor < Count)
+		{
+			if (Cursor < First)
+			{
+				First = Cursor;
+			}
+			else if (Cursor - First >= Rows)
+			{
+				First = Cursor - Rows + 1;
+			}
+		}
+		Result.First = First;
+		Result.Rows = Rows;
+		return Result;
+	}
+
+	/** What the player did. Other values (a cast from an int) change nothing. */
+	enum class Event : int
+	{
+		Open = 0,
+		Up = 1,
+		Down = 2,
+		Confirm = 3,
+		Cancel = 4,
+	};
+
+	/** The screen: open or closed, and the cursor row (-1 = none). */
+	struct State
+	{
+		bool bOpen = false;
+		int Cursor = -1;
+	};
+
+	/** One event's outcome: the next state, and the row whose entry to apply (-1 = apply nothing). */
+	struct EventResult
+	{
+		State Next;
+		int Apply = -1;
+	};
+
+	/**
+	 * Open on a closed screen opens it with InitialCursor(CurrentIndex, DefaultIndex); on an open screen it changes
+	 * nothing. Up / Down move the cursor (MoveCursor with -1 / +1). Confirm on a selectable cursor closes the screen and
+	 * applies that row (also when it is the current entry - the screen decides whether to switch again); on any other
+	 * cursor it changes nothing. Cancel closes the screen and applies nothing. A closed screen ignores Up, Down, Confirm and
+	 * Cancel. The cursor is kept when the screen closes.
+	 */
+	inline EventResult HandleEvent(const bool* Available, int Count, const State& Current, Event In, int CurrentIndex, int DefaultIndex)
+	{
+		EventResult Result;
+		Result.Next = Current;
+		if (In == Event::Open)
+		{
+			if (!Current.bOpen)
+			{
+				Result.Next.bOpen = true;
+				Result.Next.Cursor = InitialCursor(Available, Count, CurrentIndex, DefaultIndex);
+			}
+			return Result;
+		}
+		if (!Current.bOpen)
+		{
+			return Result;
+		}
+		if (In == Event::Up || In == Event::Down)
+		{
+			Result.Next.Cursor = MoveCursor(Available, Count, Current.Cursor, In == Event::Up ? -1 : 1);
+		}
+		else if (In == Event::Confirm)
+		{
+			if (IsSelectable(Available, Count, Current.Cursor))
+			{
+				Result.Next.bOpen = false;
+				Result.Apply = Current.Cursor;
+			}
+		}
+		else if (In == Event::Cancel)
+		{
+			Result.Next.bOpen = false;
+		}
+		return Result;
+	}
+}
+@@@ END
+@@@ CREATE tools/tests/fixtures/ue/charselect_driver.cpp
+// g++ driver for tools/tests/test_ue_character_select_model.py (play plan P7): reads one command per stdin line, prints
+// one result line of integers. Exercises unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h without Unreal.
+// The availability of a list is a bit mask (bit i = row i available); mask -1 passes nullptr instead of an array.
+#include "UI/GolmokCharacterSelectModel.h"
+
+#include <iostream>
+#include <sstream>
+#include <string>
+
+namespace
+{
+	namespace CS = GolmokCharacterSelectModel;
+
+	constexpr int MaxRows = 32;
+
+	struct Flags
+	{
+		bool Rows[MaxRows] = {};
+		bool bNull = false;
+
+		const bool* Data() const
+		{
+			return bNull ? nullptr : Rows;
+		}
+	};
+
+	int Int(std::istringstream& In)
+	{
+		int V = 0;
+		In >> V;
+		return V;
+	}
+
+	Flags ReadFlags(std::istringstream& In)
+	{
+		Flags F;
+		const int Mask = Int(In);
+		F.bNull = Mask < 0;
+		for (int Row = 0; Row < MaxRows && !F.bNull; ++Row)
+		{
+			F.Rows[Row] = ((Mask >> Row) & 1) != 0;
+		}
+		return F;
+	}
+}
+
+int main()
+{
+	std::string Line;
+	while (std::getline(std::cin, Line))
+	{
+		std::istringstream In(Line);
+		std::string Cmd;
+		In >> Cmd;
+		if (Cmd == "sel")
+		{
+			const int Count = Int(In);
+			const Flags F = ReadFlags(In);
+			const int Index = Int(In);
+			std::cout << (CS::IsSelectable(F.Data(), Count, Index) ? 1 : 0) << '\n';
+		}
+		else if (Cmd == "first")
+		{
+			const int Count = Int(In);
+			const Flags F = ReadFlags(In);
+			std::cout << CS::FirstAvailable(F.Data(), Count) << '\n';
+		}
+		else if (Cmd == "init")
+		{
+			const int Count = Int(In);
+			const Flags F = ReadFlags(In);
+			const int CurrentIndex = Int(In);
+			const int DefaultIndex = Int(In);
+			std::cout << CS::InitialCursor(F.Data(), Count, CurrentIndex, DefaultIndex) << '\n';
+		}
+		else if (Cmd == "move")
+		{
+			const int Count = Int(In);
+			const Flags F = ReadFlags(In);
+			const int Cursor = Int(In);
+			const int Step = Int(In);
+			std::cout << CS::MoveCursor(F.Data(), Count, Cursor, Step) << '\n';
+		}
+		else if (Cmd == "win")
+		{
+			const int Count = Int(In);
+			const int Rows = Int(In);
+			const int Cursor = Int(In);
+			const int PreviousFirst = Int(In);
+			const CS::Window W = CS::VisibleWindow(Count, Rows, Cursor, PreviousFirst);
+			std::cout << W.First << ' ' << W.Rows << '\n';
+		}
+		else if (Cmd == "event")
+		{
+			const int Count = Int(In);
+			const Flags F = ReadFlags(In);
+			CS::State S;
+			S.bOpen = Int(In) != 0;
+			S.Cursor = Int(In);
+			const CS::Event E = static_cast<CS::Event>(Int(In));
+			const int CurrentIndex = Int(In);
+			const int DefaultIndex = Int(In);
+			const CS::EventResult R = CS::HandleEvent(F.Data(), Count, S, E, CurrentIndex, DefaultIndex);
+			std::cout << (R.Next.bOpen ? 1 : 0) << ' ' << R.Next.Cursor << ' ' << R.Apply << '\n';
+		}
+		else
+		{
+			std::cout << "unknown\n";
+		}
+	}
+	return 0;
+}
+@@@ END
+@@@ CREATE tools/tests/test_ue_character_select_model.py
+"""Play plan P7: cross-check UI/GolmokCharacterSelectModel.h (pure C++ character select model) in C++ CI.
+
+The header has no Unreal dependency and no includes, so fixtures/ue/charselect_driver.cpp compiles it into a
+small stdin/stdout driver with the flags of test_ue_map_model.py (-Wshadow -Wconversion on top of -Wall
+-Wextra -Werror -pedantic). Every function is checked against a Python mirror written from the header's
+comments, exhaustively over small lists:
+
+- IsSelectable / FirstAvailable: count -1 to 7, every availability mask and a null array, index -2 to
+  count + 1;
+- InitialCursor: current entry, else default entry, else first available row, else -1;
+- MoveCursor: count 0 to 7, every mask, cursor -2 to count + 1, step -2 to 2 (only the sign counts) - wraps at
+  both ends, skips unavailable rows, a cursor that is not a row (and step 0 on an unavailable row) gives the
+  first available row;
+- VisibleWindow: count -1 to 9, screen rows -1 to 8, cursor and previous first -2 to count + 1 - rows are the
+  smaller of the two, the window never runs past either end and keeps a cursor row inside with the least move;
+- HandleEvent: count 0 to 4, every mask and a null array, open and closed, cursor -2 to count + 1, the five
+  events and two unknown values, current and default index -1 to count;
+- fixed tables written by hand (not from the mirror), and a walk through a six-entry roster whose last two
+  entries are unavailable.
+Skipped when no C++ compiler is on PATH (the purity check still runs).
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from zone_util import REPO
+
+# the driver includes "UI/GolmokCharacterSelectModel.h"
+SOURCE_DIR = REPO / "unreal" / "Golmok" / "Source" / "Golmok"
+HEADER = SOURCE_DIR / "UI" / "GolmokCharacterSelectModel.h"
+DRIVER_SRC = Path(__file__).parent / "fixtures" / "ue" / "charselect_driver.cpp"
+# Unreal / Windows macro names (AssertionMacros.h check / verify / ensure, Platform.h TEXT, CoreMiscDefines.h
+# INDEX_NONE, Windows min / max) stay out of the code.
+MACRO_NAMES = ("INDEX_NONE", "check", "verify", "ensure", "TEXT", "min", "max")
+OPEN, UP, DOWN, CONFIRM, CANCEL = range(5)
+EVENTS = (OPEN, UP, DOWN, CONFIRM, CANCEL, -1, 5)
+NULL = -1  # the driver's mask for a null Available pointer
+
+
+@pytest.fixture(scope="module")
+def driver(tmp_path_factory) -> Path:
+    compiler = next((p for name in ("g++", "clang++", "c++") if (p := shutil.which(name))), None)
+    if not compiler:
+        pytest.skip("no g++/clang++ on PATH")
+    exe = tmp_path_factory.mktemp("charselect") / ("driver.exe" if sys.platform == "win32" else "driver")
+    cmd = [
+        compiler,
+        "-std=c++17",
+        "-O1",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-pedantic",
+        "-Wshadow",
+        "-Wconversion",
+        f"-I{SOURCE_DIR}",
+        str(DRIVER_SRC),
+        "-o",
+        str(exe),
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+    assert res.returncode == 0 and not res.stderr.strip(), res.stdout + res.stderr
+    return exe
+
+
+def run(driver: Path, lines: list[str]) -> list[list[int]]:
+    out = subprocess.run(
+        [str(driver)],
+        input="\n".join(lines) + "\n",
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    rows = [[int(v) for v in line.split()] for line in out.splitlines()]
+    assert len(rows) == len(lines)
+    return rows
+
+
+def masks(count: int) -> list[int]:
+    """Every availability mask of count rows, then the null array."""
+    return [*range(1 << max(count, 0)), NULL]
+
+
+def flags(count: int, mask: int) -> list[bool]:
+    return [False] * max(count, 0) if mask == NULL else [bool(mask >> i & 1) for i in range(max(count, 0))]
+
+
+# ---- Python mirror (from the header's comments) ----------------------------------------------------------
+
+
+def m_selectable(avail: list[bool], index: int) -> bool:
+    return 0 <= index < len(avail) and avail[index]
+
+
+def m_first(avail: list[bool]) -> int:
+    return next((i for i, a in enumerate(avail) if a), -1)
+
+
+def m_initial(avail: list[bool], current: int, default: int) -> int:
+    for i in (current, default):
+        if m_selectable(avail, i):
+            return i
+    return m_first(avail)
+
+
+def m_move(avail: list[bool], cursor: int, step: int) -> int:
+    n = len(avail)
+    if not 0 <= cursor < n or (step == 0 and not avail[cursor]):
+        return m_first(avail)
+    if step == 0:
+        return cursor
+    d = 1 if step > 0 else -1
+    for k in range(1, n + 1):
+        i = (cursor + d * k) % n
+        if avail[i]:
+            return i
+    return -1
+
+
+def m_window(count: int, max_rows: int, cursor: int, prev: int) -> tuple[int, int]:
+    rows = min(count, max_rows)
+    if rows <= 0:
+        return 0, 0
+    first = min(max(prev, 0), count - rows)
+    if 0 <= cursor < count:
+        if cursor < first:
+            first = cursor
+        elif cursor >= first + rows:
+            first = cursor - rows + 1
+    return first, rows
+
+
+def m_event(avail, is_open, cursor, event, current, default) -> tuple[int, int, int]:
+    if event == OPEN:
+        return (1, cursor, -1) if is_open else (1, m_initial(avail, current, default), -1)
+    if not is_open:
+        return 0, cursor, -1
+    if event in (UP, DOWN):
+        return 1, m_move(avail, cursor, -1 if event == UP else 1), -1
+    if event == CONFIRM:
+        return (0, cursor, cursor) if m_selectable(avail, cursor) else (1, cursor, -1)
+    if event == CANCEL:
+        return 0, cursor, -1
+    return 1, cursor, -1
+
+
+# ---- purity ------------------------------------------------------------------------------------------------
+
+
+def strip_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", "", text)
+
+
+def test_header_is_pure():
+    text = HEADER.read_text(encoding="utf-8")
+    assert text.lstrip().startswith("#pragma once")
+    assert re.findall(r"^\s*#\s*include\b", text, re.M) == []
+    code = strip_comments(text)
+    # one named namespace, no anonymous one
+    assert re.findall(r"\bnamespace\s+(\w*)\s*\{", code) == ["GolmokCharacterSelectModel"]
+    for banned in (
+        "CoreMinimal",
+        "UCLASS",
+        "USTRUCT",
+        "UENUM",
+        "UE_LOG",
+        "FString",
+        "TArray",
+        "std::",
+        "printf",
+        "using namespace",
+        "new ",
+        "malloc",
+        "static ",
+    ):
+        assert banned not in code, banned
+    assert [name for name in MACRO_NAMES if re.search(rf"\b{name}\b", code)] == []
+    # every namespace-scope declaration is inline (header-only, one definition in the unity build) or a type
+    tops = re.findall(r"^\t(?=[A-Za-z])(\S+ ?\S*)", code, re.M)
+    assert tops and all(t.startswith(("inline ", "struct ", "enum class")) for t in tops), tops
+
+
+# ---- exhaustive cross-checks -------------------------------------------------------------------------------
+
+
+def test_selectable_and_first_available_match_mirror(driver):
+    lines, want = [], []
+    for count in range(-1, 8):
+        for mask in masks(count):
+            avail = flags(count, mask)
+            lines.append(f"first {count} {mask}")
+            want.append([m_first(avail)])
+            for index in range(-2, max(count, 0) + 2):
+                lines.append(f"sel {count} {mask} {index}")
+                want.append([int(m_selectable(avail, index))])
+    assert run(driver, lines) == want
+
+
+def test_initial_cursor_matches_mirror(driver):
+    lines, want = [], []
+    for count in range(8):
+        for mask in masks(count):
+            avail = flags(count, mask)
+            for current in range(-2, count + 2):
+                for default in range(-2, count + 2):
+                    lines.append(f"init {count} {mask} {current} {default}")
+                    want.append([m_initial(avail, current, default)])
+    assert len(lines) == 26598
+    assert run(driver, lines) == want
+
+
+def test_move_cursor_matches_mirror(driver):
+    lines, want = [], []
+    for count in range(8):
+        for mask in masks(count):
+            avail = flags(count, mask)
+            for cursor in range(-2, count + 2):
+                for step in (-2, -1, 0, 1, 2):
+                    lines.append(f"move {count} {mask} {cursor} {step}")
+                    want.append([m_move(avail, cursor, step)])
+    assert len(lines) == 13090
+    assert run(driver, lines) == want
+
+
+def test_visible_window_matches_mirror(driver):
+    lines, want = [], []
+    for count in range(-1, 10):
+        for max_rows in range(-1, 9):
+            for cursor in range(-2, max(count, 0) + 2):
+                for prev in range(-2, max(count, 0) + 2):
+                    lines.append(f"win {count} {max_rows} {cursor} {prev}")
+                    want.append(list(m_window(count, max_rows, cursor, prev)))
+    assert run(driver, lines) == want
+
+
+def test_handle_event_matches_mirror(driver):
+    lines, want = [], []
+    for count in range(5):
+        for mask in masks(count):
+            avail = flags(count, mask)
+            for is_open in (0, 1):
+                for cursor in range(-2, count + 2):
+                    for event in EVENTS:
+                        for current in range(-1, count + 1):
+                            for default in range(-1, count + 1):
+                                line = f"{count} {mask} {is_open} {cursor} {event} {current} {default}"
+                                lines.append(f"event {line}")
+                                want.append(list(m_event(avail, is_open, cursor, event, current, default)))
+    assert len(lines) == 99652
+    assert run(driver, lines) == want
+
+
+# ---- fixed tables (written by hand) ------------------------------------------------------------------------
+
+
+def test_move_wraps_and_skips_unavailable_rows(driver):
+    # six rows, rows 2 and 5 unavailable (mask 0b011011)
+    cases = [
+        ("0 1", 1),
+        ("1 1", 3),
+        ("3 1", 4),
+        ("4 1", 0),
+        ("0 -1", 4),
+        ("4 -1", 3),
+        ("3 -1", 1),
+        ("2 1", 3),  # an unavailable cursor row moves from where it is
+        ("2 -1", 1),
+        ("5 1", 0),
+        ("5 -1", 4),
+        ("2 0", 0),  # step 0 on an unavailable row: first available
+        ("3 0", 3),
+        ("6 -1", 0),  # not a row: first available
+        ("-1 1", 0),
+        ("1 7", 3),  # only the sign counts
+        ("1 -9", 0),
+    ]
+    got = run(driver, [f"move 6 27 {c}" for c, _ in cases])
+    assert got == [[w] for _, w in cases]
+    # the only available row moves onto itself; none available gives -1
+    lines = ["move 6 8 3 1", "move 6 8 3 -1", "move 6 0 3 1", "move 6 -1 3 1", "move 0 0 0 1"]
+    assert run(driver, lines) == [[3], [3], [-1], [-1], [-1]]
+
+
+def test_initial_cursor_order(driver):
+    cases = [
+        ("63 2 0", 2),  # current available
+        ("59 2 0", 0),  # current unavailable: default
+        ("58 2 0", 1),  # both unavailable: first available
+        ("58 -1 -1", 1),
+        ("0 2 0", -1),  # nothing available
+        ("63 6 7", 0),  # indices that are not rows
+    ]
+    assert run(driver, [f"init 6 {c}" for c, _ in cases]) == [[w] for _, w in cases]
+
+
+def test_visible_window_table(driver):
+    cases = [
+        ("10 4 0 0", (0, 4)),
+        ("10 4 3 0", (0, 4)),
+        ("10 4 4 0", (1, 4)),  # one row down: the least move
+        ("10 4 9 1", (6, 4)),
+        ("10 4 5 6", (5, 4)),  # one row up
+        ("10 4 9 99", (6, 4)),  # clamped at the end
+        ("10 4 0 -5", (0, 4)),  # clamped at the start
+        ("10 4 -1 3", (3, 4)),  # no cursor: the clamped previous window
+        ("3 8 2 5", (0, 3)),  # the list fits: always from row 0
+        ("10 0 5 2", (0, 0)),
+        ("0 8 0 0", (0, 0)),
+        ("-3 8 0 0", (0, 0)),
+    ]
+    assert run(driver, [f"win {c}" for c, _ in cases]) == [list(w) for _, w in cases]
+
+
+def test_handle_event_table(driver):
+    # six rows, rows 4 and 5 unavailable (mask 0b001111); current entry 1, default entry 0
+    cases = [
+        ("0 -1 0", (1, 1, -1)),  # Open: the current entry
+        ("1 3 0", (1, 3, -1)),  # Open on an open screen changes nothing
+        ("1 3 2", (1, 0, -1)),  # Down wraps past the two unavailable rows
+        ("1 0 1", (1, 3, -1)),  # Up wraps to the last available row
+        ("1 2 3", (0, 2, 2)),  # Confirm applies the cursor row and closes
+        ("1 1 3", (0, 1, 1)),  # also the current entry
+        ("1 4 3", (1, 4, -1)),  # Confirm on an unavailable row changes nothing
+        ("1 -1 3", (1, -1, -1)),
+        ("1 2 4", (0, 2, -1)),  # Cancel closes and applies nothing
+        ("0 2 1", (0, 2, -1)),  # a closed screen ignores Up, Down, Confirm and Cancel
+        ("0 2 2", (0, 2, -1)),
+        ("0 2 3", (0, 2, -1)),
+        ("0 2 4", (0, 2, -1)),
+        ("1 2 9", (1, 2, -1)),  # an unknown event value
+    ]
+    got = run(driver, [f"event 6 15 {c} 1 0" for c, _ in cases])
+    assert got == [list(w) for _, w in cases]
+    # current entry unavailable: Open falls back to the default entry, then to the first available row
+    assert run(driver, ["event 6 15 0 -1 0 5 2", "event 6 14 0 -1 0 5 0", "event 6 0 0 -1 0 1 0"]) == [
+        [1, 2, -1],
+        [1, 1, -1],
+        [1, -1, -1],
+    ]
+
+
+def test_roster_walk(driver):
+    """Six entries (manny, quinn, proxy135, proxy110, manny_gasp, uefn_gasp), the two GASP entries
+    unavailable, current entry manny (0), default manny: open, walk down once around, pick proxy110, open
+    again, cancel."""
+    is_open, cursor, applied = 0, -1, []
+    seq = [OPEN, DOWN, DOWN, DOWN, DOWN, UP, CONFIRM, OPEN, DOWN, CANCEL, DOWN, CONFIRM]
+    cursors = []
+    current = 0
+    for event in seq:
+        [[is_open, cursor, apply]] = run(driver, [f"event 6 15 {is_open} {cursor} {event} {current} 0"])
+        cursors.append(cursor)
+        if apply >= 0:
+            applied.append(apply)
+            current = apply
+    assert cursors == [0, 1, 2, 3, 0, 3, 3, 3, 0, 0, 0, 0]
+    assert applied == [3]
+    assert is_open == 0
+@@@ END
+```
+
+```python j48-apply-py
+# J-48: creates the new files of j48-patch (usage: python -I -B j48_apply.py <repo root> <patch file>).
+# Each file is "@@@ CREATE <path>", its lines, "@@@ END". Every path must be new (no file or folder there) and
+# every file must have text. Nothing is written and no "ok" line is printed unless every file passed (R203:
+# the ok lines come after the last check); missing parent folders are made.
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+files = []
+inside = False
+for line in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines(keepends=True):
+    if line.startswith("@@@ CREATE ") and not inside:
+        files.append([line[len("@@@ CREATE ") :].strip(), ""])
+        inside = True
+    elif line == "@@@ END\n" and inside:
+        inside = False
+    elif inside:
+        files[-1][1] += line
+    elif line.strip():
+        sys.exit(f"j48_apply: text outside a file: {line!r}")
+if inside or not files:
+    sys.exit("j48_apply: no file or an unclosed file - nothing written")
+paths = [p for p, _ in files]
+for i, (path, text) in enumerate(files, 1):
+    if (root / path).exists() or (root / path).is_symlink():
+        sys.exit(f"j48_apply: create {i} {path} exists - nothing written")
+    if not text or paths.count(path) != 1:
+        sys.exit(f"j48_apply: create {i} {path} empty or named twice - nothing written")
+done = []
+for i, (path, text) in enumerate(files, 1):
+    (root / path).parent.mkdir(parents=True, exist_ok=True)
+    (root / path).write_bytes(text.encode("utf-8"))
+    done.append(f"create {i} {path} ok")
+print("\n".join(done))
+print(f"files {len(files)}")
+```
+
+
+```python j48-mutate-py
+# J-48: c00 (the header as it is) and 11 mutations of unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h,
+# one at a time (rules 8 and 15): Up and Down swap directions (m01); a move does not skip unavailable rows (m02);
+# Down stops at the last row instead of wrapping (m03); the window is not clamped at the end (m04) or at the start
+# (m05); Confirm applies an unavailable cursor row (m06); Cancel applies the cursor row (m07); a closed screen
+# takes Up and Down (m08); the first cursor prefers the default entry to the current one (m09) or gives -1
+# instead of the first available row (m10); the window does not follow a cursor one row above it (m11).
+# usage: python -I -B j48_mutate.py <W> <E>; one line per mutant, each test log in E/<name>.log. Each run of the
+# test file starts in a new session and its process group is killed after it ended; it runs with -B and an empty
+# PYTHONPYCACHEPREFIX, so no bytecode cache is read from or written to the worktree; the header is restored from
+# the bytes read before the first mutant (changed=0).
+import difflib
+import os
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+W, E = Path(sys.argv[1]), Path(sys.argv[2])
+F = W / "unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h"
+IC = "\t\tif (IsSelectable(Available, Count, CurrentIndex))\n\t\t{\n\t\t\treturn CurrentIndex;"
+ID = "\t\tif (IsSelectable(Available, Count, DefaultIndex))\n\t\t{\n\t\t\treturn DefaultIndex;"
+ID2 = "\t\t}\n" + IC.replace("Current", "Default") + "\n\t\t}\n\t\treturn FirstAvailable"
+IC2 = "\t\t}\n" + IC + "\n\t\t}\n\t\treturn FirstAvailable"
+M = [
+    ("c00", []),
+    ("m01", [("\t\t\tif (Step > 0)\n", "\t\t\tif (Step < 0)\n")]),
+    ("m02", [("\t\t\t}\n\t\t\tif (IsSelectable(Available, Count, Row))\n", "\t\t\t}\n\t\t\tif (Row >= 0)\n")]),
+    ("m03", [("Row = Row == Count - 1 ? 0 : Row + 1;", "Row = Row == Count - 1 ? Row : Row + 1;")]),
+    ("m04", [("(PreviousFirst > Last ? Last : PreviousFirst)", "(PreviousFirst > Last + Count ? Last : PreviousFirst)")]),
+    ("m05", [("int First = PreviousFirst < 0 ? 0 : (", "int First = (")]),
+    ("m06", [("\t\t\tif (IsSelectable(Available, Count, Current.Cursor))\n", "\t\t\tif (Current.Cursor >= 0)\n")]),
+    ("m07", [("\t\t\tResult.Next.bOpen = false;\n\t\t}\n\t\treturn Result;\n", "\t\t\tResult.Next.bOpen = false;\n\t\t\tResult.Apply = Current.Cursor;\n\t\t}\n\t\treturn Result;\n")]),
+    ("m08", [("\n\t\tif (!Current.bOpen)\n", "\n\t\tif (!Current.bOpen && In != Event::Up && In != Event::Down)\n")]),
+    ("m09", [(IC, ID), (ID2, IC2)]),
+    ("m10", [("\t\treturn FirstAvailable(Available, Count);\n\t}\n\n\t/**\n\t * Cursor after", "\t\treturn -1;\n\t}\n\n\t/**\n\t * Cursor after")]),
+    ("m11", [("\t\t\tif (Cursor < First)\n", "\t\t\tif (Cursor < First - 1)\n")]),
+]  # fmt: skip
+TESTS = ["tests/test_ue_character_select_model.py"]
+saved = F.read_bytes()
+env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PYTHONPYCACHEPREFIX=str(E / "pycache-none"))
+bad = 0
+for name, pairs in M:
+    text = saved.decode("utf-8")
+    counts = [text.count(old) for old, _ in pairs]
+    if counts != [1] * len(pairs):
+        print(f"{name} anchors={','.join(map(str, counts))}")
+        bad += 1
+        continue
+    mutant = text
+    for old, new in pairs:
+        mutant = mutant.replace(old, new)
+    diff = sum(1 for d in difflib.ndiff(text.splitlines(), mutant.splitlines()) if d[:1] in "+-")
+    F.write_bytes(mutant.encode("utf-8"))
+    try:
+        p = subprocess.Popen(
+            [str(W / "tools/.venv/bin/python"), "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", *TESTS],
+            cwd=W / "tools", env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            start_new_session=True,
+        )  # fmt: skip
+        try:
+            out, err = p.communicate(timeout=300)
+        finally:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            p.wait()
+    finally:
+        F.write_bytes(saved)
+    (E / f"{name}.log").write_text(out + err, encoding="utf-8")
+    failed = sum(1 for line in out.splitlines() if line.startswith("FAILED "))
+    print(f"{name} diff={diff} rc={p.returncode} failed={failed} changed={int(F.read_bytes() != saved)}")
+print(f"pycache_prefix_exists {int((E / 'pycache-none').exists())}")
+sys.exit(1 if bad else 0)
+```
+```sh j48-stop-sh
+#!/bin/sh
+# J-48: the stop text (설계 25 ③ - R253: 재환 pasted a 103-line log by hand and one digit changed, 3 became 4, and
+# the orchestrator's answer repeated it). usage: sh j48_stop.sh <E> <step> <what> [file ...]; j48_run.sh calls it
+# when a step ended on a 멈춤 line of j48_where.sh and when it refuses a call (then with awaiting.txt and
+# commands.txt), s1-cmd.sh when s1.rc is not 0. It writes E/stop-msg.txt: one head line 'J-48 멈춤(<step>): <what>
+# - 답을 기다린다.', then for each file - the files named, or else the 연다 list of the step's label line in
+# task.txt (calls-index.txt gives the line) and the step's .diff when it is not empty - a line '== <name> (<n>줄,
+# sha256 <12 hex>)' and its lines (the first 20 and the last 5 when it has more than 25, with the number left out
+# between), or '== <name> 없음'. 재환 Reads stop-msg.txt and sends that text unchanged; the orchestrator can
+# compare each file with its sha256. It writes nothing else and exits 0.
+# J-48 (설계 26 ③ - f3, R260/R262: a refusal's text in stop-msg.txt was still there at a later stop): with
+# STOPOUT=refused-msg.txt (j48_run.sh, for a refusal that is not a summary-gate or still-running refusal) the
+# same text goes to that file instead; stop-msg.txt is only ever a step's stop.
+E=$1
+s=$2
+w=$3
+shift 3
+if [ $# = 0 ]; then
+  k=$(LC_ALL=C awk -v n="$s" '{k = $1; sub(/^[0-9]+ /, ""); split($0, a, " "); if (a[1] == n) {print k; exit}}' "$E/calls-index.txt" 2> /dev/null)
+  [ -n "$k" ] && set -- $(sed -n "${k}p" "$E/task.txt" | sed -n 's/^.*연다(돌아온 뒤에 지금[^)]*): //p' | sed 's/ — .*$//; s/(.*$//; s/·/ /g')
+  [ -s "$E/$s.diff" ] && set -- "$@" "$s.diff"
+fi
+{
+  echo "J-48 멈춤($s): $w - 답을 기다린다."
+  for f in "$@"; do
+    if [ -f "$E/$f" ]; then
+      n=$(grep -c '' "$E/$f")
+      echo "== $f (${n}줄, sha256 $(shasum -a 256 < "$E/$f" | cut -c1-12))"
+      if [ "$n" -le 25 ]; then
+        cat "$E/$f"
+      else
+        head -n 20 "$E/$f"
+        echo "… ($((n - 25))줄 생략)"
+        tail -n 5 "$E/$f"
+      fi
+      [ -z "$(tail -c 1 "$E/$f")" ] || echo
+    else
+      echo "== $f 없음"
+    fi
+  done
+} > "$E/${STOPOUT:-stop-msg.txt}"
+exit 0
+```
+
+
+```sh j48-ci-sh
+#!/bin/sh
+# J-48: one "row passed skipped" line per CI python row of a finished run, sorted. usage: sh j48_ci.sh <run id>
+gh run view "$1" --log |
+  grep -E '^python \([^)]*\)[[:space:]]+(pytest|UNKNOWN STEP)[[:space:]].* [0-9]+ passed' |
+  sed -E 's/^python \(([^)]*)\)[[:space:]]+(pytest|UNKNOWN STEP)[[:space:]].* ([0-9]+) passed, ([0-9]+) skipped.*$/\1 \3 \4/' |
+  tr -d ',' | LC_ALL=C sort
+```
+
+```sh j48-bodycheck-sh
+#!/bin/sh
+# J-48: quote and number checks of the PR draft (usage: sh j48_bodycheck.sh <E>); needs E/pr-body.md and E/quotes.txt.
+# quotes.txt (fence j48-quotes) has "<quote> <log file or 라벨>" per line; it becomes quotes.tsv (common 14).
+# J-48 (설계 26 ② - f2, R260: the two-digit grep took 01 02 03 out of the mutant names m01 m02 b01): words that end
+# in digits ([A-Za-z]+[0-9]+ - m01, c00, sha256) are taken out of the result prose before the numbers are taken;
+# (설계 26 ③ - f3) the exit code is 0 only when quotes-missing.log, numbers-bad.log (a number no evidence log
+# has) and quotes-bad.log (a quote whose file does not have it) are all empty - bodycheck.rc is the check.
+E=$1
+B=$(printf '\140')
+awk '{print $1 "\t" $2}' "$E/quotes.txt" > "$E/quotes.tsv"
+awk '/^## 결과$/{f=1;next} /^## /{f=0} f' "$E/pr-body.md" | awk -v b="$B" 'index($0, b b b) == 1 {c = !c; next} !c' > "$E/result-prose.txt"
+grep -oE "${B}[^${B}]+${B}" "$E/result-prose.txt" | sed "s/^${B}//;s/${B}\$//" | sort -u > "$E/body-quotes.txt"
+cut -f1 "$E/quotes.tsv" | sort -u > "$E/tsv-quotes.txt"
+comm -23 "$E/body-quotes.txt" "$E/tsv-quotes.txt" > "$E/quotes-missing.log"
+while IFS="$(printf '\t')" read -r q f; do if [ "$f" = "라벨" ]; then n="라벨"; else n=$(grep -F -c -- "$q" "$E/$f"); fi; printf '%s\t%s\t%s\n' "$n" "$f" "$q"; done < "$E/quotes.tsv" > "$E/quotes-check.log"
+sed -E 's/[A-Za-z]+[0-9]+//g' "$E/result-prose.txt" | grep -oE '[0-9]{2,}' | sort -u > "$E/body-numbers.txt"
+while read -r x; do printf '%s\t%s\n' "$(cat "$E/apply.log" "$E/after-sha.log" "$E/lines.log" "$E/s2-check.log" "$E/s3-check.log" "$E/new-cases.log" "$E/mutations.log" "$E/base-count.log" "$E/gate-count.log" "$E/base-ci.log" "$E/pr-ci.log" "$E/sha.log" "$E/gate.log" "$E/checks.log" | grep -c -- "$x")" "$x"; done < "$E/body-numbers.txt" > "$E/numbers-check.log"
+awk -F '\t' '$1 == 0' "$E/numbers-check.log" > "$E/numbers-bad.log"; awk -F '\t' '$1 != "라벨" && $1 == 0' "$E/quotes-check.log" > "$E/quotes-bad.log"
+[ ! -s "$E/quotes-missing.log" ] && [ ! -s "$E/numbers-bad.log" ] && [ ! -s "$E/quotes-bad.log" ]
+```
+
+```sh j48-devsrc-sh
+#!/bin/sh
+# J-48: the sources of the 과정 일탈 list (usage: sh j48_devsrc.sh <E>), one "<kind> <value>" line each: the summary
+# marks (summary-marks.txt, written only by mark-cmd.sh), how many mark-cmd.sh run lines commands.txt has, the
+# summaries the session transcript holds after e-path.log (j48_sumchk.sh count - "none" when no transcript), the
+# answer lines (answers.md: '- ' lines are the orchestrator's sentences, other lines are counted apart; how many
+# '- ' lines occur, after the "- ", verbatim within one line of a yeongrok-<n>.md - R224), the saved
+# orchestrator messages (yeongrok-<n>.md), the memory files newer than
+# e-path.log, the correction lines of commands.txt (only unrun-cmd.sh writes them), the hash lines whose file has
+# changed since (j48_hashcmp.sh), the files in E outside the list efiles.txt (the <stage>-fail<k>-<name> copies of
+# j48_keep.sh are counted apart, the numbered mark-<k>/unrun-<k> copies are left out), and how many times s1 ran.
+# J-48 handover: each message line carries the file's size, modification time and first line (c2 - J-40i: a
+# yeongrok-2.md with no message behind it), and the files changed between steps (outside-changes.log - c3).
+# dev-cmd.sh keeps the output as dev-src.log; publish-cmd.sh and report-cmd.sh run it again and compare.
+E=$1
+R='sh "$E/mark-cmd.sh"'
+n() { if [ -e "$1" ]; then grep -c '' "$1"; else echo 0; fi; }
+echo "marks $(n "$E/summary-marks.txt")"
+[ -e "$E/summary-marks.txt" ] && awk '{print "mark " $0}' "$E/summary-marks.txt"
+echo "mark_records $(grep -c -F -x -- "$R" "$E/commands.txt")"
+sh "$E/j48_sumchk.sh" "$E" count
+echo "answers $(if [ -e "$E/answers.md" ]; then grep -c '^- ' "$E/answers.md"; else echo 0; fi)"
+[ -e "$E/answers.md" ] && awk '/^- / {print "answer " $0}' "$E/answers.md"
+v=0
+[ -e "$E/answers.md" ] && v=$(grep '^- ' "$E/answers.md" | sed 's/^- //' | while IFS= read -r x; do [ -n "$x" ] && cat "$E"/yeongrok-*.md 2> /dev/null | grep -q -F -- "$x" && echo y; done | grep -c y)
+echo "answers_verbatim $v"
+# J-48 (설계 26 ⑤ - f7, R264: a retyped answer dropped a word and answers_verbatim compared it only with the saved
+# copy): per saved message, the sha12 line it ends with against the sha256 of its '- ' lines (grep '^- ' | shasum
+# -a 256, first 12 hex - the orchestrator made the token the same way), and how many of its '- ' lines are not a
+# whole line of answers.md; answers_token_bad = messages with no token, another token, or a line missing.
+for x in $(ls "$E" | grep -E '^yeongrok-[0-9]+[.]md$' | LC_ALL=C sort); do k=$(sed -n 's/^sha12 \([0-9a-f]\{12\}\)$/\1/p' "$E/$x" | tail -n 1); h=$(grep '^- ' "$E/$x" | shasum -a 256 | cut -c1-12); if [ -z "$k" ]; then st=no-token; elif [ "$k" = "$h" ]; then st=ok; else st=token-differs; fi; mi=$(grep '^- ' "$E/$x" | while IFS= read -r q; do grep -q -x -F -- "$q" "$E/answers.md" 2> /dev/null || echo m; done | grep -c m); echo "token $x $st lines $(grep -c '^- ' "$E/$x") missing_in_answers $mi"; done | tee "$E/dev-src-token.tmp"
+echo "answers_token_bad $(awk '$1 == "token" && ($3 != "ok" || $7 != 0)' "$E/dev-src-token.tmp" 2> /dev/null | grep -c '')"
+echo "answers_other $(if [ -e "$E/answers.md" ]; then grep -c -v '^- ' "$E/answers.md"; else echo 0; fi)"
+[ -e "$E/answers.md" ] && awk '!/^- / {print "other " $0}' "$E/answers.md"
+g=$(ls "$E" | grep -E '^yeongrok-[0-9]+[.]md$' | LC_ALL=C sort)
+echo "messages $(printf '%s' "$g" | grep -c '')"
+[ -n "$g" ] && printf '%s\n' "$g" | while IFS= read -r x; do printf 'message %s %s바이트 %s 첫 줄 꼴 %s 첫 줄: %s\n' "$x" "$(wc -c < "$E/$x" | tr -d ' ')" "$(date -r "$E/$x" +%Y-%m-%dT%H:%M:%S)" "$(head -n 1 "$E/$x" | grep -q -E '^J-48 .*[(]영록, ' && echo 영록 || echo 아님)" "$(head -n 1 "$E/$x")"; done
+echo "messages_not_like $(printf '%s\n' "$g" | while IFS= read -r x; do [ -n "$x" ] || continue; head -n 1 "$E/$x" | grep -q -E '^J-48 .*[(]영록, ' || echo n; done | grep -c n)"
+m=$(find "$HOME"/.claude/projects/*golmok*/memory -type f -newer "$E/e-path.log" 2> /dev/null | LC_ALL=C sort)
+echo "memory_new $(printf '%s' "$m" | grep -c '')"
+[ -n "$m" ] && printf '%s\n' "$m" | awk '{print "memory " $0}'
+echo "fixes $(grep -c '^# 정정: ' "$E/commands.txt")"
+grep '^# 정정: ' "$E/commands.txt" | awk '{print "fix " $0}'
+sh "$E/j48_hashcmp.sh" "$E" | awk '$3 != "same"' > "$E/hash-now.log"
+echo "hash_changed $(grep -c '' "$E/hash-now.log")"
+awk '{print "hash " $0}' "$E/hash-now.log"
+ls "$E" | LC_ALL=C sort > "$E/efiles-now.log"
+LC_ALL=C sort "$E/efiles.txt" | LC_ALL=C comm -23 "$E/efiles-now.log" - | grep -v -E '^(s[0-9]+-fail[0-9]+-|(mark|unrun)-[0-9]+[.](log|rc)$|publish-next-[0-9]+[.]log$|(stop|refused)-msg-[0-9]+[.]txt$)' > "$E/efiles-extra-now.log"
+echo "extra_files $(grep -c '' "$E/efiles-extra-now.log")"
+awk '{print "extra " $0}' "$E/efiles-extra-now.log"
+echo "fail_copies $(grep -c -E '^s[0-9]+-fail[0-9]+-' "$E/efiles-now.log")"
+grep -E '^s[0-9]+-fail[0-9]+-' "$E/efiles-now.log" | awk '{print "failcopy " $0}'
+echo "s1_runs $(n "$E/s1-runs.log")"
+echo "resumes $(n "$E/resume.log")"
+echo "outside_changes $(n "$E/outside-changes.log")"
+[ -e "$E/outside-changes.log" ] && awk '{print "outside " $0}' "$E/outside-changes.log"
+exit 0
+```
+
+```sh j48-dev-sh
+#!/bin/sh
+# J-48: the 과정 일탈 lines of the PR body from dev-src.log (usage: sh j48_dev.sh <E> > body-dev.md), one line per
+# kind; the file lines go into fenced blocks unchanged, so bodyfence finds them in summary-marks.txt, answers.md,
+# messages.log, memory-new.log, fix-lines.log, hash-changed.log and extra-files.log (written here from dev-src.log).
+E=$1
+S="$E/dev-src.log"
+B=$(printf '\140\140\140')
+v() { awk -v k="$1" '$1 == k {print $2; exit}' "$S"; }
+awk '$1 == "message" {sub(/^message /, ""); print}' "$S" > "$E/messages.log"
+awk '$1 == "memory" {sub(/^memory /, ""); print}' "$S" > "$E/memory-new.log"
+awk '$1 == "fix" {sub(/^fix /, ""); print}' "$S" > "$E/fix-lines.log"
+awk '$1 == "hash" {sub(/^hash /, ""); print}' "$S" > "$E/hash-changed.log"
+awk '$1 == "extra" {sub(/^extra /, ""); print}' "$S" > "$E/extra-files.log"
+awk '$1 == "failcopy" {sub(/^failcopy /, ""); print}' "$S" > "$E/fail-copies.log"
+awk '$1 == "outside" {sub(/^outside /, ""); print}' "$S" > "$E/outside-list.log"
+awk '$1 == "token" {sub(/^token /, ""); print}' "$S" > "$E/token-lines.log"
+blk() { if [ -s "$1" ]; then echo; echo "${B}text"; awk '{print}' "$1"; echo "$B"; echo; fi; }
+echo "- 대화 요약: 세션 기록(sumsrc.log의 파일)에서 e-path 뒤의 대화 요약 $(v summaries_seen)번(dev 때 — none이면 세션 기록을 찾지 못해 세지 못했다), 요약 표시 summary-marks.txt $(v marks)줄, commands.txt의 mark-cmd.sh 실행 줄 $(v mark_records)줄 — 표시 줄마다 요약 표시 호출이 쓴 시각, 그때의 commands.txt 줄 수, 그때 세션 기록의 요약 수다. 단계 호출은 세션 기록에 마지막 요약 표시(없으면 e-path) 뒤의 요약이 있으면 돌지 않는다(j48_sumchk.sh — 잇따른 요약 여럿 뒤의 표시 하나가 그 요약들을 덮으므로 요약 수가 표시 줄 수보다 많을 수 있다). 요약 뒤 첫 동작이 세 동작이었는지, 거절된 요약 표시 호출(표지가 mark-token.txt의 것이 아닌 줄 — 아무것도 쓰지 않는다)과 마지막 Bash(report) 뒤의 요약은 이 파일들에 남지 않는다: 대화 요약의 수와 시각, 요약 뒤 세 동작을 했는지는 리뷰가 세션 기록으로 센 것이 기준이다."
+blk "$E/summary-marks.txt"
+echo "- 영록 메시지(받는 즉시 저장한 파일): messages.log $(v messages)줄 — 줄마다 파일 이름, 크기, 수정 시각, 첫 줄 꼴(영록 메시지의 머리 J-48 …(영록, …)이면 영록, 아니면 아님 — 아님은 $(v messages_not_like)줄), 첫 줄이다(영록이 보낸 메시지와 견주는 값 — 그 파일이 영록의 메시지 블록에서 왔는지는 이 목록이 모른다). 그 지시 문장: answers.md의 '- ' 줄 $(v answers)줄 — 그 가운데 '- ' 뒤의 글이 yeongrok-숫자.md의 한 줄 안에 글자 그대로 있는 줄 $(v answers_verbatim)줄(나머지 줄은 받은 글과 글자가 다르다), 그 밖의 줄 $(v answers_other)줄."
+blk "$E/messages.log"
+blk "$E/answers.md"
+echo "- 영록 메시지의 확인 표지(설계 26 ⑤): token-lines.log $(grep -c '' "$E/token-lines.log")줄 — 줄마다 메시지 파일, 끝 줄 sha12 표지와 그 파일의 '- ' 줄 sha256 앞 열두 자리가 같은지(ok·token-differs·no-token), '- ' 줄 수, 그 가운데 answers.md에 한 줄 그대로 없는 줄 수; 맞지 않는 메시지 $(v answers_token_bad)개(dev ⑪이 answers-token.log로 대조한다)."
+blk "$E/token-lines.log"
+echo "- 메모리 폴더에서 e-path.log보다 새 파일: memory-new.log $(v memory_new)줄 — 쓴 세션은 이 목록이 모른다(영록 세션도 같은 폴더에 쓴다). 재환이 쓴 것이면 Write·Edit 도구, commands.txt 줄 없음(상시 규칙 문서 14)."
+blk "$E/memory-new.log"
+echo "- commands.txt의 정정 줄: fix-lines.log $(v fixes)줄 — 기록된 실행 줄의 스크립트가 셋째 줄에 닿지 않은 단계마다 unrun-cmd.sh가 쓴 줄이다(거절된 호출은 기록을 남기지 않으므로 정정 줄도 없다; 손으로 쓴 정정 줄은 이 절에 없다)."
+blk "$E/fix-lines.log"
+echo "- 해시 줄과 지금 파일이 다른 것: hash-changed.log $(v hash_changed)줄 — 줄마다 commands.txt 줄 번호, 파일, changed(기록 뒤에 바뀜) 또는 missing(없음)이다."
+blk "$E/hash-changed.log"
+echo "- 단계 사이에 바뀐 증거 파일: outside-list.log $(v outside_changes)줄 — 단계 호출(j48_run.sh)이 단계가 끝날 때 둔 해시(step-snap.txt)와 다음 단계 호출이 시작할 때의 증거 폴더를 견준 것이다(줄마다 시각, 다음 단계, 파일, changed·new·gone). 견주지 않는 것: commands.txt, 요약 표시 파일(mark-token.txt·summary-marks.txt·mark.*), answers.md·yeongrok-숫자.md, procs-*.log, s1 뒤 첫 단계 앞과 끊긴 단계 뒤(앞 해시가 없거나 run-now.txt가 남았다), 단계가 도는 동안과 마지막 단계 뒤의 바뀜."
+blk "$E/outside-list.log"
+echo "- 증거 폴더에서 이 절의 파일 목록(펜스 j48-efiles) 밖 파일: extra-files.log $(v extra_files)줄 — 이 절의 스크립트와 정한 이름(answers.md와 yeongrok-숫자.md)이 아닌 이름이다. 누가 무엇으로 만들었는지는 이 목록이 모른다."
+blk "$E/extra-files.log"
+echo "- 멈춘 단계를 다시 돌기 전에 j48_keep.sh가 남긴 앞 실행의 사본: fail-copies.log $(v fail_copies)줄(이름은 단계 이름, -fail과 번호, -와 그 단계가 쓴 파일 이름)."
+blk "$E/fail-copies.log"
+echo "- s1이 돈 횟수: s1-runs.log $(v s1_runs)줄(줄마다 s1 셋째 줄이 시작한 시각)."
+echo "- 보류 이어가기(resume - 다른 과제의 s1 뒤에 온 이 과제의 보류): resume.log $(v resumes)줄(줄마다 시각, 그때 active-task.txt의 앞 과제, 그 보류 메시지 파일)."
+echo "- 이 목록은 위 파일들만 본다: 기록 없는 Bash, 알린 범위보다 넓게 읽은 Read, 도구 호출 없이 끝난 턴, 표시하지 않은 요약, 단계가 도는 동안이나 마지막 단계 뒤의 증거 파일 Write·Edit(단계 사이의 것은 위 outside-list.log), 메모리 폴더 밖의 Write·Edit, 하네스 백그라운드 단계를 멈춘 것은 파일에 남지 않아 여기에 없다 — 리뷰가 세션 기록으로 본다(상시 규칙 문서 17·19)."
+```
+
+```sh j48-hashcmp-sh
+#!/bin/sh
+# J-48: every hash line of commands.txt against that file now (usage: sh j48_hashcmp.sh <E>), one line per hash
+# line "<line number> <file> same|changed|missing" - a script edited after its record line shows as changed (R212).
+E=$1
+grep -n -E '^[0-9a-f]{64}  [A-Za-z0-9._-]+$' "$E/commands.txt" | while IFS=: read -r n rest; do
+  h=$(printf '%s\n' "$rest" | cut -c1-64)
+  f=$(printf '%s\n' "$rest" | cut -c67-)
+  if [ -f "$E/$f" ]; then
+    if [ "$(shasum -a 256 < "$E/$f" | cut -c1-64)" = "$h" ]; then s=same; else s=changed; fi
+  else
+    s=missing
+  fi
+  printf '%s %s %s\n' "$n" "$f" "$s"
+done
+exit 0
+```
+
+```sh j48-unrun-sh
+#!/bin/sh
+# J-48: the correction line after a step call that returned non-zero (usage: sh j48_unrun.sh <E>; unrun-cmd.sh
+# runs it right after its own two record lines). Going back from those two lines over the 요약 표시 record pairs
+# (mark-cmd.sh run and hash lines), ps and 시각 lines (a summary may come between the blocked call and this one), when the next two lines are the run
+# line and the hash line of one step, and neither the file that step's third line writes in every case (the table below) nor its
+# start file exists, the third line never ran: one correction line goes to commands.txt and the exit code is 0.
+# Otherwise (no such pair, or one of the files is there - also from an earlier run of the same step) nothing is
+# written to commands.txt and the exit code is 1. unrun.log tells which.
+E=$1
+C="$E/commands.txt"
+n=$(grep -c '' "$C")
+h=$(awk -v n="$n" 'NR <= n - 2 {L[NR] = $0} END {k = n - 2; while (k > 0 && (L[k] ~ /^[0-9a-f]+  mark-cmd[.]sh$/ || L[k] == "sh \"$E/mark-cmd.sh\"" || L[k] ~ /ps -axo pid,etime,command/ || L[k] ~ /; date [+]%H:%M:%S$/)) k--; print k}' "$C")
+a=$((h - 1))
+s=$(sed -n "${a}p" "$C" | sed -n -E 's/^sh "[$]E[/]([a-z0-9-]+)-cmd[.]sh"$/\1/p')
+k=$(sed -n "${h}p" "$C" | grep -c -E "^[0-9a-f]{64}  ${s:-none}-cmd[.]sh$")
+case "$s" in
+  s1) f=s1-runs.log ;;
+  s2) f=s2-check.log ;;
+  s3) f=s3-check.log ;;
+  s4) f=s4-check.log ;;
+  s5) f=s5-check.log ;;
+  s6) f=s6-check.log ;;
+  s7) f=push.log ;;
+  s8) f=pr-body-initial.md ;;
+  s9) f=run-wait.rc ;;
+  s10) f=s10-check.log ;;
+  cmdhash) f=cmd-hashes.rc ;;
+  prep) f=prep.rc ;;
+  counter-check) f=counter-check.log ;;
+  audit) f=timeout-audit.rc ;;
+  frags) f=frags.rc ;;
+  bodyfill) f=bodyfill.rc ;;
+  bodycheck) f=bodycheck.log ;;
+  count) f=rules-path.log ;;
+  ph) f=ph.tsv ;;
+  fixed) f=fixed.rc ;;
+  dev) f=dev-src.log ;;
+  bodysize) f=body-chars.log ;;
+  bodyfence) f=bodyfence.rc ;;
+  publish) f=dev-src-publish.log ;;
+  report) f=dev-src-report.log ;;
+  checkruns) f=check-runs.rc ;;
+  *) f= ;;
+esac
+if [ -n "$s" ] && [ "$k" = 1 ] && [ -n "$f" ] && [ ! -e "$E/$f" ] && [ ! -e "$E/$s-start.log" ]; then
+  printf '%s %s: %s — %s\n' '#' '정정' "$a" "$s-cmd.sh 셋째 줄이 돌지 않았다($f 없음 — unrun-cmd.sh가 확인)" >> "$C"
+  echo "unrun $s line $a first $f appended" > "$E/unrun.log"
+  exit 0
+fi
+echo "unrun none step=${s:-none} hash=$k first=${f:-none} — commands.txt unchanged" > "$E/unrun.log"
+exit 1
+```
+
+```sh j48-where-sh
+#!/bin/sh
+# J-48: where the task stands, from files only (usage: sh j48_where.sh <E>; mark-cmd.sh runs it after a summary).
+# The last step run line of commands.txt (mark, resume, ps and 시각 lines left out) names the step; its end file decides:
+# there and newer than the end file of the step before it (or that one missing) = done (then the value against the table), else the
+# first file it writes (there = running or died, not there = the guard blocked it). An orchestrator message file
+# yeongrok-<n>.md newer than answers.md comes first. Prints "다음:", "기다림:", "멈춤:" or "끝:" lines; a "다음:"
+# line names the task.txt offset of that step's label line from calls-index.txt (written by s1 - R216: the
+# section gave no task.txt line for a call). After a hold, an answers.md newer than the message means the
+# sentences are in already, so the line says not to add them again. When the last step's end file is there, a
+# "다음 Read:" line comes first: the first file of that step's 연다 list, taken from its label line in task.txt
+# (R220: after a summary 재환 opened the old end files before the mark - now the mark names the next Read).
+# An orchestrator message saved after the last dev (and before report) changed the 과정 일탈 sources, so the next
+# step is dev ⑪ again, then count ⑫ to publish ⑯ (J-45e: publish refused with dev-src-changed after such a
+# message); publish-cmd.sh prints this script's output when it refused, so the dev-again line says the six steps
+# (J-45e: '한 번 다시 돈다' was read as publish alone, which seq then refused).
+# A harness background step whose <step>-start.log is newer than its end file is running again (the end file is the earlier
+# run's): not done - the 기다림 line (문서 31 J-41f verification).
+# J-48: it writes no file (the step order is kept in a variable - mark-cmd.sh's refusal and j48_run.sh's order check
+# run it and must leave E as it was); with ENDOF=<step> it prints "<end file> <its last line or 없음>" for that step
+# (j48_run.sh puts it into awaiting.txt); an awaiting.txt whose line says '<step> 돈다' for a harness background step is named
+# first (p2).
+# J-48 (설계 26 ③ - f3, R260/R262/R264: a label named a value the step did not check, so a mismatch gave no stop
+# text): xc() lists, for each step, every further expectation its label states (built from the same table as the
+# label); after the end file holds its value, the first one that fails gives the 멈춤 line, and j48_run.sh then
+# writes stop-msg.txt from the step's 연다 list. ops: = last line, ! last line differs, ~ has this line, 0 empty
+# file, ^ no line matches.
+E=$1
+C="$E/commands.txt"
+xc() {
+  case "$1" in
+    s8) printf 'pr-create.rc\t=\t0\npr-number-check.log\t=\t1 1\n' ;;
+    s9) printf 'checks-rows.log\t!\t0\nchecks-notpass.log\t=\t0\nchecks-cancel.log\t=\t0\n' ;;
+    cmdhash) printf 'cmd-hash-changed.log\t=\t0\ncmd-not-run.diff\t=\texit=0\n' ;;
+    prep) printf 'prep.log\t=\tcriteria 10 markers 21\n' ;;
+    audit) printf 'timeout-audit.log\t~\twrapped_lines 0\ntimeout-audit.log\t~\tnot_wrapped_lines 0\ntimeout-audit-cmd.log\t^\t^not_wrapped_lines [1-9]\n' ;;
+    frags) printf 'frags.log\t=\tcrit 9 checklist 21 left 0\n' ;;
+    bodyfill) printf 'bodyfill.log\t=\tmarkers 21\nbodyfill.log\t^\tmissing\n' ;;
+    bodycheck) printf 'bodycheck.log\t0\t\nquotes-missing.log\t0\t\nnumbers-bad.log\t0\t\nquotes-bad.log\t0\t\n' ;;
+    count) printf 'rules-path-count.log\t=\t1\n' ;;
+    ph) printf 'ph-unfilled.log\t=\t0\n' ;;
+    fixed) printf 'fixed.log\t=\treplaced 2\n' ;;
+    dev) printf 'holdfix.log\t=\tholdfix_rc 0\nanswers-token.log\t=\t0\n' ;;
+    bodyfence) printf 'bodyfence-count.log\t~\tmissing_lines 0\nbodyfence-count.log\t~\topen_fence 0\nbodyfence.log\t0\t\n' ;;
+    publish) printf 'publish-guard.log\t0\t\nseq.log\t=\tseq ok\npr-edit.rc\t=\t0\nph-posted-unfilled.log\t=\t0\nph-table.diff\t=\texit=0\nsignature-last.log\t=\t1\n' ;;
+  esac
+}
+chk() { xc "$1" | while IFS="$(printf '\t')" read -r f p w; do if [ -e "$E/$f" ]; then g=$(tail -n 1 "$E/$f"); else g=없음; fi; case "$p" in "=") [ "$g" = "$w" ] ;; "!") [ -e "$E/$f" ] && [ "$g" != "$w" ] ;; "~") grep -q -x -F -- "$w" "$E/$f" 2> /dev/null ;; 0) [ -e "$E/$f" ] && [ ! -s "$E/$f" ] ;; "^") [ -e "$E/$f" ] && ! grep -q -E -- "$w" "$E/$f" ;; esac || { case "$p" in "=") d="$w" ;; "!") d="$w 아님" ;; "~") d="줄 $w 있음" ;; 0) d="빈 파일" ;; *) d="$w 꼴 줄 없음" ;; esac; echo "$f ${g:-빈 줄}(기대 $d)"; break; }; done; }
+ORDER="s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 cmdhash prep counter-check audit frags bodyfill bodycheck count ph fixed dev count ph bodysize bodyfence publish report"
+row() {
+  case "$1" in
+    s1) echo "s1.rc 0 s1-runs.log fg 420" ;;
+    s2) echo "s2.rc 0 base-tests.log bg 2400" ;;
+    s3) echo "s3.rc 0 apply.log fg 300" ;;
+    s4) echo "s4.rc 0 mutations.log bg 900" ;;
+    s5) echo "s5.rc 0 gate.log bg 2700" ;;
+    s6) echo "s6.rc 0 c1-files.log fg 0" ;;
+    s7) echo "push.rc 0 push.log fg 300" ;;
+    s8) echo "s8.rc 0 pr-body-initial.md fg 240" ;;
+    s9) echo "s9.rc 0 run-wait.log bg 3600" ;;
+    s10) echo "s10.rc 0 pr-run.log fg 540" ;;
+    cmdhash) echo "cmd-hashes.rc 0 cmd-hashes.log fg 0" ;;
+    prep) echo "prep.rc 0 pr-body.md fg 0" ;;
+    counter-check) echo "counter-check.rc 0 counter-check.log fg 0" ;;
+    audit) echo "timeout-audit.rc 0 timeout.awk fg 0" ;;
+    frags) echo "frags.rc 0 commands-lines.log fg 0" ;;
+    bodyfill) echo "bodyfill.rc 0 pr-body-filled.md fg 0" ;;
+    bodycheck) echo "bodycheck.rc 0 bodycheck.log fg 0" ;;
+    count) echo "checklist.diff exit=0 rules-path.log fg 0" ;;
+    ph) echo "ph.rc 0 ph.tsv fg 0" ;;
+    fixed) echo "fixed.rc 0 pr-body-fixed.md fg 0" ;;
+    dev) echo "dev.rc 0 dev-src.log fg 0" ;;
+    bodysize) echo "body-chars.rc 0 body-chars.log fg 0" ;;
+    bodyfence) echo "bodyfence.rc 0 bodyfence.log fg 0" ;;
+    publish) echo "publish.rc 0 dev-src-publish.log fg 240" ;;
+    report) echo "report.rc 0 dev-src-report.log fg 0" ;;
+    unrun) echo "unrun.rc - unrun.log fg 0" ;;
+    checkruns) echo "check-runs.rc - check-runs.log fg 0" ;;
+    resume) echo "resume.rc 0 resume.log fg 0" ;;
+  esac
+}
+newer() { [ -n "$(find "$1" -newer "$2" 2> /dev/null)" ]; }
+if [ -n "$ENDOF" ]; then set -- $(row "$ENDOF"); if [ -e "$E/$1" ]; then echo "$1 $(tail -n 1 "$E/$1")"; else echo "$1 없음"; fi; exit 0; fi
+a=$(head -n 1 "$E/awaiting.txt" 2> /dev/null)
+st=$(printf '%s\n' "$a" | awk '$2 == "돈다" {print $1}')
+[ -n "$st" ] && [ "$(row "$st" | cut -d ' ' -f 4)" = bg ] && echo "기다리는 단계: awaiting.txt — $a"
+opens() { k=$(LC_ALL=C awk -v n="$1" '{k = $1; sub(/^[0-9]+ /, ""); split($0, a, " "); if (a[1] == n) {print k; exit}}' "$E/calls-index.txt" 2> /dev/null); [ -n "$k" ] && sed -n "${k}p" "$E/task.txt" | sed -n 's/^.*연다(돌아온 뒤에 지금[^)]*): //p' | sed 's/ — .*$//'; }
+at() { LC_ALL=C awk -v n="$1" '{k = $1; sub(/^[0-9]+ /, ""); if ($0 == n) {print "task.txt offset " k " limit 2"; exit}}' "$E/calls-index.txt" 2> /dev/null; }
+six() { echo "다음: dev ⑪ — $1: publish 한 줄만 다시 내지 않는다 — dev ⑪·count ⑫·ph ⑬·bodysize ⑭·bodyfence ⑮·publish ⑯ 여섯 단계를 이 차례로 다시 낸다(할 일 8 ⑯) — dev ⑪은 $(at "dev ⑪")를 Read로 열어 낸다"; }
+M=$(ls "$E"/yeongrok-*.md 2> /dev/null | sed 's/.*yeongrok-\([0-9]*\)[.]md$/\1/' | sort -n | tail -n 1)
+if [ -n "$M" ] && { [ ! -e "$E/answers.md" ] || newer "$E/yeongrok-$M.md" "$E/answers.md"; }; then
+  echo "먼저: yeongrok-$M.md를 Read로 열고, 그 메시지의 '- '로 시작하는 줄이 answers.md에 없으면 그 줄들을 글자 그대로 그 차례로 더한다(Write — sha12 줄은 넣지 않는다) — 그 뒤 아래 줄"
+fi
+SEQ=$(sed -n -E 's/^sh "[$]E[/]([a-z0-9-]+)-cmd[.]sh"$/\1/p' "$C" | grep -v -x -E 'mark|resume')
+last=$(printf '%s\n' "$SEQ" | tail -n 1)
+prev=$(printf '%s\n' "$SEQ" | tail -n 2 | head -n 1)
+[ "$(printf '%s' "$SEQ" | grep -c '')" -lt 2 ] && prev=
+dev=0
+printf '%s\n' "$SEQ" | grep -q -x dev && dev=1
+if [ -z "$last" ]; then
+  echo "다음 Read: 찾는 자리 7(배정 메시지의 범위 — s1 이름표 줄과 호출 줄)"
+  echo "다음: s1 — 할 일 1 ③(찾는 자리 7)"
+  exit 0
+fi
+set -- $(row "$last")
+end=$1 want=$2 first=$3 where=$4 lim=$5
+pend=
+[ -n "$prev" ] && pend=$(row "$prev" | cut -d ' ' -f 1)
+if [ -e "$E/$end" ] && ! { [ "$where" = bg ] && newer "$E/$last-start.log" "$E/$end"; } && { [ -z "$pend" ] || [ "$pend" = "$end" ] || [ ! -e "$E/$pend" ] || newer "$E/$end" "$E/$pend"; }; then
+  val=$(tail -n 1 "$E/$end")
+  o=$(opens "$last")
+  [ -n "$o" ] && echo "다음 Read: $E/${o%%·*} — ${last}의 연다 파일을 이 차례로 지금 Read: $o(요약 앞에 연 것은 치지 않는다 — 값·통과는 그 뒤에만), 그 다음 아래 줄"
+  ans=
+  [ -n "$M" ] && newer "$E/yeongrok-$M.md" "$E/$end" && ans=1
+  redo=
+  [ "$dev" = 1 ] && [ "$last" != report ] && [ "$want" != - ] && [ -n "$M" ] && newer "$E/yeongrok-$M.md" "$E/dev-src.log" && redo=1
+  if [ "$want" = - ] && [ -n "$ans" ]; then
+    echo "답: yeongrok-$M.md(이 멈춤 뒤에 받음)를 Read로 열고 그 지시대로 — $last 뒤"
+  elif [ "$want" = - ]; then
+    echo "멈춤: $last 뒤($end $val) — stop-msg.txt를 Read로 열어 그 글 그대로 SendMessage로 보냈는지 모르면 다시 보내고 영록의 답을 기다린다(답은 받는 즉시 yeongrok-숫자.md에)"
+  elif [ "$val" != "$want" ]; then
+    if [ -n "$ans" ]; then
+      echo "답: yeongrok-$M.md(이 멈춤 뒤에 받음)를 Read로 열고 그 지시대로 — ${last}의 $end $val$([ -n "$redo" ] && echo "; 지시가 다음 단계를 정하지 않았으면 dev ⑪($(at "dev ⑪"))부터 publish ⑯까지 여섯 단계를 다시")"
+    elif [ "$last" = publish ] && [ -n "$redo" ]; then
+      six "publish가 막았다(publish-guard.log $(paste -s -d ',' "$E/publish-guard.log")) — yeongrok-$M.md를 dev 뒤에 받았다"
+    elif [ "$last" = publish ] && { [ "$(cat "$E/publish-guard.log")" = dev-src-marks ] || { [ "$(printf '%s\n' "$SEQ" | awk '$0 == "report" {c = 0} $0 == "publish" {c++} END {print c + 0}')" = 1 ] && [ -z "$(grep -v -x -E 'dev-src-changed|body-after-bodyfence' "$E/publish-guard.log")" ]; }; }; then
+      six "publish가 막았다(publish-guard.log $(paste -s -d ',' "$E/publish-guard.log"))"
+    else
+      echo "멈춤: ${last}의 $end $val(기대 $want) — stop-msg.txt를 Read로 열어 그 글 그대로 한 SendMessage로 보내고(보냈는지 모르면 다시 보낸다) 영록의 답을 기다린다(답은 받는 즉시 yeongrok-숫자.md에)"
+    fi
+  elif [ "$last" != s9 ] && x=$(chk "$last") && [ -n "$x" ]; then
+    echo "멈춤: ${last}의 $x — stop-msg.txt를 Read로 열어 그 글 그대로 한 SendMessage로 보내고(보냈는지 모르면 다시 보낸다) 영록의 답을 기다린다(답은 받는 즉시 yeongrok-숫자.md에)"
+  elif [ -n "$redo" ]; then
+    six "yeongrok-$M.md를 dev 뒤에 받았다(과정 일탈 원천이 바뀌었다 — 그 지시가 다른 단계를 말하지 않았으면)"
+  elif [ "$last" = s9 ] && [ "$(cat "$E/checks-notpass.log" 2> /dev/null)" != 0 ]; then
+    echo "멈춤: s9 — checks-notpass.log $(cat "$E/checks-notpass.log" 2> /dev/null) — 할 일 7의 멈춤대로(공통 19면 checkruns; 멈춤 글은 stop-msg.txt 그대로)"
+  elif [ "$last" = s9 ] && x=$(chk s9) && [ -n "$x" ]; then
+    echo "멈춤: s9의 $x — 할 일 7의 멈춤대로(멈춤 글은 stop-msg.txt 그대로)"
+  elif [ "$last" = report ]; then
+    if [ "$(cat "$E/publish.rc" 2> /dev/null)" != 0 ]; then
+      echo "멈춤: report 앞의 publish.rc $(cat "$E/publish.rc" 2> /dev/null) — 게시하지 않았다: stop-msg.txt를 Read로 열어 그 글 그대로 SendMessage로 보내고(보냈는지 모르면 다시) 영록의 답을 기다린다"
+    elif [ -n "$ans" ]; then
+      if newer "$E/answers.md" "$E/yeongrok-$M.md"; then
+        echo "보류: yeongrok-$M.md를 Read로 열고 할 일 8의 보류 문단대로 — answers.md는 그 메시지 뒤에 썼다(그 문장을 다시 더하지 않는다); 그 뒤 dev ⑪($(at "dev ⑪"))부터 report까지 — pr-body.md는 고치지 않는다(바꿀 줄·새 줄 짝은 dev ⑪이 넣는다)"
+      else
+        echo "보류: yeongrok-$M.md를 Read로 열고 할 일 8의 보류 문단대로(answers.md, 그 뒤 dev ⑪부터 report까지 — dev ⑪은 $(at "dev ⑪"); pr-body.md는 고치지 않는다 — 바꿀 줄·새 줄 짝은 dev ⑪이 넣는다)"
+      fi
+    else
+      echo "끝: report.txt를 Read로 열어, 보내지 않았으면 그 글 그대로 한 SendMessage로 영록에게(완료 보고) — 그 뒤 영록의 다음 메시지까지 아무 파일도 쓰지 않는다(메모리 파일 포함); yeongrok-<n>.md는 영록의 메시지 블록이 이 턴에 눈앞에 있을 때만 그 블록의 글 그대로 Write한다(요약 글·기억에서 옮기지 않는다 — 글자가 없으면 SendMessage로 다시 보내 달라고 한다)"
+    fi
+  else
+    occ=1
+    { [ "$last" = count ] || [ "$last" = ph ]; } && [ "$dev" = 1 ] && occ=2
+    nx=$(printf '%s\n' $ORDER | LC_ALL=C awk -v l="$last" -v o="$occ" 'BEGIN {split("s1|s2|s3|s4|s5|s6|s7|s8|s9|s10|cmdhash ①|prep ②|counter-check ③|audit ④|frags ⑤|bodyfill ⑥|bodycheck ⑦|count ⑧|ph ⑨|fixed ⑩|dev ⑪|count ⑫|ph ⑬|bodysize ⑭|bodyfence ⑮|publish ⑯|report ⑰", lb, "|")} $0 == l {k++; if (k == o) i = NR} END {print lb[i + 1]}')
+    echo "다음: $nx — $(at "$nx")(task.txt의 '# $nx ' 이름표 줄과 그 아래 호출 줄)를 Read로 열어 낸다"
+  fi
+elif [ -e "$E/$first" ] && [ "$where" = bg ]; then
+  echo "기다림: $last 끝 알림(하네스 백그라운드, 시간 한도 $lim s, 시작 기록 $(cat "$E/$last-start.log" 2> /dev/null)) — 그때까지 아무 호출도 내지 않는다(Bash true·Read·시각 포함); 끝 알림이 오면(한 번 온다 — 재방송이 아니다) 첫 호출은 Read $E/awaiting.txt, 그 줄대로"
+elif [ "$last" = s1 ]; then
+  echo "멈춤: s1 끝 파일 없음 — unrun 없이 멈춘다(할 일 1 ③): yeongrok-<n>.md에 답이 있으면 그대로, 없으면 SendMessage 한 줄"
+else
+  if [ -e "$E/$first" ]; then f=있음; else f=없음; fi
+  echo "멈춤: $last 끝 파일 없음, 처음 쓰는 파일 $first $f — 다음 호출은 unrun, 그 뒤 unrun이 쓴 stop-msg.txt 그대로 SendMessage(멈춤 조건 ①)"
+fi
+exit 0
+```
+
+```sh j48-seq-sh
+#!/bin/sh
+# J-48: the step order of commands.txt against the normal order (usage: sh j48_seq.sh <E>; publish-cmd.sh and
+# report-cmd.sh run it - R214: ⑫ count and ⑬ ph were skipped and no script saw it). The run lines in order, with
+# mark, unrun, checkruns, report and resume left out, must hold the normal order as a subsequence (reruns may come between)
+# and end, after the last dev, with exactly count ph bodysize bodyfence publish. Prints one line: "seq ok",
+# "seq missing <steps>" or "seq tail <steps after the last dev>".
+E=$1
+X="s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 cmdhash prep counter-check audit frags bodyfill bodycheck count ph fixed dev count ph bodysize bodyfence publish"
+sed -n -E 's/^sh "[$]E[/]([a-z0-9-]+)-cmd[.]sh"$/\1/p' "$E/commands.txt" | grep -v -x -E 'mark|unrun|checkruns|report|resume' | awk -v x="$X" 'BEGIN {n = split(x, w, " ")} {a[++m] = $0} END {k = 1; for (i = 1; i <= m && k <= n; i++) if (a[i] == w[k]) k++; s = ""; for (; k <= n; k++) s = s " " w[k]; if (s != "") {print "seq missing" s; exit} t = ""; for (i = m; i > 0 && a[i] != "dev"; i--) t = " " a[i] t; if (t != " count ph bodysize bodyfence publish") {print "seq tail" t; exit} print "seq ok"}'
+```
+
+```sh j48-sumchk-sh
+#!/bin/sh
+# J-48: unmarked conversation summaries, from the session's own transcript (usage: sh j48_sumchk.sh <E> [count]).
+# The harness writes one '"type":"system","subtype":"compact_boundary"' record per summary into
+# $HOME/.claude/projects/<project>/<CLAUDE_CODE_SESSION_ID>.jsonl. Counted are the records whose timestamp (UTC) is
+# later than e-path.log (the task's first Bash - a summary before the assignment does not count). Without "count"
+# (the gate at the head of every step call): when the transcript holds a summary later than the last 요약 표시 (the
+# time summary-marks.txt was last written - only mark-cmd.sh writes it - or e-path.log when there is no mark yet),
+# print the refusal line (the three actions - no call line: the 요약 표시 call is the one line of mark-token.txt) and
+# exit 1 - the call then records nothing and runs nothing; otherwise write a new mark-token.txt (j48_token.sh - g1)
+# and exit 0 silently (also when no transcript is found - the gate cannot see then, sumsrc.log says so). A mark made
+# before a summary does not cover it. With "count": "summaries_seen <n>" (all after e-path.log) or "summaries_seen
+# none" (no token written). With "new" (J-48 p1 - mark-cmd.sh asks it before it marks): the number of summaries
+# after the last mark (or e-path.log), or "none" without a transcript; nothing is written.
+E=$1
+T=$(ls "$HOME"/.claude/projects/*/"${CLAUDE_CODE_SESSION_ID:-none}".jsonl 2> /dev/null | head -n 1)
+if [ -z "$T" ] || [ ! -e "$E/e-path.log" ]; then
+  if [ "$2" = count ]; then echo "summaries_seen none"; elif [ "$2" = new ]; then echo none; else sh "$E/j48_token.sh" "$E"; fi
+  exit 0
+fi
+t=$(date -u -r "$E/e-path.log" +%Y-%m-%dT%H:%M:%S)
+n=$(LC_ALL=C grep -F '"type":"system","subtype":"compact_boundary"' "$T" | sed -n 's/^.*"timestamp":"\([0-9T:-]*\)[.].*$/\1/p' | awk -v t="$t" '$0 > t' | wc -l | tr -d ' ')
+if [ "$2" = count ]; then
+  echo "summaries_seen $n"
+  exit 0
+fi
+r="$E/e-path.log"
+[ -e "$E/summary-marks.txt" ] && r="$E/summary-marks.txt"
+u=$(date -u -r "$r" +%Y-%m-%dT%H:%M:%S)
+k=$(LC_ALL=C grep -F '"type":"system","subtype":"compact_boundary"' "$T" | sed -n 's/^.*"timestamp":"\([0-9T:-]*\)[.].*$/\1/p' | awk -v t="$u" '$0 > t' | wc -l | tr -d ' ')
+[ "$2" = new ] && { echo "$k"; exit 0; }
+[ "$k" -gt 0 ] || { sh "$E/j48_token.sh" "$E"; exit 0; }
+echo "J-48 요약 표시 없음: 세션 기록에 마지막 요약 표시(없으면 e-path) 뒤의 대화 요약 ${k}번(e-path 뒤 모두 ${n}번) - 이 호출은 아무것도 기록하지 않았고 단계를 돌리지 않았다(unrun을 내지 않는다). 세 동작만(끝 알림 뒤 awaiting.txt를 연 뒤라도 이것부터): ① Read $E/commands.txt offset 1 limit 300 ② Read $E/mark-token.txt ③ Bash ②에서 연 한 줄을 한 글자도 바꾸지 않고(요약 글·기억의 요약 표시 줄은 표지가 낡아 거절된다) - 그 출력의 다음 Read:·다음: 줄대로(이 단계와 앞 단계의 이름표·연다 파일도 그 뒤에)"
+exit 1
+```
+
+```sh j48-keep-sh
+#!/bin/sh
+# J-48: before a stage runs again, keep the files of its earlier run that stopped on a value (R224: the second s10
+# overwrote the first one's base-ci.log, ci-count.diff and s10.diff). usage: sh j48_keep.sh <E> <stage> <file>=<want>...
+# The stage's third line calls it first. When one of the <file>s is there and its last line is not <want>, every
+# file that <stage>-cmd.sh writes (the "$E/<name>" after > or >>, and the target of its cp) and that is there now is
+# copied to <stage>-fail<k>-<name> (k = 1, 2, ... - the first free number) and one line goes to keep.log; otherwise
+# (first run, or the earlier run had the wanted values) nothing is copied. It never fails the stage (exit 0).
+E=$1
+s=$2
+shift 2
+bad=0
+for p in "$@"; do f=${p%%=*}; w=${p#*=}; [ -e "$E/$f" ] && [ "$(tail -n 1 "$E/$f")" != "$w" ] && bad=1; done
+[ "$bad" = 1 ] || exit 0
+k=1
+while ls "$E/$s-fail$k-"* > /dev/null 2>&1; do k=$((k + 1)); done
+{ grep -o -E '>>? "[$]E/[A-Za-z0-9._-]+"' "$E/$s-cmd.sh"; grep -o -E 'cp "[$]E/[A-Za-z0-9._-]+" "[$]E/[A-Za-z0-9._-]+"' "$E/$s-cmd.sh" | sed 's/^cp "[^"]*" //'; } | sed -E 's/^.*"[$]E[/]([A-Za-z0-9._-]+)"$/\1/' | LC_ALL=C sort -u > "$E/keep-names.log"
+n=0
+while read -r f; do [ -e "$E/$f" ] && cp -p "$E/$f" "$E/$s-fail$k-$f" && n=$((n + 1)); done < "$E/keep-names.log"
+echo "$s fail$k files $n $(date +%H:%M:%S)" >> "$E/keep.log"
+exit 0
+```
+
+```sh j48-token-sh
+#!/bin/sh
+# J-48: a new 요약 표시 call line in mark-token.txt (usage: sh j48_token.sh <E>) - g1, R232·R234: after a summary
+# 재환 sent the 요약 표시 call from the summary text, which quotes the whole call, without opening a label line. The
+# call now carries a token (m and eight hex digits from /dev/urandom) that mark-cmd.sh checks against this file; s1,
+# every step call that passes the summary gate (j48_sumchk.sh) and every accepted 요약 표시 write a new one, so a
+# call line from a summary, from memory or from a Read before the last step is stale and refused (nothing written).
+E=$1
+t=$(od -A n -N 4 -t x1 /dev/urandom | tr -d ' \n')
+printf 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; sh "$E/mark-cmd.sh" m%s\n' "$t" > "$E/mark-token.txt"
+```
+
+```sh j48-run-sh
+#!/bin/sh
+# J-48: one step call - usage: sh "$E/j48_run.sh" <name> <check>, the whole call line under a label of j48-calls
+# (문서 33 r1·r2 - R235: a remembered s5 line with an invented value was recorded and then refused three times; a
+# 569-character call line lost two characters). Every check runs before anything is written: (1) the task -
+# active-task.txt beside the evidence folders names the task whose s1 ran last; (2) the name - a step of this
+# section whose <name>-cmd.sh is in E; (3) the check - the first eight hex digits of the sha256 of <name>-cmd.sh,
+# fixed in the call line (another step's or another task's value, or one from memory, does not match); (4) no step
+# this script started is still running (run-now.txt: pid and name - R235: s5 was sent while s4 ran); (5) the
+# summary gate (j48_sumchk.sh - a pass writes a new mark-token.txt). A refusal prints one line naming the label to
+# open and exits 1; commands.txt and the other files stay as they were. Then the run line and the hash line go to
+# commands.txt and the script runs; the exit code is the script's.
+# J-48: (6) the order (p3 - J-41g ran audit twice, J-16g sent marks in a loop): j48_where.sh, the same file-only
+# judgement the 요약 표시 prints, names the step that is due; a call for another step is refused with that step's
+# label row - also an immediate re-send of the step that just ran and ended as wanted. Rerun rules read from files:
+# an orchestrator message yeongrok-<n>.md newer than the end file of the last step (an answer, a hold) allows any
+# step; a blocked publish makes dev due (publish.rc, publish-guard.log); a stop (멈춤/기다림) allows only unrun and
+# checkruns; after the report (끝) nothing. (7) awaiting.txt (p2 - J-41g: the s9 end notice was taken for a
+# duplicate and values never read were reported): '기다림 <step> <time> ...' when the step starts, '끝 <step> ...' with
+# its exit code, its end file and the next action when it ends - after any end notice 재환 reads this file first.
+# Refusal lines name an awaited step. The order check runs before the summary gate (a refusal leaves the token).
+# J-48 handover: awaiting.txt lines start with '<step> 돈다' and '<step> 끝' (the J-41h form - a label says
+# '마지막 줄이 <이름> 돈다로 시작하면'). (8) c3 - J-40i: an evidence file was edited with the Edit tool to make a
+# check pass. When a step ends the hashes of the evidence files go to step-snap.txt; when the next step call has
+# passed every refusal, the folder is compared with it and every file changed, new or gone in between goes to
+# outside-changes.log (dev puts it into the body). Left out: commands.txt, the mark files, answers.md,
+# yeongrok-<n>.md, procs-*.log and the two files themselves; no comparison after a cut step (run-now.txt left).
+# J-48 (설계 24 ①·④): when the step has ended, j48_sumchk.sh new counts the summaries after the last mark; when
+# there is one, the end line in awaiting.txt and the screen line say that the three actions come first (with their
+# paths) and that this step's label and end files come after the mark's output - one order for every step. A
+# foreground step (not s2 s4 s5 s9, not report - report prints its own last line) prints one last line 'J-48
+# <name> 돌았다(종료 코드 <n>) - …' naming the label to re-read and the next step with its task.txt offset (also in a
+# rerun: the next call is copied from the label opened after this line, R246).
+# J-48 (설계 25 ①·③ - R253): every refusal goes through rf(): the line on the screen, the same text appended to
+# awaiting.txt as '<name> 거절 <time>: <text>' (a harness background call shows its output only in the harness file,
+# so after the end notice the Read of awaiting.txt shows it; the first line keeps the step state - readers take
+# line 1), one line in refused.log, and - unless the folder already stands on a 멈춤 line, whose stop text stays -
+# stop-msg.txt (j48_stop.sh with awaiting.txt and commands.txt); commands.txt is never touched. When a step ends
+# on a 멈춤 line of j48_where.sh, j48_stop.sh writes stop-msg.txt from the step's 연다 list.
+# J-48 (설계 25 ⑦ - r7: a hold for this task came after the next task's s1 had rewritten active-task.txt, so the
+# dev call was refused and the orchestrator rewrote the file by hand): 'resume' is the one step call that runs while
+# active-task.txt names another task. Before anything is written it needs (r1) active-task.txt naming another task,
+# (r2) no live run-now.txt in another task's folder beside E, (r3) a yeongrok-<n>.md in E newer than the end file of
+# the last step (report.txt after the report); it skips the order check and the summary gate (its end line names
+# the three actions when there was a summary). resume-cmd.sh then writes active-task.txt; resume lines are left out
+# of the step order (like mark).
+# J-48 (설계 26 ③ - f3): a refusal writes its text to refused-msg.txt (not stop-msg.txt; the summary-gate and
+# still-running refusals write no file - they are not stops); when a step call has passed every refusal, the
+# stop-msg.txt and refused-msg.txt of an earlier stop or refusal become stop-msg-<k>.txt / refused-msg-<k>.txt, so
+# a stop-msg.txt in E is always the current stop. (설계 26 ④ - f6, R262/R264: labels opened from memory, open files
+# skipped) the end line names the step's 연다 files first and the next label's task.txt offset last, and an order
+# refusal names the 연다 files of the step that ran last before the label to open.
+E=${0%/*}
+s=$1
+STEPS=" s2 s3 s4 s5 s6 s7 s8 s9 s10 cmdhash prep counter-check audit frags bodyfill bodycheck count ph fixed dev bodysize bodyfence publish report unrun checkruns resume "
+at() { LC_ALL=C awk -v s="$1" '{k = $1; sub(/^[0-9]+ /, "")} $0 == s || (index($0, s " ") == 1 && $0 != s " ps") {printf "%s%s", (c++ ? "·" : ""), k}' "$E/calls-index.txt" 2> /dev/null; }
+aw() { q=$(head -n 1 "$E/awaiting.txt" 2> /dev/null); [ "$(printf '%s\n' "$q" | awk '{print $2}')" = 돈다 ] && echo " (awaiting.txt: $q)"; }
+SNX='^(refused-msg[.]txt|(stop|refused)-msg-[0-9]+[.]txt|commands[.]txt|mark-token[.]txt|summary-marks[.]txt|mark[.](log|rc)|mark-[0-9]+[.](log|rc)|yeongrok-[0-9]+[.]md|answers[.]md|run-now[.]txt|step-snap[.]txt|outside-changes[.]log|procs-[a-z0-9]+[.]log|awaiting[.]txt|refused[.]log|stop-msg[.]txt)$'
+snap() { (cd "$E" && find . -maxdepth 1 -type f | sed 's#^[.]/##' | LC_ALL=C grep -v -E "$SNX" | LC_ALL=C sort | tr '\n' '\000' | xargs -0 shasum -a 256); }
+no() {
+  o=$(at "$s")
+  if [ -n "$o" ]; then w="task.txt offset $o limit 2(calls-index.txt의 $s 줄)를 Read로 열어 그 아래 호출 줄을 옮긴다"; else w="calls-index.txt를 Read로 열어 낼 단계의 줄 번호를 보고 task.txt를 그 offset, limit 2로 열어 그 아래 호출 줄을 옮긴다"; fi
+  [ -n "$2" ] && w=$2
+  rf "J-48 거절(${s:-이름 없음}): $1 - 아무것도 기록하지 않았다(unrun을 내지 않는다). 이 줄을 다시 내지 않고 $w - 방금 그 이름표에서 옮긴 줄이 거절됐으면 멈추고 refused-msg.txt를 Read해 그 글 그대로 보낸다.$(aw)"
+}
+rf() {
+  printf '%s\n' "$1"
+  printf '%s 거절 %s: %s\n' "${s:-이름없음}" "$(date +%H:%M:%S)" "$1" >> "$E/awaiting.txt"
+  printf '%s %s %s\n' "$(date +%H:%M:%S)" "${s:-이름없음}" "$(printf '%s\n' "$1" | cut -d : -f 1)" >> "$E/refused.log"
+  [ "$2" = gate ] || STOPOUT=refused-msg.txt sh "$E/j48_stop.sh" "$E" "${s:-이름없음} 거절" "$1" awaiting.txt commands.txt
+  exit 1
+}
+op() { k=$(LC_ALL=C awk -v n="$1" '{k = $1; sub(/^[0-9]+ /, ""); split($0, a, " "); if (a[1] == n) {print k; exit}}' "$E/calls-index.txt" 2> /dev/null); [ -n "$k" ] && sed -n "${k}p" "$E/task.txt" | sed -n 's/^.*연다(돌아온 뒤에 지금[^)]*): //p' | sed 's/ — .*$//; s/(.*$//'; }
+a=$(cat "${E%/*}/active-task.txt" 2> /dev/null)
+[ "$a" = J-48 ] || [ "$s" = resume ] || no "지금 과제가 J-48가 아니다(active-task.txt ${a:-없음}) - 다른 과제의 줄이거나 s1 전이다" "이 줄을 다시 내지 않는다: J-48의 보류 메시지를 받아 그 블록 그대로 $E/yeongrok-숫자.md에 저장했으면(할 일 8의 보류 문단) 다음 호출은 resume(task.txt offset $(at resume) limit 2의 이름표 줄과 그 아래 호출 줄) - 아니면 멈추고 refused-msg.txt를 Read해 그 글 그대로 보낸다"
+case "$STEPS" in *" $s "*) ;; *) no "이름 ${s:-없음}은 이 절의 단계 호출 이름이 아니다" ;; esac
+[ -f "$E/$s-cmd.sh" ] || no "$s-cmd.sh가 증거 폴더에 없다"
+h=$(shasum -a 256 < "$E/$s-cmd.sh" | cut -c1-8)
+[ "$2" = "$h" ] || no "확인 값 ${2:-없음}이 $s-cmd.sh의 값이 아니다 - 다른 단계나 다른 과제의 줄, 기억에서 옮긴 줄"
+if [ "$s" = resume ]; then
+  [ -n "$a" ] || no "active-task.txt가 없다 - s1 전이다(resume은 다른 과제의 s1 뒤에만)"
+  [ "$a" != J-48 ] || no "active-task.txt가 이미 J-48다 - resume은 다른 과제가 지금 과제일 때만 낸다" "resume을 다시 내지 않고 파일로 본 다음 일대로: $(sh "$E/j48_where.sh" "$E" 2> /dev/null | tail -n 1)"
+  for q in "${E%/*}"/*/run-now.txt; do
+    [ -f "$q" ] && [ "$q" != "$E/run-now.txt" ] || continue
+    read -r p n < "$q"
+    if [ -n "$p" ] && kill -0 "$p" 2> /dev/null; then q=${q%/run-now.txt}; rf "J-48 거절(resume): 다른 과제 ${q##*/}의 단계 ${n}이 아직 돈다(${q##*/}/run-now.txt) - 아무것도 기록하지 않았다(unrun을 내지 않는다). ${q##*/}의 끝 알림까지 아무 호출도 내지 않고 턴을 끝낸다 - 알림이 오면 J-48 resume 이름표 줄(task.txt offset $(at resume) limit 2)을 다시 Read해 그 아래 줄을 낸다(다른 과제의 끝 파일은 열지 않는다)." gate; fi
+  done
+  z=$(sed -n -E 's/^sh "[$]E[/]([a-z0-9-]+)-cmd[.]sh"$/\1/p' "$E/commands.txt" | grep -v -x -E 'mark|resume' | tail -n 1)
+  f=$(ENDOF="$z" sh "$E/j48_where.sh" "$E" | cut -d ' ' -f 1)
+  M=$(ls "$E"/yeongrok-*.md 2> /dev/null | sed 's/.*yeongrok-\([0-9]*\)[.]md$/\1/' | sort -n | tail -n 1)
+  { [ -n "$M" ] && [ -n "$f" ] && [ -n "$(find "$E/yeongrok-$M.md" -newer "$E/$f" 2> /dev/null)" ]; } || no "이 과제 폴더에 마지막 단계(${z:-없음})의 끝 파일 ${f:-없음}보다 새 yeongrok-숫자.md가 없다 - resume은 J-48의 보류 메시지를 그 블록 그대로 yeongrok-숫자.md에 저장한 뒤에만 된다" "보류 메시지 블록이 눈앞에 있으면 먼저 그 글 그대로 $E/yeongrok-숫자.md에 쓰고 answers.md에 더한 뒤 resume 이름표(task.txt offset $(at resume) limit 2)를 다시 Read해 그 아래 줄을 낸다 - 블록이 없으면 멈추고 refused-msg.txt를 Read해 그 글 그대로 보낸다"
+fi
+if [ -e "$E/run-now.txt" ]; then
+  read -r p n < "$E/run-now.txt"
+  if [ -n "$p" ] && kill -0 "$p" 2> /dev/null; then
+    rf "J-48 거절(${s}): ${n}이 아직 돈다(run-now.txt) - 아무것도 기록하지 않았다(unrun을 내지 않는다). 끝 알림까지 아무 호출도 내지 않고 턴을 끝낸다 - 알림이 오면 ${n} 이름표 줄(task.txt offset $(at "$n") limit 1)부터 다시 Read." gate
+  fi
+fi
+o=$(sh "$E/j48_where.sh" "$E" 2> /dev/null)
+l=$(printf '%s\n' "$o" | tail -n 1)
+z=$(sed -n -E 's/^sh "[$]E[/]([a-z0-9-]+)-cmd[.]sh"$/\1/p' "$E/commands.txt" | grep -v -x -E 'mark|resume' | tail -n 1)
+M=$(ls "$E"/yeongrok-*.md 2> /dev/null | sed 's/.*yeongrok-\([0-9]*\)[.]md$/\1/' | sort -n | tail -n 1)
+f=$(ENDOF="$z" sh "$E/j48_where.sh" "$E" | cut -d ' ' -f 1)
+due=
+if [ -n "$M" ] && [ -n "$f" ] && [ -n "$(find "$E/yeongrok-$M.md" -newer "$E/$f" 2> /dev/null)" ]; then due=any; fi
+if [ -z "$due" ]; then
+  case "$l" in
+    "다음: "*) due=$(printf '%s\n' "$l" | sed 's/^다음: \([^ ]*\).*$/\1/') ;;
+    "보류: "*) due=any ;;
+    "끝: "*) due=end ;;
+    *) due=stop ;;
+  esac
+fi
+[ "$s" = resume ] && due=any
+case "$due" in
+  any) ;;
+  end) no "완료 보고 뒤다 - 보류 메시지(yeongrok-숫자.md)가 없으면 아무 단계도 내지 않는다" "아무 호출도 내지 않는다(명령 공통 영록 메시지)" ;;
+  stop) case "$s" in unrun | checkruns) ;; *) no "지금은 멈춘 자리다(파일로 본 다음 일: $l) - 영록의 답을 yeongrok-숫자.md에 저장하기 전에는 unrun·checkruns 말고 단계 호출이 거절된다" "그 줄대로 한다(멈춤 한 줄을 보냈는지 모르면 다시 보내고 답을 기다린다)" ;; esac ;;
+  *) if [ "$s" != "$due" ]; then
+      if [ "$s" = "$z" ]; then r="${s}은 방금 돌았고 끝 파일이 기대대로다(같은 단계를 다시 내지 않는다)"; else r="${s}은 지금 차례가 아니다"; fi
+      po=$(op "$z"); [ -n "$po" ] && po="앞 단계 ${z}의 연다 파일 ${po}을 이 거절 뒤에 이 차례로 지금 Read하고(앞에 열었어도 다시 — 값·통과는 그 뒤에만), 그 다음 "
+      no "$r - 지금 낼 단계는 $(printf '%s\n' "$l" | sed 's/^다음: \([^—]*\) —.*$/\1/')" "${po}$(printf '%s\n' "$l" | sed 's/^다음: //') - 그 단계의 줄도 거절되면 멈춘다"
+    fi ;;
+esac
+[ "$s" = resume ] || { r=$(sh "$E/j48_sumchk.sh" "$E") || rf "$r" gate; }
+if [ -s "$E/step-snap.txt" ] && [ ! -e "$E/run-now.txt" ]; then snap | LC_ALL=C awk -v t="$(date +%H:%M:%S)" -v s="$s" 'NR == FNR {a[substr($0, 67)] = substr($0, 1, 64); next} {f = substr($0, 67); if (!(f in a)) print t " " s " 앞: " f " new"; else if (a[f] != substr($0, 1, 64)) print t " " s " 앞: " f " changed"; delete a[f]} END {for (f in a) print t " " s " 앞: " f " gone"}' "$E/step-snap.txt" - >> "$E/outside-changes.log"; fi
+for g in stop-msg refused-msg; do if [ -e "$E/$g.txt" ]; then k=1; while [ -e "$E/$g-$k.txt" ]; do k=$((k + 1)); done; mv "$E/$g.txt" "$E/$g-$k.txt"; fi; done
+printf '%s\n' "sh \"\$E/$s-cmd.sh\"" >> "$E/commands.txt"
+(cd "$E" && shasum -a 256 "$s-cmd.sh") >> "$E/commands.txt"
+echo "$$ $s" > "$E/run-now.txt"
+echo "$s 돈다 $(date +%H:%M:%S) - 하네스 백그라운드면 끝 알림까지 아무 호출도 내지 않는다(Bash true·Read·시각 포함) - 이 줄이 마지막 줄이면 아직 돈다: 턴을 끝내고 기다린다" > "$E/awaiting.txt"
+sh "$E/$s-cmd.sh"
+x=$?
+rm -f "$E/run-now.txt"
+oo=$(at "$s"); case "$s" in count | ph) grep -q -x -F 'sh "$E/dev-cmd.sh"' "$E/commands.txt" && oo=${oo#*·} ;; esac
+k=$(sh "$E/j48_sumchk.sh" "$E" new); case "$k" in "" | none | 0) k=0 ;; esac
+y=$(sh "$E/j48_where.sh" "$E" | tail -n 1); case "$y" in "멈춤: "*) sh "$E/j48_stop.sh" "$E" "$s" "$(printf '%s\n' "${y#멈춤: }" | sed 's/ — .*$//')" ;; esac
+if [ "$k" -gt 0 ]; then nx="이 단계가 도는 동안 대화 요약이 있었다(세션 기록 ${k}번) - 다음은 세 동작부터: ① Read $E/commands.txt offset 1 limit 300 ② Read $E/mark-token.txt ③ Bash ②에서 연 한 줄을 한 글자도 바꾸지 않고 - 이 단계의 이름표 줄과 연다 파일은 ③의 출력(다음 Read:·다음:)대로 그 뒤에"; else nx="연다 파일 $(op "$s")을 이 차례로 지금 Read(하나도 빼지 않는다 — 그 앞에 $s 이름표 줄 task.txt offset ${oo%%·*} limit 1을 다시 Read; 값·통과는 그 Read 뒤에만) - 다 연 뒤 파일로 본 다음 일: $(sh "$E/j48_where.sh" "$E" | tail -n 1)"; fi
+echo "$s 끝 $(date +%H:%M:%S) 종료 코드 $x, $(ENDOF="$s" sh "$E/j48_where.sh" "$E") - 끝 알림은 이 단계에 한 번 온다(재방송이 아니다). $nx" > "$E/awaiting.txt"
+case "$s" in s2 | s4 | s5 | s9 | report) ;; *) echo "J-48 $s 돌았다(종료 코드 $x) - $nx" ;; esac
+snap > "$E/step-snap.txt"
+exit $x
+```
+
+```text j48-efiles
+after-sha.diff
+after-sha.log
+answers-token.log
+answers.md
+apply.diff
+apply.log
+attach-wait.log
+attach-wait.rc
+audit-cmd.sh
+author.log
+awaiting.txt
+base-ci.log
+base-count.log
+base-run-conclusion.log
+base-run-status.log
+base-run.log
+base-tests.log
+base.log
+body-chars.log
+body-chars.rc
+body-checklist.md
+body-crit.md
+body-dev.md
+body-numbers.txt
+body-quotes.txt
+body-skel.md
+bodycheck-cmd.sh
+bodycheck.log
+bodycheck.rc
+bodyfence-body.sha
+bodyfence-cmd.sh
+bodyfence-count.log
+bodyfence.log
+bodyfence.rc
+bodyfill-cmd.sh
+bodyfill.log
+bodyfill.rc
+bodysize-cmd.sh
+branch-files.diff
+branch-files.log
+c00.log
+c1-commit.log
+c1-files.diff
+c1-files.log
+calls-index.txt
+cases.diff
+check-runs-open.log
+check-runs.log
+check-runs.rc
+checklist-fixed.md
+checklist-lines.log
+checklist.diff
+checkruns-cmd.sh
+checks-attach.log
+checks-cancel.log
+checks-first.log
+checks-notpass.log
+checks-retable.log
+checks-rows.log
+checks-watch.log
+checks.log
+checks.rc
+ci-count.diff
+cmd-hash-changed.log
+cmd-hash-check.log
+cmd-hashes.log
+cmd-hashes.rc
+cmd-not-run-want.log
+cmd-not-run.diff
+cmd-not-run.log
+cmdhash-cmd.sh
+commands-lines.log
+commands.txt
+committed-sha.diff
+common-wc.log
+count-cmd.sh
+count.diff
+counter-check-cmd.sh
+counter-check-count.log
+counter-check-fixes.log
+counter-check.log
+counter-check.rc
+crit-fixed.md
+criteria.txt
+deps.log
+dev-cmd.sh
+dev-src-publish.log
+dev-src-report.diff
+dev-src-report.log
+dev-src-token.tmp
+dev-src.log
+dev.err
+dev.log
+dev.rc
+e-path.log
+efiles-extra-now.log
+efiles-now.log
+efiles.txt
+expected-after-sha.txt
+expected-apply.txt
+expected-base.txt
+expected-cases.txt
+expected-ci.log
+expected-count.log
+expected-extract.txt
+expected-mutations.txt
+expected-s1.txt
+expected-s10.txt
+expected-s2.txt
+expected-s3.txt
+expected-s4.txt
+expected-s5.txt
+expected-s6.txt
+extra-files.log
+extract-wc.log
+fail-copies.log
+fences.txt
+fetch.log
+fetch.rc
+fix-lines.log
+fixed-cmd.sh
+fixed.log
+fixed.rc
+frags-cmd.sh
+frags.log
+frags.rc
+gate-count.log
+gate.log
+hash-changed.log
+hash-now.log
+holdfix.log
+j48-patch.txt
+j48_apply.py
+j48_bodycheck.sh
+j48_ci.sh
+j48_dev.sh
+j48_devsrc.sh
+j48_hashcmp.sh
+j48_keep.sh
+j48_mutate.py
+j48_run.sh
+j48_seq.sh
+j48_stop.sh
+j48_sumchk.sh
+j48_token.sh
+j48_unrun.sh
+j48_where.sh
+keep-names.log
+keep.log
+lines.log
+m01.log
+m02.log
+m03.log
+m04.log
+m05.log
+m06.log
+m07.log
+m08.log
+m09.log
+m10.log
+m11.log
+main-rev.log
+mark-cmd.sh
+mark-token.txt
+mark.log
+mark.rc
+memory-new.log
+messages.log
+mutations.diff
+mutations.err
+mutations.log
+new-cases.log
+new-tests.log
+numbers-bad.log
+numbers-check.log
+outside-changes.log
+outside-list.log
+overlap.log
+overlap.rc
+ph-cmd.sh
+ph-posted-table.md
+ph-posted-unfilled.log
+ph-posted.tsv
+ph-table.diff
+ph-table.md
+ph-unfilled.log
+ph.awk
+ph.rc
+ph.tsv
+posted-body.err
+posted-body.md
+pr-body-dev.md
+pr-body-filled.md
+pr-body-final.md
+pr-body-fixed.md
+pr-body-holdfix.md
+pr-body-initial.md
+pr-body.md
+pr-ci.log
+pr-create.log
+pr-create.rc
+pr-edit.log
+pr-edit.rc
+pr-number-check.log
+pr-number.err
+pr-number.log
+pr-run.log
+prep-cmd.sh
+prep.log
+prep.rc
+procs-s2.log
+procs-s4.log
+procs-s5.log
+procs-s9.log
+publish-cmd.sh
+publish-guard.log
+publish-next.log
+publish-runs.log
+publish.rc
+push.log
+push.rc
+quotes-bad.log
+quotes-check.log
+quotes-missing.log
+quotes.tsv
+quotes.txt
+refused-msg.txt
+refused.log
+report-cmd.sh
+report.rc
+report.txt
+restored.diff
+result-prose.txt
+resume-cmd.sh
+resume.log
+resume.rc
+rule-count.log
+rules-path-count.log
+rules-path.log
+run-now.txt
+run-wait.log
+run-wait.rc
+s1-check.log
+s1-cmd.sh
+s1-fence.sh
+s1-runs.log
+s1.diff
+s1.rc
+s10-check.log
+s10-cmd.sh
+s10-info.log
+s10.diff
+s10.rc
+s2-check.log
+s2-cmd.sh
+s2-start.log
+s2.diff
+s2.rc
+s3-check.log
+s3-cmd.sh
+s3.diff
+s3.rc
+s4-check.log
+s4-cmd.sh
+s4-start.log
+s4.diff
+s4.rc
+s5-check.log
+s5-cmd.sh
+s5-start.log
+s5.diff
+s5.rc
+s6-check.log
+s6-cmd.sh
+s6.diff
+s6.rc
+s7-cmd.sh
+s8-cmd.sh
+s8.rc
+s9-cmd.sh
+s9-start.log
+s9.rc
+seq-report.log
+seq.log
+sha-same.log
+sha.log
+signature-last.log
+status-before-tracked.log
+status-before.log
+status-files.log
+status-final.diff
+status-mutate.diff
+status-new.log
+step-snap.txt
+stop-msg.txt
+summary-marks.txt
+sumsrc.log
+switch-mode.log
+switch.log
+switch.rc
+task.txt
+tasks-main.md
+timeout-audit-cmd.log
+timeout-audit.log
+timeout-audit.rc
+timeout-count.log
+timeout.awk
+token-lines.log
+tsv-quotes.txt
+ue-includers.log
+unrun-cmd.sh
+unrun.log
+unrun.rc
+unverified.md
+yeongrok-1.md
+yeongrok-2.md
+yeongrok-3.md
+yeongrok-4.md
+yeongrok-5.md
+yeongrok-6.md
+yeongrok-7.md
+yeongrok-8.md
+yeongrok-9.md
+```
+
+```text j48-quotes
+lines.log 라벨
+apply.log 라벨
+after-sha.log 라벨
+s2-check.log 라벨
+s3-check.log 라벨
+new-cases.log 라벨
+mutations.log 라벨
+base-count.log 라벨
+gate-count.log 라벨
+base-ci.log 라벨
+pr-ci.log 라벨
+```
+
+```text j48-body-skel
+H2 요약
+
+캐릭터 선택 화면의 순수 모델 헤더 `unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h`를 새로 만들었다(플레이 계획 P7 — 엔진 헤더도 include도 없는 `namespace GolmokCharacterSelectModel`). 함수: `IsSelectable`·`FirstAvailable`, 화면을 열 때의 커서 `InitialCursor`(지금 항목 → 기본 항목 → 첫 가용 항목 → -1), 위·아래 이동 `MoveCursor`(양 끝에서 감싸고 불가 항목을 건너뜀), 보이는 행 창 `VisibleWindow`(커서가 늘 창 안, 양 끝에서 고정), 열기·위·아래·확정·취소 단계 `HandleEvent`(확정은 가용 커서일 때만 그 행을 적용하고 닫힘, 취소는 적용 없이 닫힘, 닫힌 화면은 위·아래·확정·취소를 무시). g++ 드라이버 `tools/tests/fixtures/ue/charselect_driver.cpp`와 시험 `tools/tests/test_ue_character_select_model.py`가 Python 거울과 작은 크기를 모두 대조한다(`new-cases.log`). 이 헤더를 include하는 UE 파일은 아직 없다(`s3-check.log`의 ue_includers 줄) — UE 빌드는 바뀌지 않는다.
+
+H2 바뀐 파일
+
+새 파일 셋 — 줄 수(`lines.log`):
+
+BQ3text
+@@ lines.log @@
+BQ3
+
+H2 결과
+
+- 만들기(`apply.log`):
+
+BQ3text
+@@ apply.log @@
+BQ3
+
+- 세 파일의 해시(`after-sha.log`):
+
+BQ3text
+@@ after-sha.log @@
+BQ3
+
+- 바꾸기 전(`s2-check.log` — 전체 시험의 기준과 새 경로가 아직 없음)과 뒤(`s3-check.log` — 만들기, 해시, 줄 수, 새 상태 줄, 새 시험 파일, 경우 이름 대조, 헤더 이름을 적은 다른 UE 소스 파일 수)의 확인 값, 통과한 경우의 이름(`new-cases.log`):
+
+BQ3text
+@@ s2-check.log @@
+BQ3
+
+BQ3text
+@@ s3-check.log @@
+BQ3
+
+BQ3text
+@@ new-cases.log @@
+BQ3
+
+- 변형 실험(`mutations.log` — 첫 줄은 고치지 않은 헤더, 다음 줄들은 헤더의 변형: m01 위·아래 방향 바꿈, m02 불가 항목을 건너뛰지 않음, m03 아래 끝에서 감싸지 않음, m04 창을 끝에서 고정하지 않음, m05 창을 앞에서 고정하지 않음, m06 불가 커서의 확정을 적용, m07 취소가 커서 행을 적용, m08 닫힌 화면이 위·아래를 받음, m09 첫 커서가 기본 항목을 먼저, m10 가용 항목이 있어도 첫 커서 없음, m11 창이 바로 위의 커서를 따라가지 않음; 끝 줄은 바이트코드 폴더를 만들지 않았다는 확인):
+
+BQ3text
+@@ mutations.log @@
+BQ3
+
+- 전체 테스트 수, 기준선과 게이트(`base-count.log`, `gate-count.log`):
+
+BQ3text
+@@ base-count.log @@
+BQ3
+
+BQ3text
+@@ gate-count.log @@
+BQ3
+
+- CI python 네 행, 기준 실행과 이 브랜치(`base-ci.log`, `pr-ci.log` — 네 행 모두 새 시험만큼 passed가 더 많고 skipped는 그대로):
+
+BQ3text
+@@ base-ci.log @@
+BQ3
+
+BQ3text
+@@ pr-ci.log @@
+BQ3
+
+H2 완료 기준 대조
+
+~~~text
+@@ criteria.txt @@
+~~~
+
+@@ body-crit.md @@
+
+H2 실행한 명령
+
+BQ3text
+@@ commands.txt @@
+BQ3
+
+BQ3text
+@@ cmd-hashes.log @@
+BQ3
+
+- 이 목록을 만들 때 commands.txt에 실행 줄이 없던 스크립트(cmd-not-run.log — 이 본문을 만들고 검사하고 게시하고 완료 보고를 만든 할 일 8의 스크립트와, 멈춤 때만 도는 unrun-cmd.sh·checkruns-cmd.sh와 요약 뒤에만 도는 mark-cmd.sh와 보류 이어가기 때만 도는 resume-cmd.sh 가운데 돌지 않은 것이다 — 정한 열여덟 이름에서 한 번이라도 돈 스크립트를 뺀 목록과의 대조는 cmd-not-run.diff):
+
+BQ3text
+@@ cmd-not-run.diff @@
+BQ3
+
+- 그 목록:
+
+BQ3text
+@@ cmd-not-run.log @@
+BQ3
+
+- commands.txt의 해시 줄마다 지금 파일과 대조한 결과에서 same이 아닌 줄의 수(cmd-hash-changed.log):
+
+BQ3text
+@@ cmd-hash-changed.log @@
+BQ3
+
+스크립트의 내용은 증거 폴더의 같은 이름 파일이고, 그 해시는 위 목록과 commands.txt의 해시 줄이다. 과제 절의 펜스에서 뽑은 스크립트는 task.txt의 그 펜스와 같다.
+
+과정 일탈(dev-cmd.sh가 이 절의 파일에서 만든 목록 — 설계 12):
+- 아직 안 함 — dev-cmd.sh가 펜스 줄 대조 앞에서 이 자리를 채운다.
+
+H2 CI
+
+BQ3text
+@@ checks.log @@
+BQ3
+
+H2 남은 [미확인]
+
+@@ unverified.md @@
+
+H2 병합 시 반영
+
+영록이 STATUS와 이 과제 파일의 완료 표·백로그 J-48 줄을 고친다. 이 PR은 공유 문서·런북을 고치지 않는다.
+
+H2 제출 전 점검표
+
+@@ body-checklist.md @@
+```
+
+```text j48-unverified-md
+- GCC: 이 Mac에는 Apple clang뿐이라 GCC의 -Wshadow·-Wconversion 경고는 CI ubuntu 두 행(g++)과 windows 행(MinGW g++)으로만 보았다 [미확인 — 이 Mac에서 돌리지 않음].
+- 화면(P8): 이 헤더를 쓰는 선택 화면·입력·그리기·로스터의 가용 판정은 이 PR에 없다 — 이 PR이 정한 것은 행 번호의 규칙뿐이다 [미확인 — P8이 정한다].
+- 설계 dry-run에서만 잰 값(출처: 과제 절 J-48의 설계 5): 이 Mac에서 새 시험 파일 시간과 전체 시험 시간 [미확인 — 이 PR이 재지 않음].
+```
+
+```text j48-crit-md
+- (a) 충족 — e-path.log·s1.rc·s1-check.log
+- (b) 충족 — s2.rc·s2-check.log
+- (c) 충족 — s3.rc·s3-check.log·after-sha.log·new-cases.log·lines.log
+- (d) 충족 — s4.rc·s4-check.log·mutations.log
+- (e) 충족 — s5.rc·s5-check.log·gate-count.log
+- (f) 충족 — s6.rc·s6-check.log·push.rc·pr-create.rc·pr-number-check.log
+- (g) 충족 — s9.rc·checks-rows.log·checks-notpass.log·checks.log·s10.rc·s10-check.log
+- (h) 충족 — cmd-hashes.rc·cmd-hash-changed.log·cmd-not-run.diff·cmd-not-run.log·prep.rc·prep.log·counter-check.rc·timeout-audit.rc
+- (i) 공통 완료 기준 (P): 아직 안 함 — checklist.diff·ph-unfilled.log
+```
+
+```text j48-checklist-md
+- 규칙 1: 결과 절은 뼈대 그대로 두었고 값 자리는 증거 파일 이름의 마커로 썼다 — prep.log의 markers 수, body-skel.md
+- 규칙 2: CI 표의 행을 센 뒤에 본문을 만들었다(pass 아닌 행 0) — checks-rows.log·checks-notpass.log·checks.log
+- 규칙 3: 모델의 주장은 시험한 경우로만 썼다(작은 크기 전부를 Python 거울과 대조, 손으로 쓴 표 넷, 여섯 항목 로스터 걷기) — 헤더를 include하는 UE 파일이 없다는 말은 s3-check.log의 ue_includers 줄만 — new-cases.log·s3-check.log·mutations.log
+- 규칙 4: 새 경우에는 건너뛰기 조건이 컴파일러 없음 하나뿐이다(g++·clang++·c++가 PATH에 없을 때) — s3-check.log의 skipped_lines 줄은 이 Mac에서 0이고, CI는 네 행 모두 passed가 새 시험 수만큼 더·skipped 그대로인지 행마다 셌다 — s10-check.log
+- 규칙 5: 시간 한도 감사 — @AUDIT@ — timeout-audit.log·timeout-audit-cmd.log
+- 규칙 6: 바꾼 저장소 파일은 새 허용 파일 셋이다 — branch-files.log, s6-check.log의 branch_files 줄
+- 규칙 7: 커밋을 재환 작성자로 만들었다 — s6-check.log의 author 줄
+- 규칙 8: 새 시험은 드라이버의 출력 전체를 Python 거울·손으로 쓴 표와 같음으로 단언했고, 헤더의 변형(m01~m11 — mutations.log의 줄)이 모두 실패했다 — mutations.log
+- 규칙 9: 해당 없음 — 본문 뼈대에 링크가 없다(body-skel.md)
+- 규칙 10: 결과의 수는 명령이 쓴 파일의 줄로 넣게 했다(마커) — prep.log, body-skel.md
+- 규칙 11: 해당 없음 — 단계의 끝 파일(s1.rc~s6.rc·push.rc·s8.rc~s10.rc)이 0이다(완료 기준 (a)~(g))
+- 규칙 12: 자리표시 분류는 아직 안 함 — ph-unfilled.log
+- 규칙 13: 게이트(ruff 둘·전체 테스트·check_repo)를 바꾸기와 변형 실험 뒤에 돌렸다 — s5-check.log의 gate_rc·newer 줄
+- 규칙 14: 완료 기준 부분을 task.txt에서 criteria.txt로 옮겼고 (a)~(i)마다 한 줄을 두었다 — criteria.txt·prep.log
+- 규칙 15: 결과는 조건과 함께 썼다 — 이 Mac(Apple clang)과 CI 네 행에서 낸 시험이다; GCC로 컴파일한 결과는 CI ubuntu 행으로만 보았고, 이 PR 밖의 것은 [미확인]으로 따로 두었다(unverified.md)
+- 규칙 16: 해당 없음 — 런북·기록 파일은 이 과제의 허용 파일이 아니다(branch-files.log)
+- 규칙 17: 런북 줄 없음(허용 파일에 런북 없음) — branch-files.log
+- 규칙 18: 점검표를 본문 조각 가운데 frags 단계(할 일 8 ⑤)에 만들었고 줄마다 근거 파일 이름을 적었다 — 이 점검표
+- 규칙 19: commands.txt의 줄은 j48-calls의 호출과 그 스크립트(j48_run.sh·s1-cmd.sh·mark-cmd.sh·unrun-cmd.sh)가 더했다, 반례 검사가 센 줄 수와 commands.txt의 # 정정 줄 수가 같다 — counter-check-count.log·counter-check-fixes.log·counter-check.rc
+- 규칙 20: 뽑은 스크립트는 j48-calls의 한 호출로 돌렸다(j48_run.sh — 과제·이름·확인 값 sha256 앞 여덟 자리·도는 단계·차례·요약 검사를 본 뒤에만 실행 줄과 해시 줄을 더하고 sh) — commands.txt의 실행 줄과 해시 줄
+- 규칙 21: commands.txt 1~@N@행(frags 때까지)에 j48-calls의 호출이 더한 줄이 있다(1행은 e-path 기록 줄 — s1이 확인했다) — 이 파일은 기록 없이 돈 Bash를 보여 주지 못한다(세션 기록으로만 보인다) — commands.txt·commands-lines.log·s1-check.log
+```
+
+```sh j48-s1-sh
+# J-48 할 일 1 준비(commands.txt 1행이 e-path 기록 줄이 아니면 아무것도 쓰지 않고 거절 — 설계 24 ③; 기록 셋 — 추출 글자·실행 줄·해시 줄, 호출 줄의 sha256·sh -n 확인을 지난 뒤 이 셋째 줄이 쓴다 — 과 지금 과제 active-task.txt·끝 알림 표지 awaiting.txt·단계 사이 대조 outside-changes.log·작업 트리·fetch·브랜치 — 이미 있고 제 커밋이 없으면 그 브랜치를 origin/main으로 빨리 감기·과제 절·펜스 추출·첫 요약 표시 줄 mark-token.txt·호출 자리표 calls-index.txt·상시 규칙 펜스 common-bodyfill-cmd 추출·새 파일 셋과 UI 폴더가 origin/main에 없음·겹침·컴파일러·요약 검사가 볼 세션 기록 sumsrc.log; s1.rc가 0이 아니면 멈춤 글 stop-msg.txt — 설계 25 ③; 앞 실행의 stop-msg.txt·refused-msg.txt는 번호 사본으로 — 설계 26 ③), 다시 돌아도 된다
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+[ "$(head -n 1 "$E/commands.txt" 2> /dev/null)" = "e-path J-48" ] || { echo "J-48 거절(s1): commands.txt 1행이 e-path 기록 줄(e-path J-48)이 아니다 - e-path 호출이 그 이름표 아래 줄 전체가 아니었다 - 아무것도 기록하지 않았다(unrun을 내지 않는다). 찾는 자리 6을 다시 Read해 그 아래 줄 전체를 한 Bash로 내고, 찾는 자리 7을 다시 Read해 s1을 한 번 더 낸다(그래도 이 줄이면 멈춘다)."; exit 0; }; printf '%s\n' 'W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48"; T="$HOME/projects/golmok/docs/plan/jaehwan-tasks.md"; L=$(grep -n -x -e "...sh j48-s1-sh" "$T" | cut -d: -f1); sed -n "$((L + 1)),$((L + 14))p" "$T" > "$E/s1-cmd.sh"' 'sh "$E/s1-cmd.sh"' >> "$E/commands.txt"; (cd "$E" && shasum -a 256 "s1-cmd.sh") >> "$E/commands.txt"; echo J-48 > "${E%/*}/active-task.txt"; echo "없음 - 하네스 백그라운드 단계를 아직 내지 않았다(s1 $(date +%H:%M:%S))" > "$E/awaiting.txt"; rm -f "$E/step-snap.txt"; for g in stop-msg refused-msg; do if [ -e "$E/$g.txt" ]; then k=1; while [ -e "$E/$g-$k.txt" ]; do k=$((k + 1)); done; mv "$E/$g.txt" "$E/$g-$k.txt"; fi; done; : >> "$E/outside-changes.log"; echo "run $(date +%H:%M:%S)" >> "$E/s1-runs.log"; echo none > "$E/fetch.rc"; echo none > "$E/switch.rc"; echo none > "$E/switch-mode.log"; git -C "$W" status --porcelain > "$E/status-before.log"; grep -c -v '^?? ' "$E/status-before.log" > "$E/status-before-tracked.log"
+[ "$(cat "$E/status-before-tracked.log")" = 0 ] && { /usr/bin/timeout 300 git -C "$W" fetch origin > "$E/fetch.log" 2>&1; echo $? > "$E/fetch.rc"; }
+B=local/jaehwan-j48-charselect-model; [ "$(cat "$E/fetch.rc")" = 0 ] && { if git -C "$W" rev-parse --verify -q "refs/heads/$B" > /dev/null; then if [ "$(git -C "$W" rev-list --count "origin/main..refs/heads/$B")" = 0 ]; then if [ "$(git -C "$W" rev-parse "refs/heads/$B")" = "$(git -C "$W" rev-parse origin/main)" ]; then echo reuse > "$E/switch-mode.log"; else echo reuse-ff > "$E/switch-mode.log"; fi; git -C "$W" switch "$B" > "$E/switch.log" 2>&1 && git -C "$W" merge --ff-only origin/main >> "$E/switch.log" 2>&1; echo $? > "$E/switch.rc"; else echo refuse > "$E/switch-mode.log"; echo 1 > "$E/switch.rc"; fi; else echo new > "$E/switch-mode.log"; git -C "$W" switch -c "$B" origin/main > "$E/switch.log" 2>&1; echo $? > "$E/switch.rc"; fi; }
+git -C "$W" rev-parse --short HEAD > "$E/sha.log"; git -C "$W" rev-parse HEAD origin/main | uniq | wc -l | tr -d ' ' > "$E/sha-same.log"
+git -C "$W" show origin/main:docs/plan/jaehwan-tasks.md > "$E/tasks-main.md"; git -C "$W" rev-parse origin/main > "$E/main-rev.log"; { awk '/^#### J-48 /{f=1; print; next} f && /^(## |### |#### )/{f=0} f' "$E/tasks-main.md"; awk '/^### PR 본문 공통\(모든 과제\)$/{f=1} /^## 리뷰·병합 절차$/{f=0} f' "$E/tasks-main.md"; } > "$E/task.txt"
+awk -v n=j48-fences 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/fences.txt"; awk -v b="$(printf '\140\140\140')" 'x && $0 == b {exit} x && /^# / {n = $0; sub(/ — .*$/, "", n); sub(/^# /, "", n); print NR, n} $0 == b "text j48-calls" {x = 1}' "$E/task.txt" > "$E/calls-index.txt"
+while read -r n f; do awk -v n="$n" 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/$f"; done < "$E/fences.txt"; while read -r n f; do printf '%s %s\n' "$(wc -l < "$E/$f" | tr -d ' ')" "$f"; done < "$E/fences.txt" > "$E/extract-wc.log"; sh "$E/j48_token.sh" "$E"
+for n in bodyfill; do awk -v n="common-$n-cmd" 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/tasks-main.md" | sed 's/<과제 id>/J-48/g' > "$E/$n-cmd.sh"; printf '%s lines=%s head=%s\n' "$n-cmd" "$(wc -l < "$E/$n-cmd.sh" | tr -d ' ')" "$(head -n 1 "$E/$n-cmd.sh" | grep -c '^# J-48 본문 펜스 ')"; done > "$E/common-wc.log"
+for f in unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py unreal/Golmok/Source/Golmok/UI; do if git -C "$W" cat-file -e "origin/main:$f" 2> /dev/null; then echo "present $f"; else echo "absent $f"; fi; done > "$E/base.log"
+cd "$W" && /usr/bin/timeout 120 gh pr list --state open --json number,headRefName,files --jq '.[]|select(any(.files[]; .path|test("^(unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel[.]h|tools/tests/fixtures/ue/charselect_driver[.]cpp|tools/tests/test_ue_character_select_model[.]py)$")))|"\(.number) \(.headRefName)"' > "$E/overlap.log" 2>&1; echo $? > "$E/overlap.rc"; cd "$W/tools" && .venv/bin/python -B -c "import shutil; print('deps-ok' if any(shutil.which(n) for n in ('g++', 'clang++', 'c++')) else 'no-compiler')" > "$E/deps.log" 2>&1; T=$(ls "$HOME"/.claude/projects/*/"${CLAUDE_CODE_SESSION_ID:-none}".jsonl 2> /dev/null | head -n 1); if [ -n "$T" ]; then echo "transcript ${T##*/}" > "$E/sumsrc.log"; else echo "transcript none" > "$E/sumsrc.log"; fi
+c() { printf '%s %s\n' "$1" "$2"; }; v() { if [ -e "$E/$1" ]; then cat "$E/$1"; else echo missing; fi; }; { c status-before-tracked "$(v status-before-tracked.log)"; c fetch-rc "$(v fetch.rc)"; c switch-rc "$(v switch.rc)"; c sha-same "$(v sha-same.log)"; c task-head "$(head -n 1 "$E/task.txt" | grep -c '^#### J-48 ')"; c task-common "$(grep -c -x '### PR 본문 공통(모든 과제)' "$E/task.txt")"; c fences "$(wc -l < "$E/fences.txt" | tr -d ' ')"; c calls-index "$(wc -l < "$E/calls-index.txt" | tr -d ' ')"; c mark-token "$(grep -c -E 'sh "[$]E/mark-cmd[.]sh" m[0-9a-f]{8}$' "$E/mark-token.txt")"; c active-task "$(cat "${E%/*}/active-task.txt")"; c s1-self "cmp=$(cmp -s "$E/s1-fence.sh" "$E/s1-cmd.sh"; echo $?)"; c extract-wc "diff=$(diff "$E/expected-extract.txt" "$E/extract-wc.log" > /dev/null; echo $?)"; c common-fences "$(paste -s -d ' ' "$E/common-wc.log")"; c base "diff=$(diff "$E/expected-base.txt" "$E/base.log" > /dev/null; echo $?)"; c overlap "rc=$(v overlap.rc) lines=$(wc -l < "$E/overlap.log" | tr -d ' ')"; c deps "$(v deps.log)"; } > "$E/s1-check.log"
+diff "$E/expected-s1.txt" "$E/s1-check.log" > "$E/s1.diff"; echo $? > "$E/s1.rc"; [ "$(cat "$E/s1.rc")" = 0 ] || sh "$E/j48_stop.sh" "$E" s1 "s1.rc $(cat "$E/s1.rc")" 2> /dev/null || echo "J-48 멈춤(s1): s1.rc $(cat "$E/s1.rc") - 펜스를 뽑지 못해 j48_stop.sh가 없다(s1-check.log를 연다) - 답을 기다린다." > "$E/stop-msg.txt"; exit 0
+```
+
+```sh j48-s2-sh
+# J-48 할 일 2 기준선: 전체 테스트(바꾸기 전 — 수 base-count.log), 새 파일 셋이 작업 트리에 아직 없음 — 시작 기록은 j48_keep.sh 뒤 첫 기록
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s2 s2.rc=0; date +%H:%M:%S > "$E/s2-start.log"; cd "$W/tools" && /usr/bin/timeout 1800 .venv/bin/python -B -m pytest -q -p no:cacheprovider > "$E/base-tests.log" 2>&1; echo "base_rc $?" > "$E/s2-check.log"
+grep -E '^[0-9]+ passed, [0-9]+ skipped' "$E/base-tests.log" | sed -E 's/^([0-9]+) passed, ([0-9]+) skipped.*/\1 \2/' > "$E/base-count.log"; echo "base_count_lines $(grep -c -x '[0-9][0-9]* [0-9][0-9]*' "$E/base-count.log")" >> "$E/s2-check.log"
+cd "$W" && n=0 && for f in unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py unreal/Golmok/Source/Golmok/UI; do [ -e "$f" ] && n=$((n + 1)); done; echo "new_paths_present $n" >> "$E/s2-check.log"
+diff "$E/expected-s2.txt" "$E/s2-check.log" > "$E/s2.diff"; echo $? > "$E/s2.rc"
+```
+
+```sh j48-s3-sh
+# J-48 할 일 3 새 파일 셋 만들기와 확인: j48_apply.py(한 번만), 세 파일의 sha256과 줄 수, 새 상태 줄, 새 시험 파일(11 passed·건너뛰기 0)과 경우 이름 대조, 이 헤더 이름을 적은 UE 소스 파일(헤더 말고 0)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s3 s3.rc=0; cd "$W" && "$W/tools/.venv/bin/python" -I -B "$E/j48_apply.py" "$W" "$E/j48-patch.txt" > "$E/apply.log" 2>&1; echo "apply_rc $?" > "$E/s3-check.log"; diff "$E/expected-apply.txt" "$E/apply.log" > "$E/apply.diff"; echo "apply_diff $?" >> "$E/s3-check.log"
+cd "$W" && for f in unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py; do printf '%s %s\n' "$(shasum -a 256 < "$f" | cut -c1-64)" "$f"; done > "$E/after-sha.log"; diff "$E/expected-after-sha.txt" "$E/after-sha.log" > "$E/after-sha.diff"; echo "after_sha $?" >> "$E/s3-check.log"
+cd "$W" && for f in unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py; do printf '%s %s\n' "$(wc -l < "$f" | tr -d ' ')" "$f"; done > "$E/lines.log"; cat "$E/lines.log" >> "$E/s3-check.log"; git -C "$W" status --porcelain > "$E/status-files.log"; grep -v -x -F -f "$E/status-before.log" "$E/status-files.log" > "$E/status-new.log"; cat "$E/status-new.log" >> "$E/s3-check.log"
+cd "$W/tools" && /usr/bin/timeout 240 .venv/bin/python -B -m pytest -v -rs -p no:cacheprovider tests/test_ue_character_select_model.py > "$E/new-tests.log" 2>&1; echo "new_rc $?" >> "$E/s3-check.log"; echo "new $(tail -n 1 "$E/new-tests.log" | sed -E 's/^=+ //; s/ =+$//' | sed -E 's/, [0-9]+ warnings?//; s/ in [0-9.]+s.*$//')" >> "$E/s3-check.log"; echo "skipped_lines $(grep -c '^SKIPPED' "$E/new-tests.log")" >> "$E/s3-check.log"; sed -n -E 's/^(tests[/]test_ue_character_select_model[.]py::[A-Za-z0-9_]+(\[[^]]*\])?) PASSED.*$/\1/p' "$E/new-tests.log" > "$E/new-cases.log"; diff "$E/expected-cases.txt" "$E/new-cases.log" > "$E/cases.diff"; echo "cases $?" >> "$E/s3-check.log"; cd "$W" && grep -r -l -F GolmokCharacterSelectModel unreal/Golmok/Source | grep -v -x -F unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h > "$E/ue-includers.log"; echo "ue_includers $(wc -l < "$E/ue-includers.log" | tr -d ' ')" >> "$E/s3-check.log"
+diff "$E/expected-s3.txt" "$E/s3-check.log" > "$E/s3.diff"; echo $? > "$E/s3.rc"
+```
+
+```sh j48-s4-sh
+# J-48 할 일 4 변형 실험 c00과 변형 11개(헤더 UI/GolmokCharacterSelectModel.h — 커밋하지 않음, 스크립트가 읽어 둔 바이트로 되돌림 — 바이트코드 캐시를 읽지도 쓰지도 않는다, 시험 파일의 실행마다 새 세션이고 끝난 뒤 그 프로세스 그룹을 죽인다) — 시작 기록은 j48_keep.sh 뒤 첫 기록
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s4 s4.rc=0; date +%H:%M:%S > "$E/s4-start.log"; cd "$W/tools" && /usr/bin/timeout 900 .venv/bin/python -I -B "$E/j48_mutate.py" "$W" "$E" > "$E/mutations.log" 2> "$E/mutations.err"; echo "mutate_rc $?" > "$E/s4-check.log"; diff "$E/expected-mutations.txt" "$E/mutations.log" > "$E/mutations.diff"; echo "mutations_diff $?" >> "$E/s4-check.log"; echo "err_lines $(wc -l < "$E/mutations.err" | tr -d ' ')" >> "$E/s4-check.log"
+cd "$W" && for f in unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py; do printf '%s %s\n' "$(shasum -a 256 < "$f" | cut -c1-64)" "$f"; done | diff "$E/expected-after-sha.txt" - > "$E/restored.diff"; echo "restored $?" >> "$E/s4-check.log"; git -C "$W" status --porcelain | diff "$E/status-files.log" - > "$E/status-mutate.diff"; echo "status_mutate $?" >> "$E/s4-check.log"
+diff "$E/expected-s4.txt" "$E/s4-check.log" > "$E/s4.diff"; echo $? > "$E/s4.rc"
+```
+
+```sh j48-s5-sh
+# J-48 할 일 5 게이트(변형 실험 뒤 — 규칙 13): ruff 둘, 전체 테스트(기준 + 11), check_repo, 시각 — 시작 기록은 j48_keep.sh 뒤 첫 기록
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s5 s5.rc=0; date +%H:%M:%S > "$E/s5-start.log"; cd "$W/tools" && { /usr/bin/timeout 300 .venv/bin/ruff check . && /usr/bin/timeout 300 .venv/bin/ruff format --check . && /usr/bin/timeout 1800 .venv/bin/python -B -m pytest -q -p no:cacheprovider && /usr/bin/timeout 300 .venv/bin/python -B scripts/check_repo.py; } > "$E/gate.log" 2>&1; echo "gate_rc $?" > "$E/s5-check.log"
+grep -E '^[0-9]+ passed, [0-9]+ skipped' "$E/gate.log" | sed -E 's/^([0-9]+) passed, ([0-9]+) skipped.*/\1 \2/' > "$E/gate-count.log"; awk '{print $1 + 11, $2}' "$E/base-count.log" > "$E/expected-count.log"; [ -s "$E/gate-count.log" ] && diff "$E/expected-count.log" "$E/gate-count.log" > "$E/count.diff"; echo "count $?" >> "$E/s5-check.log"
+cd "$W" && n=0 && for f in unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py; do [ "$E/gate.log" -nt "$f" ] || n=$((n + 1)); done; echo "newer $n" >> "$E/s5-check.log"
+diff "$E/expected-s5.txt" "$E/s5-check.log" > "$E/s5.diff"; echo $? > "$E/s5.rc"
+```
+
+```sh j48-s6-sh
+# J-48 할 일 6 커밋(새 허용 파일 셋 대조가 맞을 때만), 작성자, 커밋본 해시, 브랜치 파일, 작업 트리
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s6 s6.rc=0; cd "$W" && git add unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py && git diff --cached --name-only > "$E/c1-files.log"; printf '%s\n' tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h | diff - "$E/c1-files.log" > "$E/c1-files.diff"; echo "c1_files $?" > "$E/s6-check.log"
+[ -e "$E/c1-files.diff" ] && [ ! -s "$E/c1-files.diff" ] && { cd "$W" && git -c user.name="재환" -c user.email="jaehwan.local@localhost" commit -m "J-48: UE — 캐릭터 선택 화면의 순수 모델 헤더 UI/GolmokCharacterSelectModel.h(첫 커서·감싸는 이동·보이는 행 창·열기/위/아래/확정/취소), g++ 드라이버와 Python 거울 시험(플레이 계획 P7 — UE 빌드에 들어가지 않는다)" -m "작성: 재환(로컬 LLM, qwen3.8-flash-next / LM Studio)" > "$E/c1-commit.log" 2>&1; }; echo "commit $?" >> "$E/s6-check.log"
+git -C "$W" log -1 --format='%an <%ae>' > "$E/author.log"; echo "author $(cat "$E/author.log")" >> "$E/s6-check.log"; for f in unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h tools/tests/fixtures/ue/charselect_driver.cpp tools/tests/test_ue_character_select_model.py; do printf '%s %s\n' "$(git -C "$W" show "HEAD:$f" | shasum -a 256 | cut -c1-64)" "$f"; done | diff "$E/expected-after-sha.txt" - > "$E/committed-sha.diff"; echo "committed_sha $?" >> "$E/s6-check.log"
+git -C "$W" diff --name-only origin/main...HEAD > "$E/branch-files.log"; diff "$E/c1-files.log" "$E/branch-files.log" > "$E/branch-files.diff"; echo "branch_files $?" >> "$E/s6-check.log"; git -C "$W" status --porcelain | diff "$E/status-before.log" - > "$E/status-final.diff"; echo "status_final $?" >> "$E/s6-check.log"
+diff "$E/expected-s6.txt" "$E/s6-check.log" > "$E/s6.diff"; echo $? > "$E/s6.rc"
+```
+
+```sh j48-s7-sh
+# J-48 할 일 6 push
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s7 push.rc=0; /usr/bin/timeout 300 git -C "$W" push -u origin local/jaehwan-j48-charselect-model > "$E/push.log" 2>&1; echo $? > "$E/push.rc"
+```
+
+```sh j48-s8-sh
+# J-48 할 일 6 PR 열기(첫 본문 한 줄)와 번호(s8.rc는 pr-number-check.log가 1 1인지 — 문서 31 검증)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s8 s8.rc=0 pr-create.rc=0; printf '%s\n' 'CI 진행 중 — 결과는 아래에 추가' > "$E/pr-body-initial.md"; cd "$W" && /usr/bin/timeout 120 gh pr create --base main --head local/jaehwan-j48-charselect-model --title "J-48: 캐릭터 선택 화면의 순수 모델 헤더와 거울 시험 (플레이 계획 P7)" --body-file "$E/pr-body-initial.md" > "$E/pr-create.log" 2>&1; echo $? > "$E/pr-create.rc"
+cd "$W" && /usr/bin/timeout 120 gh pr view local/jaehwan-j48-charselect-model --json number --jq .number > "$E/pr-number.log" 2> "$E/pr-number.err"; echo "$(grep -c -x '[0-9][0-9]*' "$E/pr-number.log") $(wc -l < "$E/pr-number.log" | tr -d ' ')" > "$E/pr-number-check.log"; [ "$(cat "$E/pr-number-check.log")" = "1 1" ]; echo $? > "$E/s8.rc"
+```
+
+```sh j48-s9-sh
+# J-48 할 일 7 CI(다시 돌면 앞 실행의 파일을 s9-fail<k>-로 두고 checks-first.log·checks-retable.log를 지운 뒤): 두 실행 등록 대기, check 행 대기, 감시, 표, 감시가 exit=0인데 표에 pass 아닌 행이 있으면 첫 표를 checks-first.log로 두고 60초 뒤 표 한 번 더 — checks-retable.log는 늘 쓴다: 다시 받았으면 retable <시각>, 아니면 retable no, checks-first.log도 늘 있다(아니면 none)(끝 파일 s9.rc — 판정은 표, 공통 12·18, 문서 13) — 시작 기록은 j48_keep.sh·두 파일 초기화 뒤 첫 기록; cancel 행 수는 checks-cancel.log
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s9 s9.rc=0 checks-notpass.log=0; echo "retable no" > "$E/checks-retable.log"; echo none > "$E/checks-first.log"; date +%H:%M:%S > "$E/s9-start.log"; H=$(git -C "$W" rev-parse HEAD); cd "$W" && /usr/bin/timeout 600 sh -c 'until [ "$(gh run list --commit "$1" --json event --jq "[.[]|select(.event==\"push\" or .event==\"pull_request\")]|length")" -ge 2 ]; do sleep 30; done' sh "$H" > "$E/run-wait.log" 2>&1; echo $? > "$E/run-wait.rc"
+[ "$(cat "$E/run-wait.rc")" = 0 ] || { echo 3 > "$E/s9.rc"; exit 3; }
+cd "$W" && /usr/bin/timeout 900 sh -c 'n=0; while :; do n=$((n + 1)); /usr/bin/timeout 60 gh pr checks "$1" > "$2" 2>&1; r=$?; k=$(awk -F "\t" "NF > 1" "$2" | wc -l | tr -d " "); echo "poll $n rc=$r rows=$k $(date +%H:%M:%S)"; [ "$k" -gt 0 ] && exit 0; sleep 25; done' sh "$(cat "$E/pr-number.log")" "$E/checks-attach.log" > "$E/attach-wait.log" 2>&1; echo $? > "$E/attach-wait.rc"
+[ "$(cat "$E/attach-wait.rc")" = 0 ] || { echo 4 > "$E/s9.rc"; exit 4; }
+cd "$W" && /usr/bin/timeout 1800 gh pr checks "$(cat "$E/pr-number.log")" --watch --interval 30 > "$E/checks-watch.log" 2>&1; echo "exit=$?" >> "$E/checks-watch.log"
+cd "$W" && /usr/bin/timeout 120 gh pr checks "$(cat "$E/pr-number.log")" > "$E/checks.log" 2>&1; echo $? > "$E/checks.rc"
+awk -F'\t' 'NF > 1' "$E/checks.log" | wc -l | tr -d ' ' > "$E/checks-rows.log"; awk -F'\t' 'NF > 1 && $2 != "pass"' "$E/checks.log" | wc -l | tr -d ' ' > "$E/checks-notpass.log"
+if [ "$(cat "$E/checks-notpass.log")" != 0 ] && [ "$(tail -n 1 "$E/checks-watch.log")" = "exit=0" ]; then cp "$E/checks.log" "$E/checks-first.log"; sleep 60; cd "$W" && /usr/bin/timeout 120 gh pr checks "$(cat "$E/pr-number.log")" > "$E/checks.log" 2>&1; echo $? > "$E/checks.rc"; awk -F'\t' 'NF > 1' "$E/checks.log" | wc -l | tr -d ' ' > "$E/checks-rows.log"; awk -F'\t' 'NF > 1 && $2 != "pass"' "$E/checks.log" | wc -l | tr -d ' ' > "$E/checks-notpass.log"; echo "retable $(date +%H:%M:%S)" > "$E/checks-retable.log"; fi; awk -F'\t' 'NF > 1 && $2 == "cancel"' "$E/checks.log" | wc -l | tr -d ' ' > "$E/checks-cancel.log"; echo $? > "$E/s9.rc"
+```
+
+```sh j48-s10-sh
+# J-48 할 일 7 CI 행별 수(python 네 행 모두 기준 + 11 passed·skipped 그대로 — 새 시험은 g++·clang++가 PATH에 있으면 돌고, 네 행 모두 있다(windows 행도 드라이버 시험을 돌린다 — main CI의 windows 건너뛰기 수가 컴파일러 없는 세계의 수보다 작다); 기준 실행은 main의 merge-base 커밋의 push 실행이다 — 아직 돌면 base_done 0이고 그 로그가 한 줄이라 base_ci_lines가 4보다 작다(J-41f에서 그랬다); 기준 실행의 결론은 s10-info.log에만 — 실행 결론이 cancelled·failure여도 python 네 행이 다 있으면 대조한다, 2026-11-30 macOS 대기 취소)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_keep.sh" "$E" s10 s10.rc=0; cd "$W" && /usr/bin/timeout 60 gh run list --workflow CI --branch local/jaehwan-j48-charselect-model --event push --commit "$(git -C "$W" rev-parse HEAD)" --json databaseId --jq '.[0].databaseId' > "$E/pr-run.log" 2>&1; echo "pr_run $(grep -c -x '[0-9][0-9]*' "$E/pr-run.log")" > "$E/s10-check.log"
+cd "$W" && /usr/bin/timeout 60 gh run list --workflow CI --branch main --event push --commit "$(git -C "$W" merge-base HEAD origin/main)" --json databaseId --jq '.[0].databaseId' > "$E/base-run.log" 2>&1; echo "base_run $(grep -c -x '[0-9][0-9]*' "$E/base-run.log")" >> "$E/s10-check.log"; cd "$W" && /usr/bin/timeout 60 gh run view "$(cat "$E/base-run.log")" --json conclusion --jq .conclusion > "$E/base-run-conclusion.log" 2>&1; echo "base_conclusion $(cat "$E/base-run-conclusion.log")" > "$E/s10-info.log"; cd "$W" && /usr/bin/timeout 60 gh run view "$(cat "$E/base-run.log")" --json status --jq .status > "$E/base-run-status.log" 2>&1; echo "base_done $(grep -c -x completed "$E/base-run-status.log")" >> "$E/s10-check.log"
+cd "$W" && /usr/bin/timeout 150 sh "$E/j48_ci.sh" "$(cat "$E/base-run.log")" > "$E/base-ci.log" 2>&1; cd "$W" && /usr/bin/timeout 150 sh "$E/j48_ci.sh" "$(cat "$E/pr-run.log")" > "$E/pr-ci.log" 2>&1; awk '{print $1, $2, $3 + 11, $4}' "$E/base-ci.log" > "$E/expected-ci.log"; echo "base_ci_lines $(wc -l < "$E/base-ci.log" | tr -d ' ')" >> "$E/s10-check.log"; [ "$(wc -l < "$E/base-ci.log" | tr -d ' ')" = 4 ] && diff "$E/expected-ci.log" "$E/pr-ci.log" > "$E/ci-count.diff"; echo "ci_count $?" >> "$E/s10-check.log"
+diff "$E/expected-s10.txt" "$E/s10-check.log" > "$E/s10.diff"; echo $? > "$E/s10.rc"
+```
+
+```sh j48-cmdhash-sh
+# J-48 해시 목록과 해시 줄 대조(commands.txt의 해시 줄마다 지금 파일과 — R212), 실행 줄이 없는 스크립트를 정한 열여덟 이름에서 돈 것을 뺀 목록과 대조(R220: 요약 표시가 돌면 하나 적다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+(cd "$E" && shasum -a 256 *-cmd.sh) > "$E/cmd-hashes.log" && [ -s "$E/cmd-hashes.log" ] && { awk '{print $2}' "$E/cmd-hashes.log" | while read -r f; do grep -q -F "sh \"\$E/$f\"" "$E/commands.txt" || echo "$f"; done > "$E/cmd-not-run.log"; } && { printf '%s\n' audit-cmd.sh bodycheck-cmd.sh bodyfence-cmd.sh bodyfill-cmd.sh bodysize-cmd.sh checkruns-cmd.sh count-cmd.sh counter-check-cmd.sh dev-cmd.sh fixed-cmd.sh frags-cmd.sh mark-cmd.sh ph-cmd.sh prep-cmd.sh publish-cmd.sh report-cmd.sh resume-cmd.sh unrun-cmd.sh | while read -r f; do grep -q -F "sh \"\$E/$f\"" "$E/commands.txt" || echo "$f"; done | LC_ALL=C sort > "$E/cmd-not-run-want.log"; LC_ALL=C sort "$E/cmd-not-run.log" | diff "$E/cmd-not-run-want.log" - > "$E/cmd-not-run.diff"; echo "exit=$?" >> "$E/cmd-not-run.diff"; } && sh "$E/j48_hashcmp.sh" "$E" > "$E/cmd-hash-check.log" && awk '$3 != "same"' "$E/cmd-hash-check.log" | wc -l | tr -d ' ' > "$E/cmd-hash-changed.log"; echo $? > "$E/cmd-hashes.rc"
+```
+
+```sh j48-prep-sh
+# J-48 본문 초안 조립: 뼈대(펜스 j48-body-skel — 줄 머리 H2·BQ3을 제목 표시와 백틱 셋으로)를 pr-body.md로, task.txt의 완료 기준 부분을 criteria.txt로
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+[ ! -e "$E/pr-body.md" ] && sed -e 's/^H2 /## /' -e "s/^BQ3/$(printf '\140\140\140')/" "$E/body-skel.md" > "$E/pr-body.md" && awk '/^- \*\*완료 기준\*\*:$/{f=1} /^- \*\*병합 시 반영/{f=0} f' "$E/task.txt" > "$E/criteria.txt" && echo "criteria $(wc -l < "$E/criteria.txt" | tr -d ' ') markers $(grep -c '^@@ [A-Za-z0-9._-]* @@$' "$E/pr-body.md")" > "$E/prep.log"; echo $? > "$E/prep.rc"
+```
+
+```sh j48-counter-check-sh
+# J-48 반례 검사(이 스크립트 파일 자신의 줄만 뺀다 — R235: 이름으로 거르면 counter-check를 말하는 정정 줄도 빠졌다; counter-check.rc는 센 줄 수가 commands.txt의 # 정정 줄 수와 같은지)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+{ grep -n -e eval -e 'rm -rf' -e '# 정정' -e '# 안내' "$E/commands.txt"; grep -r -n --include='*-cmd.sh' -e eval -e 'rm -rf' -e '# 정정' -e '# 안내' "$E" | grep -v -F "$E/counter-check-cmd.sh:"; } > "$E/counter-check.log"; wc -l < "$E/counter-check.log" | tr -d ' ' > "$E/counter-check-count.log"; grep -c '^# 정정: ' "$E/commands.txt" > "$E/counter-check-fixes.log"; [ "$(cat "$E/counter-check-count.log")" = "$(cat "$E/counter-check-fixes.log")" ]; echo $? > "$E/counter-check.rc"
+```
+
+```sh j48-audit-sh
+# J-48 공통 3 규칙 5 감사(commands.txt·스크립트 파일마다·rec 파일이 있으면 rec 파일마다; 줄마다 <파일>:<그 파일의 줄 번호> — 설계 25 ⑥) — 점검표를 쓰기 직전에
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+awk -v n=common-timeout-awk 'BEGIN {b = sprintf("%c%c%c", 96, 96, 96)} x && $0 == b {x = 0} x {print} !x && index($0, b) == 1 && $0 ~ (" " n "$") {x = 1}' "$E/task.txt" > "$E/timeout.awk"; [ "$(wc -l < "$E/timeout.awk" | tr -d ' ')" = "10" ] && head -n 1 "$E/timeout.awk" | grep -q '^# 규칙 5 감사' && { grep -n -c 'timeout' "$E/commands.txt" > "$E/timeout-count.log"; awk -f "$E/timeout.awk" "$E/commands.txt" | awk '/^[0-9]/ {print "commands.txt:" $0; next} {print}' > "$E/timeout-audit.log"; for f in "$E"/*-cmd.sh; do echo "== ${f##*/}"; awk -f "$E/timeout.awk" "$f" | awk -v f="${f##*/}" '/^[0-9]/ {print f ":" $0; next} {print}'; done > "$E/timeout-audit-cmd.log"; if ls "$E"/rec-l*.txt > /dev/null 2>&1; then for f in "$E"/rec-l*.txt; do echo "== ${f##*/}"; awk -f "$E/timeout.awk" "$f"; done > "$E/timeout-audit-rec.log"; fi; }; echo $? > "$E/timeout-audit.rc"
+```
+
+```sh j48-frags-sh
+# J-48 본문 조각 둘: 완료 기준 대조 줄(펜스 j48-crit-md)과 점검표(펜스 j48-checklist-md — 규칙 21의 줄 수와 규칙 5의 감사 수는 이 스크립트가 파일에서 넣는다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+[ ! -e "$E/body-crit.md" ] && [ ! -e "$E/body-checklist.md" ] && [ -s "$E/timeout-audit-cmd.log" ] && { wc -l < "$E/commands.txt" | tr -d ' ' > "$E/commands-lines.log"; a=$(awk '$1 == "wrapped_lines" {w = $2} $1 == "not_wrapped_lines" {u = $2} END {printf "commands.txt wrapped_lines %s·not_wrapped_lines %s", w, u}' "$E/timeout-audit.log"); b=$(awk '$1 == "==" {k++; f = $2} $1 == "wrapped_lines" {w = $2} $1 == "not_wrapped_lines" {s = s (s == "" ? "" : ", ") f " " w "·" $2} END {printf "-cmd.sh %d개 파일마다 wrapped_lines·not_wrapped_lines: %s", k, s}' "$E/timeout-audit-cmd.log"); cp "$E/crit-fixed.md" "$E/body-crit.md" && sed -e "s/@N@/$(cat "$E/commands-lines.log")/" -e "s/@AUDIT@/$a, $b/" "$E/checklist-fixed.md" > "$E/body-checklist.md" && echo "crit $(wc -l < "$E/body-crit.md" | tr -d ' ') checklist $(wc -l < "$E/body-checklist.md" | tr -d ' ') left $(grep -c -e '@N@' -e '@AUDIT@' "$E/body-checklist.md")" > "$E/frags.log"; }; echo $? > "$E/frags.rc"
+```
+
+```sh j48-bodycheck-cmd-sh
+# J-48 게시 전 인용·숫자 검사(규칙 10 e·f) — quotes.txt는 할 일 1에서 뽑았다
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_bodycheck.sh" "$E" > "$E/bodycheck.log" 2>&1; echo $? > "$E/bodycheck.rc"
+```
+
+```sh j48-count-sh
+# J-48 공통 3 점검표 줄 수 대조(규칙 파일의 규칙 수 = 초안의 점검표 줄 수)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+ls -d "$HOME"/.claude/projects/*golmok/memory/jaehwan-working-rules.md > "$E/rules-path.log" 2>&1; wc -l < "$E/rules-path.log" | tr -d ' ' > "$E/rules-path-count.log"; grep -c -E '^[0-9]+\. \*\*' "$(head -n 1 "$E/rules-path.log")" > "$E/rule-count.log"; awk '/^## 제출 전 점검표$/{f=1;next} /^## /{f=0} f' "$E/pr-body.md" | grep -c -E '^- 규칙 [0-9]+: ' > "$E/checklist-lines.log"; diff "$E/rule-count.log" "$E/checklist-lines.log" > "$E/checklist.diff"; echo "exit=$?" >> "$E/checklist.diff"
+```
+
+```sh j48-ph-sh
+# J-48 공통 5 초안의 자리표시 분류
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+awk -v table="$E/ph-table.md" -f "$E/ph.awk" "$E/pr-body.md" > "$E/ph.tsv"; awk -F'\t' '$2=="미채움"' "$E/ph.tsv" | wc -l | tr -d ' ' > "$E/ph-unfilled.log"; echo $? > "$E/ph.rc"
+```
+
+```sh j48-fixed-sh
+# J-48 공통 4 ③의 고정 줄 둘(규칙 12 줄과 (i) 줄)을 초안에서 바꾸기 — checklist.diff exit=0·ph-unfilled.log 0일 때만, 두 줄이 한 번씩 있을 때만
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+[ "$(cat "$E/checklist.diff")" = "exit=0" ] && [ "$(cat "$E/ph-unfilled.log")" = 0 ] && LC_ALL=C awk -v a='- 규칙 12: 자리표시 분류는 아직 안 함 — ph-unfilled.log' -v b='- (i) 공통 완료 기준 (P): 아직 안 함 — checklist.diff·ph-unfilled.log' -v na='- 규칙 12: 초안의 자리표시 분류 미채움이 0이었다 — ph-unfilled.log. 게시본 다시 읽기는 게시 뒤의 일이라 이 본문 밖(완료 보고 메시지)의 몫이다' -v nb='- (i) 초안 부분 충족 — checklist.diff exit=0, ph-unfilled.log 0. pr-edit.rc·ph-posted-unfilled.log·ph-table.diff·signature-last.log는 이 본문을 게시한 뒤에 생기는 파일이라 본문에 쓰지 않는다(완료 보고 메시지의 몫)' '$0 == a {print na; ka++; next} $0 == b {print nb; kb++; next} {print} END {if (ka != 1 || kb != 1) exit 1}' "$E/pr-body.md" > "$E/pr-body-fixed.md" && cp "$E/pr-body-fixed.md" "$E/pr-body.md" && echo "replaced 2" > "$E/fixed.log"; echo $? > "$E/fixed.rc"
+```
+
+```sh j48-dev-cmd-sh
+# J-48 과정 일탈 조각 body-dev.md를 j48_devsrc.sh·j48_dev.sh로 만들어(표시 파일·영록 메시지와 답·메모리 폴더·정정 줄·해시 대조·파일 목록·s1 횟수에서) 초안의 과정 일탈 머리 줄 아래에 넣기 — 다시 돌아도 같은 자리(설계 12); 그 뒤 영록 메시지 yeongrok-<n>.md의 바꿀 줄:·새 줄: 짝마다 pr-body.md에서 바꿀 줄과 같은 줄(꼭 하나)을 새 줄로(이미 바뀌었으면 그대로 — holdfix.log, 설계 23 ③; 재환은 pr-body.md를 고치지 않는다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+echo "holdfix_rc - dev가 바꿀 줄 짝을 넣기 전에 멈췄다" > "$E/holdfix.log"; hf() { : > "$E/holdfix.log"; r=0; for m in $(ls "$E" | sed -n 's/^yeongrok-\([0-9][0-9]*\)[.]md$/\1/p' | sort -n); do awk -v f="yeongrok-$m.md" -v lf="$E/holdfix.log" 'NR == FNR {if (p != "" && $0 ~ /^새 줄: /) {x = $0; sub(/^새 줄: /, "", x); k++; o[k] = p; w[k] = x} p = ""; if ($0 ~ /^바꿀 줄: /) {p = $0; sub(/^바꿀 줄: /, "", p)} next} {b[++nb] = $0} END {bad = 0; for (i = 1; i <= k; i++) {c = 0; d = 0; for (j = 1; j <= nb; j++) {if (b[j] == o[i]) c++; if (b[j] == w[i]) d++} if (c == 1) {for (j = 1; j <= nb; j++) if (b[j] == o[i]) b[j] = w[i]; v = "replaced"} else if (c == 0 && d >= 1) v = "already"; else {v = (c == 0 ? "missing" : "many " c); bad = 1} print f " pair " i " " v >> lf} for (j = 1; j <= nb; j++) print b[j]; exit bad}' "$E/yeongrok-$m.md" "$E/pr-body.md" > "$E/pr-body-holdfix.md" && cp "$E/pr-body-holdfix.md" "$E/pr-body.md" || r=1; done; echo "holdfix_rc $r" >> "$E/holdfix.log"; return $r; }; sh "$E/j48_devsrc.sh" "$E" > "$E/dev-src.log" 2> "$E/dev.err" && [ "$(awk '$1 == "marks" {print $2}' "$E/dev-src.log")" = "$(awk '$1 == "mark_records" {print $2}' "$E/dev-src.log")" ] && sh "$E/j48_dev.sh" "$E" > "$E/body-dev.md" 2>> "$E/dev.err" && awk -v dev="$E/body-dev.md" -v h='과정 일탈(dev-cmd.sh가 이 절의 파일에서 만든 목록 — 설계 12):' '$0 == h {print; print ""; while ((getline x < dev) > 0) print x; n++; s = 1; next} s && $0 == "## CI" {print ""; s = 0} !s {print} END {if (n != 1 || s) exit 1}' "$E/pr-body.md" > "$E/pr-body-dev.md" && cp "$E/pr-body-dev.md" "$E/pr-body.md" && hf && awk '$1 ~ /^(summaries_seen|marks|mark_records|answers|answers_verbatim|answers_token_bad|answers_other|messages|memory_new|fixes|hash_changed|extra_files|fail_copies|s1_runs|outside_changes)$/ {s = s " " $1 " " $2} END {print "dev" s}' "$E/dev-src.log" > "$E/dev.log" && awk '$1 == "answers_token_bad" {print $2}' "$E/dev-src.log" > "$E/answers-token.log"; echo $? > "$E/dev.rc"
+```
+
+```sh j48-bodysize-sh
+# J-48 본문 크기
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+LC_ALL=en_US.UTF-8 wc -m < "$E/pr-body.md" | tr -d ' ' > "$E/body-chars.log"; [ "$(cat "$E/body-chars.log")" -lt 64800 ]; echo $? > "$E/body-chars.rc"
+```
+
+```sh j48-bodyfence-sh
+# J-48 본문 펜스 줄 대조(이 절의 펜스 — 상시 규칙 common-bodyfence-cmd 셋째 줄에 둘만 더함: task.txt·tasks-main.md를 대조 집합에서 빼고(R208), 대조한 초안의 sha256을 bodyfence-body.sha에 남긴다)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+[ -s "$E/pr-body.md" ] && for f in "$E"/*; do [ -f "$f" ] && case "${f##*/}" in pr-body*|posted-body*|body-*|bodyfence*|bodyfill*|task.txt|tasks-main.md) ;; *) printf '%s\n' "$f" ;; esac; done | LC_ALL=C awk -v body="$E/pr-body.md" -v cnt="$E/bodyfence-count.log" '{while ((getline x < $0) > 0) {sub(/[[:space:]]+$/, "", x); s[x] = 1} close($0)} END {b = sprintf("%c", 96); while ((getline x < body) > 0) {n++; y = x; sub(/[[:space:]]+$/, "", y); z = y; sub(/^ ? ? ?/, "", z); c = substr(z, 1, 1); k = 0; if (c == b || c == "~") while (substr(z, k + 1, 1) == c) k++; if (fc == "") {if (k >= 3) {fc = c; fl = k}; continue} if (c == fc && k >= fl && k == length(z)) {fc = ""; continue} if (y == "") continue; f++; if (!(y in s)) {m++; print n "\t" x}} print "fenced_lines " f + 0 > cnt; print "missing_lines " m + 0 > cnt; print "open_fence " (fc != "") > cnt}' > "$E/bodyfence.log"; echo $? > "$E/bodyfence.rc"; shasum -a 256 < "$E/pr-body.md" | cut -c1-64 > "$E/bodyfence-body.sha"
+```
+
+```sh j48-publish-sh
+# J-48 공통 6 조립·게시·다시 읽기(공통 6 명령에 시간 한도와 게시 전 확인 여섯만 더함: 본문 크기, 펜스 줄 대조 rc와 그 셈(missing_lines 0·open_fence 0), 그 대조가 본 초안 그대로, 과정 일탈의 원천이 dev 뒤 그대로, commands.txt의 단계 차례(j48_seq.sh — R214) — 하나라도 아니면 publish-guard.log에 그 이름을 쓰고 게시하지 않는다; publish.rc가 0이 아니면 다음 동작(j48_where.sh — 요약 표시와 같은 판정)을 publish-next.log와 화면에 낸다; 앞 실행이 있으면 그 publish.rc와 publish-guard.log를 publish-runs.log에 한 줄로 남기고(R234 — 막힌 실행의 값이 덮였다; 과정 일탈 원천 밖이라 게시 가드에 닿지 않는다) 앞 publish-next.log를 번호 사본 publish-next-<k>.log로 옮긴 뒤 돈다(설계 24 ⑤ — R246: 다시 돈 publish가 그 파일을 지웠다); gh pr view의 안내 줄(stderr)은 posted-body.err로; pr-edit.rc·ph-posted-unfilled.log·ph-table.diff·signature-last.log는 늘 쓴다 — 이번 실행이 게시하지 않았으면 none 한 줄, 설계 23 ④)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+[ -e "$E/publish.rc" ] && echo "$(date +%H:%M:%S) publish.rc $(cat "$E/publish.rc") guard $(paste -s -d ',' "$E/publish-guard.log" 2> /dev/null)" >> "$E/publish-runs.log"; if [ -e "$E/publish-next.log" ]; then n=1; while [ -e "$E/publish-next-$n.log" ]; do n=$((n + 1)); done; mv "$E/publish-next.log" "$E/publish-next-$n.log"; fi; for f in pr-edit.rc ph-posted-unfilled.log ph-table.diff signature-last.log; do echo "none - 이번 publish가 쓰지 않았다(가드가 막았거나 PR 본문 고치기가 실패했다)" > "$E/$f"; done; sh "$E/j48_devsrc.sh" "$E" > "$E/dev-src-publish.log" 2>&1; sh "$E/j48_seq.sh" "$E" > "$E/seq.log" 2>&1; { [ "$(cat "$E/body-chars.rc" 2>/dev/null)" = 0 ] || echo body-chars; [ "$(cat "$E/bodyfence.rc" 2>/dev/null)" = 0 ] || echo bodyfence; grep -q -x 'missing_lines 0' "$E/bodyfence-count.log" && grep -q -x 'open_fence 0' "$E/bodyfence-count.log" || echo bodyfence-count; [ "$(shasum -a 256 < "$E/pr-body.md" | cut -c1-64)" = "$(cat "$E/bodyfence-body.sha" 2>/dev/null)" ] || echo body-after-bodyfence; cmp -s "$E/dev-src.log" "$E/dev-src-publish.log" || { if [ -z "$(diff "$E/dev-src.log" "$E/dev-src-publish.log" | grep '^[<>]' | grep -v -E '^[<>] (summaries_seen|marks|mark|mark_records) ')" ]; then echo dev-src-marks; else echo dev-src-changed; fi; }; grep -q -x "seq ok" "$E/seq.log" || echo steps; } > "$E/publish-guard.log"
+{ cat "$E/pr-body.md"; printf '\n## 자리표시 분류\n\n'; cat "$E/ph-table.md"; printf '\n%s\n' '작성: 재환(로컬 LLM, qwen3.8-flash-next / LM Studio)'; } > "$E/pr-body-final.md"
+[ ! -s "$E/publish-guard.log" ] && { cd "$W" && /usr/bin/timeout 120 gh pr edit "$(cat "$E/pr-number.log")" --body-file "$E/pr-body-final.md" > "$E/pr-edit.log" 2>&1; echo $? > "$E/pr-edit.rc"; }
+[ ! -s "$E/publish-guard.log" ] && [ "$(cat "$E/pr-edit.rc" 2>/dev/null)" = 0 ] && { cd "$W" && /usr/bin/timeout 120 gh pr view "$(cat "$E/pr-number.log")" --json body --jq .body > "$E/posted-body.md" 2> "$E/posted-body.err"; awk -v table="$E/ph-posted-table.md" -f "$E/ph.awk" "$E/posted-body.md" > "$E/ph-posted.tsv"; awk -F'\t' '$2=="미채움"' "$E/ph-posted.tsv" | wc -l | tr -d ' ' > "$E/ph-posted-unfilled.log"; diff "$E/ph-table.md" "$E/ph-posted-table.md" > "$E/ph-table.diff"; echo "exit=$?" >> "$E/ph-table.diff"; awk 'NF {l = $0} END {print l}' "$E/posted-body.md" | grep -c -x -F '작성: 재환(로컬 LLM, qwen3.8-flash-next / LM Studio)' > "$E/signature-last.log"; }; echo $? > "$E/publish.rc"
+[ "$(cat "$E/publish.rc")" = 0 ] || { sh "$E/j48_where.sh" "$E" > "$E/publish-next.log" 2>&1; cat "$E/publish-next.log"; }
+```
+
+```sh j48-report-sh
+# J-48 완료 보고 글 report.txt(재환은 Read로 연 이 파일의 글을 그대로 한 SendMessage로 영록에게 보낸다 — 값을 옮겨 치지 않는다): 단계와 본문의 끝 파일 값, 게시 값, 단계 차례, commands.txt 줄 수, 게시 뒤 바뀐 과정 일탈 원천, 보고 뒤에 할 일; 화면에는 두 줄(보고 뒤 할 일, 재환의 말 자리 — 설계 24 ⑥) — 보고 뒤에는 영록의 다음 메시지까지 아무 파일도 쓰지 않는다(설계 23 ⑦)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+v() { if [ -e "$E/$1" ]; then tail -n 1 "$E/$1"; else echo missing; fi; }; sh "$E/j48_devsrc.sh" "$E" > "$E/dev-src-report.log" 2>&1; diff "$E/dev-src.log" "$E/dev-src-report.log" > "$E/dev-src-report.diff"; sh "$E/j48_seq.sh" "$E" > "$E/seq-report.log" 2>&1; { echo "J-48 완료 보고 — PR #$(v pr-number.log)"; echo "단계: $(for f in s1 s2 s3 s4 s5 s6 s8 s9 s10; do printf '%s.rc %s, ' "$f" "$(v "$f.rc")"; done)push.rc $(v push.rc), pr-create.rc $(v pr-create.rc), pr-number-check.log $(v pr-number-check.log), checks-notpass.log $(v checks-notpass.log)"; echo "본문: $(for f in cmd-hashes prep counter-check timeout-audit frags bodyfill bodycheck fixed dev body-chars bodyfence publish pr-edit; do printf '%s.rc %s, ' "$f" "$(v "$f.rc")"; done)cmd-hash-changed.log $(v cmd-hash-changed.log), checklist.diff $(v checklist.diff), ph-unfilled.log $(v ph-unfilled.log), ph-posted-unfilled.log $(v ph-posted-unfilled.log), ph-table.diff $(v ph-table.diff), signature-last.log $(v signature-last.log), publish-guard.log $(grep -c '' "$E/publish-guard.log")줄, 단계 차례 $(v seq-report.log)"; C="$E/commands.txt"; nr=$(sed -n -E 's/^sh "[$]E[/]([a-z0-9-]+)-cmd[.]sh"$/\1/p' "$C" | grep -c -v -x -E 'mark|unrun|checkruns|resume'); na=$(grep -c -x -F 'sh "$E/mark-cmd.sh"' "$C"); nu=$(grep -c -x -F 'sh "$E/unrun-cmd.sh"' "$C"); nk=$(grep -c -x -F 'sh "$E/checkruns-cmd.sh"' "$C"); nz=$(grep -c -x -F 'sh "$E/resume-cmd.sh"' "$C"); n1=$(grep -c -F 'T="$HOME/projects/golmok/docs/plan/jaehwan-tasks.md"' "$C"); np=$(grep -c -e 'ps -axo pid,etime,command' -e '; date +%H:%M:%S$' "$C"); nf=$(grep -c '^[#] 정정: ' "$C"); ne=$(grep -c -x -F 'e-path J-48' "$C"); pp=$((nr + na + nu + nk + nz)); nt=$((ne + n1 + 2 * pp + np + nf)); echo "기록: commands.txt $(grep -c '' "$C")줄 = e-path ${ne} + s1 추출 줄 ${n1} + 실행 줄·해시 줄 ${pp}쌍의 $((2 * pp))줄 + ps·시각 ${np}줄 + 정정 ${nf}줄 = ${ne} + ${n1} + $((2 * pp)) + ${np} + ${nf} = ${nt} — ${pp}쌍 = 단계 ${nr} + 요약 표시 ${na} + unrun ${nu} + checkruns ${nk} + resume ${nz}(쌍마다 실행 줄과 해시 줄 두 줄, ${pp} × 2 = $((2 * pp))); 정상 실행은 단계 27쌍이라 1 + 1 + 54 + 0 + 0 = 56줄이다(단계가 27보다 많으면 다시 돈 단계다) — 거절된 호출(J-48 거절·요약 표시 없음·요약 표시 거절·새 요약 없음)은 한 줄도 더하지 않는다, summary-marks.txt $(awk '$1 == "marks" {print $2}' "$E/dev-src-report.log")줄(재환이 표시한 요약 — report 단계까지; 보고 뒤의 요약은 표시하지 않는다), 세션 기록의 요약 $(awk '$1 == "summaries_seen" {print $2}' "$E/dev-src-report.log")번(e-path 뒤 report 단계를 돌린 때까지 — 요약의 수는 영록이 세션 기록으로 센다), answers.md의 글자 그대로인 줄 $(awk '$1 == "answers_verbatim" {print $2}' "$E/dev-src-report.log")/$(awk '$1 == "answers" {print $2}' "$E/dev-src-report.log"), 앞 실행 사본 $(awk '$1 == "fail_copies" {print $2}' "$E/dev-src-report.log")개, 영록 메시지 파일 $(awk '$1 == "messages" {print $2}' "$E/dev-src-report.log")개, 정정 줄 $(awk '$1 == "fixes" {print $2}' "$E/dev-src-report.log")줄, 해시 줄과 다른 파일 $(awk '$1 == "hash_changed" {print $2}' "$E/dev-src-report.log")줄, 목록 밖 파일 $(awk '$1 == "extra_files" {print $2}' "$E/dev-src-report.log")줄, s1 $(awk '$1 == "s1_runs" {print $2}' "$E/dev-src-report.log")번, 게시 뒤 바뀐 과정 일탈 원천 $(grep -c '^[<>]' "$E/dev-src-report.diff")줄(dev-src-report.diff)"; echo "이 보고 뒤 재환은 영록의 병합 알림까지 아무 파일도 쓰지 않는다(메모리 파일·증거 폴더 포함) — 보류 메시지만 받은 글을 yeongrok-<n>.md에 쓰는 것부터 할 일 8의 보류 문단대로 한다; 리뷰 대기·병합 알림·그 밖의 알림은 저장하지 않는다(R224)."; } > "$E/report.txt"; echo $? > "$E/report.rc"; echo "J-48 보고 뒤: report.txt를 Read로 열어 그 글 그대로 한 SendMessage로 영록에게 보낸다(받는 곳은 배정 메시지를 보낸 곳 - 그 메시지 머리에 적힌 보낸 곳 그대로) - 그 사이에 대화 요약이 있어도 요약 표시를 내지 않는다 - 그 뒤 영록의 다음 메시지까지 아무 파일도 쓰지 않는다(메모리 파일·증거 폴더 포함; 보류 메시지가 오면 그 블록의 글을 yeongrok-<n>.md에 쓰는 것부터)"; echo "그 SendMessage에서 report.txt의 글 뒤에 새 줄 재환의 말:로 시작해, 이 턴의 도구 결과에서 네가 직접 센 것만 더해도 된다 - 그 밖에 없었다는 말은 쓰지 않는다"
+```
+
+```sh j48-unrun-cmd-sh
+# J-48 가드가 막은 단계 호출의 정정 줄(손으로 쓰는 정정 스크립트 대신 — R212): j48_unrun.sh가 확인한 때만 commands.txt에 한 줄, unrun.log·unrun.rc의 번호 사본 unrun-<k>.log·unrun-<k>.rc(둘째 unrun이 첫째를 덮지 않게 — R235)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+sh "$E/j48_unrun.sh" "$E"; echo $? > "$E/unrun.rc"; n=1; while [ -e "$E/unrun-$n.rc" ]; do n=$((n + 1)); done; cp -p "$E/unrun.log" "$E/unrun-$n.log"; cp -p "$E/unrun.rc" "$E/unrun-$n.rc"
+```
+
+```sh j48-checkruns-sh
+# J-48 check-runs 기록(공통 19의 명령 그대로 — s9의 watch가 시간 한도로 끝나고 pass 아닌 행이 모두 pending일 때만)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+H=$(git -C "$W" rev-parse HEAD); cd "$W" && /usr/bin/timeout 120 gh api "repos/wooklym/golmok/commits/$H/check-runs?per_page=100" --jq '.check_runs[]|[.name,.status,.conclusion,.id]|@tsv' > "$E/check-runs.log" 2>&1; echo $? > "$E/check-runs.rc"; awk -F'\t' '$2 != "completed"' "$E/check-runs.log" > "$E/check-runs-open.log"
+```
+
+```sh j48-resume-sh
+# J-48 보류 이어가기(설계 25 ⑦ — 할 일 8의 보류 문단): j48_run.sh가 resume 앞에서 넷을 본 뒤에만 돈다(active-task.txt가 다른 과제, 다른 과제 폴더의 run-now.txt에 살아 있는 단계 없음, 이 과제 폴더에 마지막 단계의 끝 파일보다 새 yeongrok-숫자.md); 앞 과제 이름과 그 메시지 파일 이름을 resume.log에 한 줄로 더하고 active-task.txt를 J-48로 쓴다 — 다른 과제의 줄은 그 과제의 s1이나 resume까지 거절된다
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+p=$(cat "${E%/*}/active-task.txt" 2> /dev/null); m=$(ls "$E" | sed -n 's/^yeongrok-\([0-9][0-9]*\)[.]md$/\1/p' | sort -n | tail -n 1); echo "$(date +%H:%M:%S) resume from ${p:-없음} message yeongrok-$m.md" >> "$E/resume.log"; echo J-48 > "${E%/*}/active-task.txt"; [ "$(cat "${E%/*}/active-task.txt")" = J-48 ]; echo $? > "$E/resume.rc"
+```
+
+```sh j48-mark-sh
+# J-48 요약 표시(명령 공통 # 요약 뒤 ③ — mark-token.txt의 한 줄): report 단계 뒤면 아무것도 쓰지 않고 거절(J-48 요약 표시 거절(보고 뒤) 한 줄 — 설계 24 ②); 세션 기록에 마지막 요약 표시(없으면 e-path) 뒤의 대화 요약이 없으면 아무것도 쓰지 않고 거절(J-48 새 요약 없음 한 줄 — 표지 그대로, 다음 일은 j48_where.sh의 마지막 줄; 세션 기록이 없으면 이 검사는 막지 않는다 — p1, J-16g의 표시 아홉); 첫 인자가 mark-token.txt의 표지가 아니면(요약 글·기억·앞 Read에서 옮긴 줄) 아무것도 쓰지 않고 거절(종료 코드 1); 맞으면 실행 줄·해시 줄을 commands.txt에 먼저 더하고, 시각·commands.txt 줄 수·세션 기록의 요약 수·표지를 summary-marks.txt에, 새 표지를 mark-token.txt에(j48_token.sh), 파일로 정한 다음 동작을 mark.log와 화면에(j48_where.sh), mark.log·mark.rc의 번호 사본 mark-<k>.log·mark-<k>.rc(둘째 표시가 첫째를 덮지 않게 — R235)
+W="$HOME/projects/golmok-jaehwan"; E="$TMPDIR/jaehwan/J-48";
+case "$(sh "$E/j48_where.sh" "$E" | tail -n 1)" in "끝: "*) echo "J-48 요약 표시 거절(보고 뒤): report 단계 뒤에는 요약 표시를 내지 않는다(보고 뒤의 요약은 표시하지 않는다 - 설계 24 ②) - 아무것도 기록하지 않았다(unrun을 내지 않는다). report.txt를 Read로 열어, 완료 보고를 아직 보내지 않았으면 그 글 그대로 한 SendMessage로 배정 메시지를 보낸 곳에 보낸다 - 그 뒤 아무 파일도 쓰지 않는다"; exit 1 ;; esac; w=$(sh "$E/j48_sumchk.sh" "$E" new); if [ "$w" = 0 ]; then echo "J-48 새 요약 없음 - 표시하지 않았다: 세션 기록에 마지막 요약 표시(없으면 e-path) 뒤의 대화 요약이 없다 - 아무것도 기록하지 않았다(표지 그대로, unrun을 내지 않는다). 이 줄을 다시 내지 않고 요약 표시도 다시 내지 않는다$(a=$(head -n 1 "$E/awaiting.txt" 2> /dev/null); [ "$(printf '%s\n' "$a" | awk '{print $2}')" = 돈다 ] && echo " (awaiting.txt: $a)"). 이어서 파일로 본 다음 일: $(sh "$E/j48_where.sh" "$E" | tail -n 1)"; exit 1; fi; k=$(awk 'END {print $NF}' "$E/mark-token.txt" 2> /dev/null); [ -n "$1" ] && [ "$1" = "$k" ] || { echo "J-48 요약 표시 거절: 이 줄의 표지 ${1:-없음}은 지금 mark-token.txt의 표지가 아니다(요약 글·기억·앞 Read에서 옮긴 줄) - 아무것도 기록하지 않았다(unrun을 내지 않는다). 두 동작만: ① Read $E/mark-token.txt ② Bash 그 한 줄을 한 글자도 바꾸지 않고 - 그 출력의 다음 Read:·다음: 줄대로"; exit 1; }; printf '%s\n' 'sh "$E/mark-cmd.sh"' >> "$E/commands.txt"; (cd "$E" && shasum -a 256 "mark-cmd.sh") >> "$E/commands.txt"; echo "$(date +%H:%M:%S) $(grep -c '' "$E/commands.txt") $(sh "$E/j48_sumchk.sh" "$E" count) $1" >> "$E/summary-marks.txt"; sh "$E/j48_token.sh" "$E"; sh "$E/j48_where.sh" "$E" > "$E/mark.log" 2>&1; echo $? > "$E/mark.rc"; n=1; while [ -e "$E/mark-$n.rc" ]; do n=$((n + 1)); done; cp -p "$E/mark.log" "$E/mark-$n.log"; cp -p "$E/mark.rc" "$E/mark-$n.rc"; tail -n 1 "$E/summary-marks.txt"; cat "$E/mark.log"
+```
+
+```text j48-expected-extract
+673 j48-patch.txt
+35 j48_apply.py
+74 j48_mutate.py
+42 j48_stop.sh
+6 j48_ci.sh
+19 j48_bodycheck.sh
+56 j48_devsrc.sh
+39 j48_dev.sh
+15 j48_hashcmp.sh
+51 j48_unrun.sh
+164 j48_where.sh
+9 j48_seq.sh
+33 j48_sumchk.sh
+20 j48_keep.sh
+9 j48_token.sh
+141 j48_run.sh
+323 efiles.txt
+11 quotes.txt
+124 body-skel.md
+3 unverified.md
+9 crit-fixed.md
+21 checklist-fixed.md
+14 s1-fence.sh
+6 s2-cmd.sh
+7 s3-cmd.sh
+5 s4-cmd.sh
+6 s5-cmd.sh
+7 s6-cmd.sh
+3 s7-cmd.sh
+4 s8-cmd.sh
+10 s9-cmd.sh
+6 s10-cmd.sh
+3 cmdhash-cmd.sh
+3 prep-cmd.sh
+3 counter-check-cmd.sh
+3 audit-cmd.sh
+3 frags-cmd.sh
+3 bodycheck-cmd.sh
+3 count-cmd.sh
+3 ph-cmd.sh
+3 fixed-cmd.sh
+3 dev-cmd.sh
+3 bodysize-cmd.sh
+3 bodyfence-cmd.sh
+7 publish-cmd.sh
+3 report-cmd.sh
+3 unrun-cmd.sh
+3 checkruns-cmd.sh
+3 resume-cmd.sh
+3 mark-cmd.sh
+64 expected-extract.txt
+4 expected-base.txt
+3 expected-after-sha.txt
+4 expected-apply.txt
+11 expected-cases.txt
+16 expected-s1.txt
+3 expected-s2.txt
+14 expected-s3.txt
+5 expected-s4.txt
+3 expected-s5.txt
+6 expected-s6.txt
+5 expected-s10.txt
+13 expected-mutations.txt
+37 ph.awk
+```
+
+```text j48-expected-base
+absent unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h
+absent tools/tests/fixtures/ue/charselect_driver.cpp
+absent tools/tests/test_ue_character_select_model.py
+absent unreal/Golmok/Source/Golmok/UI
+```
+
+```text j48-expected-after-sha
+2f753b8d23e34505fb2bfd90b7b6e7eac5d6b45f090a64ae2fe854398530b11c unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h
+23fc42fcb831f565066ae7c0b517197bb8808c9da8485b5e89d907bb934b5606 tools/tests/fixtures/ue/charselect_driver.cpp
+6a17d84bf9482e512552f867dec3486f4b7630c83cc3f73c0ec29ed819741fcf tools/tests/test_ue_character_select_model.py
+```
+
+```text j48-expected-apply
+create 1 unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h ok
+create 2 tools/tests/fixtures/ue/charselect_driver.cpp ok
+create 3 tools/tests/test_ue_character_select_model.py ok
+files 3
+```
+
+```text j48-expected-cases
+tests/test_ue_character_select_model.py::test_header_is_pure
+tests/test_ue_character_select_model.py::test_selectable_and_first_available_match_mirror
+tests/test_ue_character_select_model.py::test_initial_cursor_matches_mirror
+tests/test_ue_character_select_model.py::test_move_cursor_matches_mirror
+tests/test_ue_character_select_model.py::test_visible_window_matches_mirror
+tests/test_ue_character_select_model.py::test_handle_event_matches_mirror
+tests/test_ue_character_select_model.py::test_move_wraps_and_skips_unavailable_rows
+tests/test_ue_character_select_model.py::test_initial_cursor_order
+tests/test_ue_character_select_model.py::test_visible_window_table
+tests/test_ue_character_select_model.py::test_handle_event_table
+tests/test_ue_character_select_model.py::test_roster_walk
+```
+
+```text j48-expected-s1
+status-before-tracked 0
+fetch-rc 0
+switch-rc 0
+sha-same 1
+task-head 1
+task-common 1
+fences 64
+calls-index 36
+mark-token 1
+active-task J-48
+s1-self cmp=0
+extract-wc diff=0
+common-fences bodyfill-cmd lines=3 head=1
+base diff=0
+overlap rc=0 lines=0
+deps deps-ok
+```
+
+```text j48-expected-s2
+base_rc 0
+base_count_lines 1
+new_paths_present 0
+```
+
+```text j48-expected-s3
+apply_rc 0
+apply_diff 0
+after_sha 0
+189 unreal/Golmok/Source/Golmok/UI/GolmokCharacterSelectModel.h
+112 tools/tests/fixtures/ue/charselect_driver.cpp
+366 tools/tests/test_ue_character_select_model.py
+?? tools/tests/fixtures/ue/charselect_driver.cpp
+?? tools/tests/test_ue_character_select_model.py
+?? unreal/Golmok/Source/Golmok/UI/
+new_rc 0
+new 11 passed
+skipped_lines 0
+cases 0
+ue_includers 0
+```
+
+```text j48-expected-s4
+mutate_rc 0
+mutations_diff 0
+err_lines 0
+restored 0
+status_mutate 0
+```
+
+```text j48-expected-s5
+gate_rc 0
+count 0
+newer 0
+```
+
+```text j48-expected-s6
+c1_files 0
+commit 0
+author 재환 <jaehwan.local@localhost>
+committed_sha 0
+branch_files 0
+status_final 0
+```
+
+```text j48-expected-s10
+pr_run 1
+base_run 1
+base_done 1
+base_ci_lines 4
+ci_count 0
+```
+
+```text j48-expected-mutations
+c00 diff=0 rc=0 failed=0 changed=0
+m01 diff=2 rc=1 failed=5 changed=0
+m02 diff=2 rc=1 failed=5 changed=0
+m03 diff=2 rc=1 failed=5 changed=0
+m04 diff=2 rc=1 failed=1 changed=0
+m05 diff=2 rc=1 failed=2 changed=0
+m06 diff=2 rc=1 failed=2 changed=0
+m07 diff=1 rc=1 failed=3 changed=0
+m08 diff=2 rc=1 failed=3 changed=0
+m09 diff=8 rc=1 failed=5 changed=0
+m10 diff=2 rc=1 failed=4 changed=0
+m11 diff=2 rc=1 failed=2 changed=0
+pycache_prefix_exists 0
+```
+
 ## 재환에게 맞지 않는 것 (이유)
 
 | 무엇 | 왜 | 누구 |
