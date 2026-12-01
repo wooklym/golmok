@@ -672,3 +672,68 @@ def test_feet_search_reaches_the_disc_rim_on_every_side(how, pad, standable):
     else:
         with pytest.raises(wc.WalkcheckError, match="^start floor at z 0.000 is not standable"):
             run(parts, rings=rings, start=start)
+
+
+# -- J-41g: wall samples over the lower floor by height (boards hanging over the street), the floor the feet
+# search takes from a column with two floors - the grid fixed, the scene moved in 1 cm steps (R234)
+
+
+def board(x, bottom, top):
+    """A board hanging across the street at x: one vertical face from `bottom` to `top`, no thickness and no
+    floor, so it is seen only as wall samples (in the cell holding x)."""
+    return ribbon([(x, bottom), (x, top)])
+
+
+BOARDS = [(0.0, 1.83, 2.5, 2), (0.0, 1.85, 2.5, 1), (0.25, 0.31, 0.49, 2)]
+
+
+@pytest.mark.parametrize(
+    ("kerb", "bottom", "top", "comps"), BOARDS, ids=["flat-1.83", "flat-1.85", "kerb-0.31-0.49"]
+)
+@pytest.mark.parametrize("how", ["", "swap"], ids=["x", "y"])
+def test_board_over_the_lower_floor_by_height(how, kerb, bottom, top, comps):
+    """A board 5 mm behind an edge at x = 5.005 + 0.01 k (k = 0..9, the grid fixed), along y as well. On a
+    flat street a board from 1.83 m splits it and one from 1.85 m does not: samples count up to 1.84 m
+    (HEIGHT_M) above the floor, and one above that neither blocks a floor nor cuts a link. On a 0.25 m kerb a
+    board 0.31 to 0.49 m above the street (within a step of the kerb top, so every floor on both sides stands)
+    splits the street: the J-41c cut counts samples from a step above the lower floor, not above the feet."""
+    for k in range(10):
+        e = 5.005 + 0.01 * k
+        parts = [ribbon([(0, 0), (e, 0), (e, kerb), (10, kerb)]), board(e + 0.005, bottom, top)]
+        parts, rings, start = turned(how, parts, STREET, START)
+        assert len(run(parts, rings=rings, start=start)["components"]) == comps, k
+
+
+def two_floors(shelf, shift):
+    """The start (1.05 + `shift`, 2.05) 0.25 m in front of a 0.12 m thick, 0.44 m high wall (its top, over a
+    step, starts the feet search), a 0.1 m strip 0.3 m behind the start (searched first) with or without a
+    0.02 m shelf 0.08 m above it (a second floor at 0.2 m in the same column), and a 0.1 m strip 0.11 m ahead
+    (searched last)."""
+    x = 1.05 + shift
+    parts = [
+        rect(0, 0, 10, 4),
+        box((x + 0.31, 2, 0.22), (0.12, 4, 0.44)),
+        box((x - 0.3, 2, 0.05), (0.1, 4, 0.1)),
+        box((x + 0.11, 2, 0.05), (0.1, 4, 0.1)),
+    ]
+    if shelf:
+        parts.append(box((x - 0.3, 2, 0.19), (0.1, 4, 0.02)))
+    return parts, (x, 2.05, 0.0)
+
+
+@pytest.mark.parametrize(("shelf", "standable"), [(True, True), (False, False)], ids=["shelf", "no-shelf"])
+@pytest.mark.parametrize("how", ["", "swap"], ids=["x", "y"])
+def test_feet_search_takes_the_highest_floor_within_a_step(how, shelf, standable):
+    """The start stands only with the shelf: the feet search takes the higher of the column's two floors
+    within a step (0.2 m, so the wall's top is within a step of the feet) and the highest over the disc, not
+    the floor it finds last (the 0.1 m strip ahead). Shifts 0.005 + 0.01 k (k = 0..9, the grid fixed), along
+    y as well."""
+    for k in range(10):
+        parts, start = two_floors(shelf, 0.005 + 0.01 * k)
+        parts, rings, start = turned(how, parts, STREET, start)
+        if standable:
+            want = [round(float(c), 4) for c in start[:2]] + [0.0]
+            assert run(parts, rings=rings, start=start)["start"]["xyz"] == want, k
+        else:
+            with pytest.raises(wc.WalkcheckError, match="^start floor at z 0.000 is not standable"):
+                run(parts, rings=rings, start=start)
