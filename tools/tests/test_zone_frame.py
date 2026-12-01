@@ -173,8 +173,24 @@ def test_refuses_origin_beyond_20_km(capsys):
     rc = main(["frame-matrix", str(FIXTURE), "--src-origin", "37.7520,126.9250,50"])  # ~21.1 km
     assert rc == 2
     out = capsys.readouterr().out
-    assert (
-        out == "ERROR source origin is 21.1 km from the zone origin (limit 20 km); check the lat,lon order\n"
+    assert out == (
+        "ERROR source origin is 21.1 km from the zone origin in 3D (limit 20 km);"
+        " check the lat,lon order and the height\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "origin,km",
+    [("37.5633,126.9271,1e9", "1000000.0"), ("37.5620,126.9250,20051", "20.0")],
+    ids=["height-1e9", "height-only-20001-m"],
+)
+def test_far_origin_message_names_the_height(capsys, origin, km):
+    """R187: the 20 km limit is the 3D distance, height included; the message named the lat,lon order only."""
+    assert frame.frame_matrix(zone_t(FIXTURE), (ZONE[0], ZONE[1], ZONE[2] + 19_999.0)) is not None
+    assert main(["frame-matrix", str(FIXTURE), "--src-origin", origin]) == 2
+    assert capsys.readouterr().out == (
+        f"ERROR source origin is {km} km from the zone origin in 3D (limit 20 km);"
+        " check the lat,lon order and the height\n"
     )
 
 
@@ -227,3 +243,30 @@ def test_matrix_only_and_json_are_exclusive(capsys):
         main(["frame-matrix", str(FIXTURE), "--src-origin", "37.5,126.9,50", "--json", "--matrix-only"])
     assert e.value.code == 2
     assert "not allowed with argument" in capsys.readouterr().err
+
+
+def test_equals_form_takes_values_that_start_with_a_minus(tmp_path, capsys):
+    """R187: argparse reads a value that starts with "-" and is not a plain negative number (a negative
+    latitude first, -1e-3, -inf) as an option; the "=" form that the help names takes it."""
+    lat, lon, h = -33.9, 151.2, 10.0
+    path = tmp_path / "z_test_frame_002" / "v1" / "manifest.json"
+    path.parent.mkdir(parents=True)
+    fp = rect_footprint(lat, lon, 40.0, 20.0)
+    zm.save(zm.new_manifest("z_test_frame_002", "exterior", lat, lon, h, fp), path)
+    assert main(["frame-matrix", str(path), "--src-origin=-33.9,151.2,10", "--src-yaw=-1e-3", "--json"]) == 0
+    d = json.loads(capsys.readouterr().out)
+    assert d["src_origin"] == [lat, lon, h] and d["src_yaw_deg"] == -0.001
+    assert d["matrix_row_major"] == T.to_row_major(frame.frame_matrix(zone_t(path), (lat, lon, h), -0.001))
+    assert main(["frame-matrix", str(path), "--src-origin=-33.9,151.2,10", "--src-yaw=-inf"]) == 2
+    assert capsys.readouterr().out == "ERROR source origin -33.9, 151.2, 10.0 or yaw -inf is not finite\n"
+
+
+def test_help_names_the_equals_form(monkeypatch, capsys):
+    """R187: the help of the three options that can take such a value names the "=" form."""
+    monkeypatch.setenv("COLUMNS", "1000")
+    with pytest.raises(SystemExit) as e:
+        main(["frame-matrix", "-h"])
+    assert e.value.code == 0
+    out = capsys.readouterr().out
+    for text in ("--src-origin=-33.9,151.2,10", "--src-yaw=-1e-3", '--matrix="$(…)"'):
+        assert text in out

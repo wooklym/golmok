@@ -14,6 +14,11 @@ Both frames are rigid, so the matrix is a rotation and a translation (no scale).
 latitude, longitude and ellipsoidal height of the source origin; an EXIF GPS altitude is usually above
 sea level, so the height passed here is that altitude plus the geoid offset (as golmok-mesh georef
 --gps-alt-offset). --src-yaw turns the source x axis from east toward north, as a zone yaw does.
+
+The 20 km limit is the straight-line (3D) distance between the two origins, height included. A value that
+starts with "-" and is not a plain negative number (a negative latitude first in --src-origin, -1e-3 or
+-inf as --src-yaw, a matrix whose first number is negative) is read by argparse as an option unless it is
+joined to its option with "=": --src-origin=-33.9,151.2,10 (J-44c).
 """
 
 from __future__ import annotations
@@ -53,8 +58,8 @@ def frame_matrix(zone_t: np.ndarray, src_origin, src_yaw_deg: float = 0.0) -> np
     dist = float(np.linalg.norm(src[:3, 3] - zone_t[:3, 3]))
     if dist > MAX_DIST_M:
         raise ValueError(
-            f"source origin is {dist / 1000.0:.1f} km from the zone origin "
-            f"(limit {MAX_DIST_M / 1000.0:.0f} km); check the lat,lon order"
+            f"source origin is {dist / 1000.0:.1f} km from the zone origin in 3D "
+            f"(limit {MAX_DIST_M / 1000.0:.0f} km); check the lat,lon order and the height"
         )
     return transform.rigid_inverse(zone_t) @ src
 
@@ -114,9 +119,25 @@ def add_subparser(sub) -> None:
         help="source ENU 프레임 → zone-local 4x4(행 우선, golmok-splat transform --matrix용)",
     )
     p.add_argument("manifest")
-    p.add_argument("--src-origin", required=True, type=parse_origin, help="lat,lon,h (타원체고 m)")
-    p.add_argument("--src-yaw", type=float, default=0.0, help="source +x의 방향, 동쪽에서 반시계(도)")
+    p.add_argument(
+        "--src-origin",
+        required=True,
+        type=parse_origin,
+        help="lat,lon,h (타원체고 m) — 위도가 음수면 = 꼴로: --src-origin=-33.9,151.2,10",
+    )
+    p.add_argument(
+        "--src-yaw",
+        type=float,
+        default=0.0,
+        help="source +x의 방향, 동쪽에서 반시계(도) — -12.5는 그대로, -1e-3처럼 지수가 든 음수는"
+        " = 꼴로: --src-yaw=-1e-3",
+    )
     g = p.add_mutually_exclusive_group()
-    g.add_argument("--matrix-only", action="store_true", help="16개 숫자 한 줄만(쉼표)")
+    g.add_argument(
+        "--matrix-only",
+        action="store_true",
+        help="16개 숫자 한 줄만(쉼표) — 첫 수가 음수일 수 있으니"
+        ' golmok-splat transform --matrix="$(…)"처럼 = 꼴로',
+    )
     g.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_frame_matrix)
