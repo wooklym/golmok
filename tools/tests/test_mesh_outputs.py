@@ -6,7 +6,9 @@ before those reads (R214). The OBJ reader takes 'keep in.obj' as an empty mesh, 
 read is pinned by its own test with a face line the reader refuses (R220 k05). chunk --overwrite reads every
 part before it deletes the old chunk set (J-40g); a part with no faces is refused in every mode (J-40h). A
 face line cut off (fewer than three corners, or corners of two forms) is refused by the OBJ reader with its
-line number, in every command that reads OBJ (J-40i), also between good lines and in a v/vt/vn part (J-40j).
+line number, in every command that reads OBJ (J-40i), also between good lines and in a v/vt/vn part (J-40j);
+the number is the line's own in the file when comment, blank and usemtl lines lie between the face lines,
+and an index of 0 after every v and vt line is refused as out of range (J-40k).
 """
 
 import os
@@ -448,6 +450,12 @@ ODD = {
         MIXED,
     ),
     "f 1 2 3, f 1 2 3 4, f 1 2, f 1 2 3": (V4 + "f 1 2 3\nf 1 2 3 4\nf 1 2\nf 1 2 3\n", 7, SHORT),
+    "f 1 2 3, f 1 2 3, f 1 2, f 1 2 3 4": (V4 + "f 1 2 3\nf 1 2 3\nf 1 2\nf 1 2 3 4\n", 7, SHORT),
+    "a short line after a comment, a blank line and usemtl": (
+        V4 + "f 1 2 3\n# c\n\nusemtl a\nf 1 2\nf 1 3 4\n",
+        9,
+        SHORT,
+    ),
     "the only face line of two forms, v//vn second": (V3 + VT3 + VN3 + "f 1/1 2//2 3/3\n", 10, MIXED),
     "the only face line of two forms, v//vn third": (V3 + VT3 + VN3 + "f 1/1 2/2 3//3\n", 10, MIXED),
     "the only face line, four corners of two forms, count of three": (
@@ -459,11 +467,14 @@ ODD = {
 
 
 @pytest.mark.parametrize("case", ODD)
-def test_a_cut_line_anywhere_in_the_face_lines_is_refused_with_its_number(tmp_path, capsys, case):
+def test_a_cut_face_line_is_refused_with_its_line_number_in_the_file(tmp_path, capsys, case):
     """The J-40i tests put the bad line last or alone, so a check of the last line only, of vt only, of the
-    shape of the last line only, of the first two corners, or of three corners passed them (R242 v05, v12,
-    v13, v03, m12, m18, m24, m15); a cut v/vt/vn line, a bad line between good ones and a first line of two
-    forms with the count of one form are each refused at their own line (J-40j)."""
+    shape of the last line only, of the first two corners, or a one-form test that takes four or more corners
+    passed them (R242 v05, v12, v13, v03, m12, m18, m24, m15); a cut v/vt/vn line, a bad line between good
+    ones and a first line of two forms with the count of one form are each refused at their own line (J-40j).
+    A shape test of the first two lines only read the fourth case as four triangles, rc 0 (R257 o21), and a
+    line count from the first face line, or one that skips comment and blank lines, named another line (R257
+    o01, o02) (J-40k). Every case is one batch of face lines: a batch border is not tested here."""
     text, num, why = ODD[case]
     p = tmp_path / "odd.obj"
     p.write_text(text, encoding="utf-8")
@@ -493,6 +504,26 @@ def test_negative_indices_in_lines_of_one_shape_read_as_relative(tmp_path):
     p = tmp_path / "rel.obj"
     p.write_text(V4 + "f -4 -3 -2\nf -4 -2 -1\n", encoding="utf-8")
     assert read_obj(p).f_v.tolist() == [[0, 1, 2], [0, 2, 3]]
+
+
+ZERO = {
+    "v index 0": (V3 + "f 0 1 2\n", "face v index 4 out of range (3 v lines)"),
+    "vt index 0, one form": (V3 + VT3 + "f 1/0 2/0 3/0\n", "face vt index 4 out of range (3 vt lines)"),
+}
+
+
+@pytest.mark.parametrize("case", ZERO)
+def test_an_index_of_0_after_every_v_and_vt_line_is_refused_as_out_of_range(tmp_path, capsys, case):
+    """OBJ indices start at 1. The slow path reads 0 like a relative index (the count of lines read so far
+    plus 0), one past the last line, so after every v and vt line it is out of range; the message names that
+    place (index 4 of 3 lines) and no line number. The test for positive numbers keeps these lines off the
+    fast path (R257 o12: with >= 0 the vt line read as a face without UVs, rc 0, and the v line was refused
+    as a face without a vertex index) (J-40k)."""
+    text, why = ZERO[case]
+    p = tmp_path / "zero.obj"
+    p.write_text(text, encoding="utf-8")
+    assert main(["inspect", str(p)]) == 2
+    assert capsys.readouterr().out == f"ERROR {p}: {why}\n"
 
 
 MODES = ["new folder", "--overwrite", "--append"]
