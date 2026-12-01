@@ -285,9 +285,10 @@ def test_only_the_first_count_line_counts_and_zero_is_a_count(tmp_path):
 
 @pytest.fixture
 def default_int_string_limit():
-    # J-45h (R236): the 4300- and 4301-digit tests are about Python's default int string limit (4300 on 3.11
-    # and 3.12); PYTHONINTMAXSTRDIGITS or -X int_max_str_digits may set another one, so the limit is 4300
-    # for the duration of the test and is put back afterwards (pytest runs these tests in one thread)
+    # J-45h (R236): the 4300- and 4301-digit tests are about Python's default int string limit (4300 by
+    # default since Python 3.11); PYTHONINTMAXSTRDIGITS or -X int_max_str_digits may set another one, so the
+    # limit is 4300 for the duration of the test and is put back afterwards (pytest runs these tests in one
+    # thread)
     old = sys.get_int_max_str_digits()
     sys.set_int_max_str_digits(4300)
     yield
@@ -496,8 +497,8 @@ def test_count_comment_in_the_points2d_slot_is_not_a_count(tmp_path):
 @pytest.mark.usefixtures("default_int_string_limit")
 @pytest.mark.parametrize(
     "digits",
-    ["9" * 4301, "0" * 4300 + "3", "9" * 4302, "9" * 10000],
-    ids=["4301-digits", "4301-with-leading-zeros", "4302-digits", "10000-digits"],
+    ["9" * 4301, "0" * 4300 + "3", "9" * 4302, "9" * 10000, "9" * 10001],
+    ids=["4301-digits", "4301-with-leading-zeros", "4302-digits", "10000-digits", "10001-digits"],
 )
 def test_count_past_the_int_string_limit_is_refused_with_its_line(tmp_path, digits):
     # J-45g (R229): Python 3.11+ int() refuses more digits than sys.get_int_max_str_digits() (4300 by default,
@@ -509,14 +510,36 @@ def test_count_past_the_int_string_limit_is_refused_with_its_line(tmp_path, digi
     msg = f"{path}:7: the image count has {len(digits)} digits, more than Python's int string limit of 4300"
     with pytest.raises(ValueError, match="^" + re.escape(msg) + "$") as refused:
         poses.read_colmap_images_txt(path)
-    assert isinstance(refused.value.__cause__, ValueError)
+    with pytest.raises(ValueError) as by_int:  # J-45i (R246): the cause is int()'s own error, words and all
+        int(digits)
+    assert type(refused.value.__cause__) is ValueError and str(refused.value.__cause__) == str(by_int.value)
+
+
+@pytest.mark.usefixtures("default_int_string_limit")
+def test_count_past_the_limit_names_a_relative_path_as_given(tmp_path, monkeypatch):
+    # J-45i (R246): the path as given is a relative one here (the other cases give tmp_path, which is absolute
+    # and resolved already), and the digits are counted alone in an indented line with gaps and COLMAP's tail
+    monkeypatch.chdir(tmp_path)
+    given = os.path.join("data", "images.txt")
+    os.mkdir("data")
+    line = "  #  Number of images:   " + "9" * 4301 + ", mean observations per image: 1.5\n"
+    Path(given).write_text(HEADER + "1 1 0 0 0 0 0 0 1 a.jpg\n\n" + line, encoding="utf-8")
+    msg = f"{given}:7: the image count has 4301 digits, more than Python's int string limit of 4300"
+    with pytest.raises(ValueError, match="^" + re.escape(msg) + "$"):
+        poses.read_colmap_images_txt(given)
+
+
+# J-45i (R246): what a child pytest prints depends on these, so a child does not get them from this process -
+# PYTEST_ADDOPTS=-v or -qq made the summary check of the J-45h meta-test fail although the file was fine
+NOT_FOR_A_CHILD = ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")
 
 
 def _env_for_a_child(**extra):
     # the child imports golmok_tools from where this process did (an editable install or PYTHONPATH)
     root = str(Path(poses.__file__).resolve().parents[2])
     paths = [root, os.environ.get("PYTHONPATH", "")]
-    return {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in paths if p), **extra}
+    env = {k: v for k, v in os.environ.items() if k not in NOT_FOR_A_CHILD}
+    return {**env, "PYTHONPATH": os.pathsep.join(p for p in paths if p), **extra}
 
 
 @pytest.mark.parametrize(
@@ -541,18 +564,128 @@ def test_count_under_another_int_string_limit(tmp_path, limit, digits, said):
     assert (r.returncode, r.stderr, r.stdout) == (0, "", f"{path}{said}\n")
 
 
-@pytest.mark.parametrize("limit", ["0", "640", "4301", "10000"])
-def test_this_file_under_other_int_string_limits(limit):
-    # J-45h (R236): with PYTHONINTMAXSTRDIGITS from 640 to 4299 this file used to fail to collect (an int of
-    # 4300 digits in a parametrize list) and with 0 or more than 4300 the 4301-digit tests failed; now it
-    # collects and every test passes under each limit (this test is left out of the run in the child)
-    args = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-k", "not under_other_int"]
+# J-45i (R246): a child pytest of this file runs with this variable set to 1, and then the tests below, which
+# start child pytests of their own, are not defined at all - a child never starts another one, whatever the
+# names (in J-45h only the text 'under_other_int' given to -k kept the meta-test out of its own children);
+# as a second guard the parent also leaves them out by -k with the names they have now (STARTERS)
+A_CHILD = "GOLMOK_TEST_ALIGN_COLMAP_CHILD"
+STARTERS = []
+LIMIT_PROBE = """import os
+import sys
+
+import pytest
+
+
+def _note(*words):
+    with open(os.environ["GOLMOK_LIMIT_NOTES"], "a", encoding="utf-8") as f:
+        f.write(" ".join(map(str, words)) + "\\n")
+
+
+def pytest_configure(config):
+    _note("start", os.environ.get("GOLMOK_TEST_ALIGN_COLMAP_CHILD", "-"), sys.get_int_max_str_digits())
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_setup(item):
+    _note("before", item.name, sys.get_int_max_str_digits())
+    return (yield)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_call(item):
+    _note("during", item.name, sys.get_int_max_str_digits())
+    return (yield)
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_teardown(item, nextitem):
+    try:
+        return (yield)
+    finally:
+        _note("after", item.name, sys.get_int_max_str_digits())
+"""
+CHILD_PYTEST = ["-B", "-m", "pytest", "-q", "--color=no", "-p", "no:cacheprovider"]
+CHILD_CWD = Path(__file__).parents[1]
+
+
+def _run_this_file_in_a_child(tmp_path, limit, *args):
+    # a child pytest of this file under PYTHONINTMAXSTRDIGITS=limit with a plugin that notes the limit at its
+    # start (with the guard variable) and before, during and after each test; returns the run and the notes
+    # as [what, test or guard, limit] rows
+    (tmp_path / "limit_probe.py").write_text(LIMIT_PROBE, encoding="utf-8")
+    notes = tmp_path / "limit-notes.txt"
     env = _env_for_a_child(PYTHONINTMAXSTRDIGITS=limit, PYTHONDONTWRITEBYTECODE="1")
-    r = subprocess.run(
-        [*args, __file__], capture_output=True, text=True, timeout=600, env=env, cwd=Path(__file__).parents[1]
-    )
-    last = r.stdout.strip().splitlines()[-1]
-    assert r.returncode == 0 and re.match(r"\d+ passed, 4 deselected(, \d+ warnings?)? in ", last), last
+    env.update({A_CHILD: "1", "GOLMOK_LIMIT_NOTES": str(notes)})
+    env["PYTHONPATH"] = os.pathsep.join([str(tmp_path), env["PYTHONPATH"]])
+    cmd = [sys.executable, *CHILD_PYTEST, "-p", "limit_probe", "-k", f"not ({' or '.join(STARTERS)})", *args]
+    cmd.append(__file__)
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=600, env=env, cwd=CHILD_CWD)
+    rows = [x.split(" ") for x in notes.read_text(encoding="utf-8").splitlines()] if notes.exists() else []
+    return r, rows
+
+
+def _passed(r):
+    # the number in 'N passed' of a child's summary (0 when there is none), wherever the line is
+    m = re.search(r"\b(\d+) passed\b", r.stdout)
+    return int(m.group(1)) if m else 0
+
+
+def _starts_children(test):
+    STARTERS.append(test.__name__)
+    return test
+
+
+if os.environ.get(A_CHILD) != "1":
+
+    @_starts_children
+    @pytest.mark.parametrize("limit", ["0", "640", "4301", "10000"])
+    def test_this_file_under_other_int_string_limits(tmp_path, limit):
+        # J-45h (R236): with PYTHONINTMAXSTRDIGITS from 640 to 4299 this file used to fail to collect (an int
+        # of 4300 digits in a parametrize list) and with 0 or more than 4300 the 4301-digit tests failed; now
+        # it collects and every test passes under each limit. J-45i (R246): the child's limit is the one set,
+        # and the summary is found wherever it is, with the child's stderr in the message
+        r, rows = _run_this_file_in_a_child(tmp_path, limit)
+        said = (r.returncode, r.stdout[-3000:], r.stderr[-3000:])
+        assert r.returncode == 0 and _passed(r) > 0, said
+        assert rows[:1] == [["start", "1", limit]], said
+
+    @_starts_children
+    @pytest.mark.parametrize("before", ["0", "640"])
+    def test_the_limit_fixture_puts_the_limit_back(tmp_path, before):
+        # J-45i (R246): in a child whose limit is 0 or 640 (this process's limit is not touched) every test
+        # that uses default_int_string_limit runs under 4300 and finds the child's own limit again after it
+        users = (
+            test_count_line_forms_and_a_file_without_images,
+            test_count_past_the_int_string_limit_is_refused_with_its_line,
+            test_count_past_the_limit_names_a_relative_path_as_given,
+        )
+        r, rows = _run_this_file_in_a_child(tmp_path, before, "-k", " or ".join(f.__name__ for f in users))
+        said = (r.returncode, r.stdout[-3000:], r.stderr[-3000:], rows[:6])
+        tests = [x[1] for x in rows if x[0] == "during"]
+        assert r.returncode == 0 and _passed(r) == len(tests) == 22, said
+        assert all(t.split("[")[0] in {f.__name__ for f in users} for t in tests), said
+        steps = (("before", before), ("during", "4300"), ("after", before))
+        want = [[w, t, lim] for t in tests for w, lim in steps]
+        assert rows == [["start", "1", before], *want], said
+
+    @_starts_children
+    def test_a_child_has_none_of_the_tests_that_start_children(tmp_path):
+        # J-45i (R246): proves the guard variable alone (no -k) without running anything (collection only):
+        # with it the child collects none of these three tests, without it it collects them, and nothing else
+        # differs
+        def collected(*marker):
+            env = _env_for_a_child(PYTHONDONTWRITEBYTECODE="1", **dict(marker))
+            cmd = [sys.executable, *CHILD_PYTEST, "--collect-only", __file__]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=300, env=env, cwd=CHILD_CWD)
+            assert r.returncode == 0, (r.stdout[-3000:], r.stderr[-3000:])
+            return {x.split("::", 1)[1] for x in r.stdout.splitlines() if "::" in x}
+
+        everything, in_a_child = collected(), collected((A_CHILD, "1"))
+        starters = set(STARTERS)
+        gone = sorted(everything - in_a_child)
+        assert in_a_child < everything and {t.split("[")[0] for t in gone} == starters, gone
+        assert not {t.split("[")[0] for t in in_a_child} & starters
+        assert len(starters) == 3 and len(gone) == 4 + 2 + 1, gone
 
 
 def test_non_ascii_image_name_is_read_as_written(tmp_path):
