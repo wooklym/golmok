@@ -46,6 +46,7 @@
 - UI: Slate `SGolmokMapWidget`(C++만, 위젯 BP 없음): 정사영상 위 Zone footprint/점·표시 이름·촬영일·방문 여부·현재 위치, 클릭/확인 → `TravelToZone`. 입력 액션 `IA_Map`(M)은 C++로 생성(규약). 미니맵은 기본 끔(옵션만). `Golmok.Build.cs`에 `Slate`·`SlateCore` 추가는 hot-spot 훅 블록(15b에서).
 - 순수 수학(`GolmokMapMath.h`: WGS84 bbox ↔ 텍스처 픽셀, 웹 메르카토르 z16 셀 ↔ 픽셀)은 15a에서 미리 만들고 g++ 교차검증한다(15b가 그대로 쓴다).
 - **2026-11-29 메모(영록, 재환 레인 문서 16 — J-42 [#185](https://github.com/wooklym/golmok/pull/185) `856fa48`)**: 15b 위젯의 순수 모델 `Map/GolmokMapModel.h`(마커·hit test·기수·팬/줌)는 J-42 PR로 들어왔다 — 위젯은 문자열을 자기 배열에 두고 인덱스로 짝지으며, 최소 마커 크기·클릭 반경·줌 상한·클릭 규칙은 15b가 정한다. 이 헤더를 처음 포함하는 15b 커밋이 첫 UE 컴파일이다(그때 `Golmok.Map.Model` 자동화를 더할지 정한다). 그 확인과 R185의 테스트 구멍·퇴화 입력은 재환 백로그 J-42b(설계 선행).
+- **2026-12-01 메모(영록, 재환 레인 문서 35 — J-42b [#244](https://github.com/wooklym/golmok/pull/244) `8018e7b`, 리뷰 R244)**: 웹 메르카토르 텍스처는 MercatorY(south) > MercatorY(north)여야 유효하다(남북 두 끝이 같은 쪽 ±85.0511° 밖이면 폭 0이라 무효 — J-42b; 부동소수로 폭이 0이 되는 1 ulp 높이 텍스처도 같은 항에 걸린다); GolmokMapMath::LonLatToPixel(15a)은 그 텍스처에서 여전히 0으로 나눈다 — 모델은 IsValidTexture로 먼저 거른다. 아직 이 헤더를 포함하는 UE 파일은 없다(R244) — 첫 포함과 UE 빌드 확인, R185 ③·④는 재환 백로그 J-42c.
 
 ### 6. 테스트·문서 (15a)
 - pytest: 스키마 v2(`spawn`·`display_name` 형식·범위·v1 호환·알 수 없는 키 오류), `golmok-zone validate/init/bump` v2, 합성 zone 생성기 v2, Zone Index 불변 확인, `GolmokMapMath.h`·`GolmokTravelMath.h`(스폰 변환·폴백·yaw 부호) g++ 교차검증 표.
