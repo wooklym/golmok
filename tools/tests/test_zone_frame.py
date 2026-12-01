@@ -142,6 +142,25 @@ def test_cli_json(capsys):
     assert d["translation_m"] == [float(v) for v in m[:3, 3]]
 
 
+@pytest.mark.parametrize(
+    "zone_yaw,src_yaw",
+    [(30.0, "0"), (0.0, "-12.5"), (30.0, "-12.5")],
+    ids=["zone-yaw-30", "src-yaw-fraction", "both"],
+)
+def test_cli_json_for_a_yawed_zone_and_a_fractional_src_yaw(tmp_path, capsys, zone_yaw, src_yaw):
+    """R187: the CLI tests had only the yaw 0 fixture zone and the whole number 5 as --src-yaw, so a report()
+    that left out the zone rotation and an int --src-yaw both passed."""
+    path = yawed_manifest(tmp_path, zone_yaw)
+    args = ["frame-matrix", str(path), "--src-origin", "37.5633,126.9271,74.5", "--src-yaw", src_yaw]
+    assert main([*args, "--json"]) == 0
+    d = json.loads(capsys.readouterr().out)
+    m = frame.frame_matrix(zone_t(path), SRC, float(src_yaw))
+    assert d["src_yaw_deg"] == float(src_yaw)
+    assert d["matrix_row_major"] == T.to_row_major(m)
+    assert d["rotation_deg"] == frame.rotation_deg(m)
+    assert d["translation_m"] == [float(v) for v in m[:3, 3]]
+
+
 def test_refuses_far_origin_swapped_lat_lon(capsys):
     rc = main(["frame-matrix", str(FIXTURE), "--src-origin", "126.9271,37.5633,74.5"])
     assert rc == 2
@@ -162,6 +181,24 @@ def test_refuses_origin_beyond_20_km(capsys):
 def test_refuses_non_finite_origin(capsys):
     assert main(["frame-matrix", str(FIXTURE), "--src-origin", "nan,126.9,50"]) == 2
     assert capsys.readouterr().out == "ERROR source origin nan, 126.9, 50.0 or yaw 0.0 is not finite\n"
+
+
+@pytest.mark.parametrize(
+    "origin,yaw,shown",
+    [
+        ("37.5633,126.9271,nan", "0", "37.5633, 126.9271, nan or yaw 0.0"),
+        ("37.5633,126.9271,inf", "0", "37.5633, 126.9271, inf or yaw 0.0"),
+        ("37.5633,126.9271,74.5", "nan", "37.5633, 126.9271, 74.5 or yaw nan"),
+        ("37.5633,126.9271,74.5", "inf", "37.5633, 126.9271, 74.5 or yaw inf"),
+    ],
+    ids=["height-nan", "height-inf", "yaw-nan", "yaw-inf"],
+)
+def test_refuses_non_finite_height_and_yaw(capsys, origin, yaw, shown):
+    """R187: no test had a non-finite height, so leaving h out of the isfinite check (a NaN matrix, rc 0)
+    passed; the NaN yaw of the J-44 design was not tested either."""
+    rc = main(["frame-matrix", str(FIXTURE), "--src-origin", origin, "--src-yaw", yaw, "--json"])
+    assert rc == 2
+    assert capsys.readouterr().out == f"ERROR source origin {shown} is not finite\n"
 
 
 @pytest.mark.parametrize(
