@@ -2026,10 +2026,12 @@ def shell_script(
     script copied. J-16d (R206): kill and kill -9 reach only the game's own process, not its children
     (the editor binary is one process; a wrapper script that runs the game as a child process, without
     exec and without passing the signals on, would leave the game running). J-16f (R224): any csv: line
-    of GolmokDebugSubsystem counts - it logs "csv: <newest CSV> -> golmok-perf ..." or "csv: no
-    Profile*.csv yet ..." (GolmokDebugSubsystem.cpp LogLatestCsv); the match is case-sensitive and needs
-    the subsystem name, its colon and "csv:". The timeout check is -ge, so a run is killed once timeout_s
-    one-second waits have passed, not one wait later."""
+    of GolmokDebugSubsystem counts - it logs "csv: <newest CSV>  ->  golmok-perf ..." or "csv: no
+    Profile*.csv yet ..." (GolmokDebugSubsystem.cpp LogLatestCsv). J-16g (R232): the behaviour tests pin
+    the match to the fixed text 'GolmokDebugSubsystem: csv:' (case, the whole name, one space, both
+    colons) in any line of the new log, also after UE's [time][frame] prefix, and the wait loop for
+    timeout_s 3 with a sleep stub that logs instead of sleeping (sleep 1 and waited + 1 per pass, -ge:
+    TERM after three passes, then sleep 2 and kill -9); for timeout_s 1 the TERM time is also measured."""
     out_dir_p = _posix(out_dir).rstrip("/")
     copy_dirs = copy_path_dirs(path_files, candidates, posix=True)
     finds = " ".join(shlex.quote(d) for d in csv_dirs(candidates))
