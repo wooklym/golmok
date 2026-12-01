@@ -15,10 +15,12 @@ latitude, longitude and ellipsoidal height of the source origin; an EXIF GPS alt
 sea level, so the height passed here is that altitude plus the geoid offset (as golmok-mesh georef
 --gps-alt-offset). --src-yaw turns the source x axis from east toward north, as a zone yaw does.
 
-The 20 km limit is the straight-line (3D) distance between the two origins, height included. A value that
-starts with "-" and is not a plain negative number (a negative latitude first in --src-origin, -1e-3 or
--inf as --src-yaw, a matrix whose first number is negative) is read by argparse as an option unless it is
-joined to its option with "=": --src-origin=-33.9,151.2,10 (J-44c).
+The 20 km limit is the straight-line (3D) distance between the two origins, height included. The refusal
+prints that distance rounded up to the metre, so a refused distance never reads as the limit itself
+(20000.4 m prints as 20.001 km; J-44d). Join a value that starts with "-" to its option with "=":
+--src-origin=-33.9,151.2,10, --src-yaw=-1e-3, --matrix="$(...)". That form always works; without "=",
+whether argparse reads such a value as an option depends on the value and on the Python version
+(J-44c, J-44d).
 """
 
 from __future__ import annotations
@@ -58,7 +60,8 @@ def frame_matrix(zone_t: np.ndarray, src_origin, src_yaw_deg: float = 0.0) -> np
     dist = float(np.linalg.norm(src[:3, 3] - zone_t[:3, 3]))
     if dist > MAX_DIST_M:
         raise ValueError(
-            f"source origin is {dist / 1000.0:.1f} km from the zone origin in 3D "
+            f"source origin is {(math.ceil(dist) if math.isfinite(dist) else dist) / 1000.0:.3f} km"
+            " from the zone origin in 3D "
             f"(limit {MAX_DIST_M / 1000.0:.0f} km); check the lat,lon order and the height"
         )
     return transform.rigid_inverse(zone_t) @ src
@@ -123,21 +126,21 @@ def add_subparser(sub) -> None:
         "--src-origin",
         required=True,
         type=parse_origin,
-        help="lat,lon,h (타원체고 m) — 위도가 음수면 = 꼴로: --src-origin=-33.9,151.2,10",
+        help="예: --src-origin=-33.9,151.2,10 — lat,lon,h (타원체고 m); -로 시작하는 값은 이 = 꼴로(늘 된다)",
     )
     p.add_argument(
         "--src-yaw",
         type=float,
         default=0.0,
-        help="source +x의 방향, 동쪽에서 반시계(도) — -12.5는 그대로, -1e-3처럼 지수가 든 음수는"
-        " = 꼴로: --src-yaw=-1e-3",
+        help="예: --src-yaw=-1e-3 — source +x의 방향, 동쪽에서 반시계(도);"
+        " -로 시작하는 값은 이 = 꼴로(늘 된다)",
     )
     g = p.add_mutually_exclusive_group()
     g.add_argument(
         "--matrix-only",
         action="store_true",
-        help="16개 숫자 한 줄만(쉼표) — 첫 수가 음수일 수 있으니"
-        ' golmok-splat transform --matrix="$(…)"처럼 = 꼴로',
+        help='예: golmok-splat transform --matrix="$(…)" — 16개 숫자 한 줄만(쉼표);'
+        " 첫 수가 음수일 수 있으니 이 = 꼴로",
     )
     g.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_frame_matrix)

@@ -174,18 +174,36 @@ def test_refuses_origin_beyond_20_km(capsys):
     assert rc == 2
     out = capsys.readouterr().out
     assert out == (
-        "ERROR source origin is 21.1 km from the zone origin in 3D (limit 20 km);"
+        "ERROR source origin is 21.089 km from the zone origin in 3D (limit 20 km);"
         " check the lat,lon order and the height\n"
     )
 
 
 @pytest.mark.parametrize(
     "origin,km",
-    [("37.5633,126.9271,1e9", "1000000.0"), ("37.5620,126.9250,20051", "20.0")],
-    ids=["height-1e9", "height-only-20001-m"],
+    [
+        ("37.5633,126.9271,1e9", "999999.951"),
+        ("37.5620,126.9250,20050", "20.001"),
+        ("37.5620,126.9250,20050.4", "20.001"),
+        ("37.5620,126.9250,20051", "20.001"),
+        ("37.5620,126.9250,20099", "20.050"),
+        ("37.5620,126.9250,20100", "20.051"),
+        ("37.5620,126.9250,1e308", "inf"),
+    ],
+    ids=[
+        "height-1e9",
+        "height-only-20000-m",
+        "height-only-20000.4-m",
+        "height-only-20001-m",
+        "height-only-20049-m",
+        "height-only-20050-m",
+        "height-1e308",
+    ],
 )
 def test_far_origin_message_names_the_height(capsys, origin, km):
-    """R187: the 20 km limit is the 3D distance, height included; the message named the lat,lon order only."""
+    """R187: the 20 km limit is the 3D distance, height included; the message named the lat,lon order only.
+    R248, J-44d: the distance is rounded up to the metre, so a value just over the limit no longer prints as
+    "20.0 km" (an exact height offset can print one metre more: 20049 m is 20049.00000000025 m in 3D)."""
     assert frame.frame_matrix(zone_t(FIXTURE), (ZONE[0], ZONE[1], ZONE[2] + 19_999.0)) is not None
     assert main(["frame-matrix", str(FIXTURE), "--src-origin", origin]) == 2
     assert capsys.readouterr().out == (
@@ -246,8 +264,9 @@ def test_matrix_only_and_json_are_exclusive(capsys):
 
 
 def test_equals_form_takes_values_that_start_with_a_minus(tmp_path, capsys):
-    """R187: argparse reads a value that starts with "-" and is not a plain negative number (a negative
-    latitude first, -1e-3, -inf) as an option; the "=" form that the help names takes it."""
+    """R187, J-44d: the "=" form that the help names takes values that start with "-" (a negative latitude
+    first, -1e-3, -inf); without "=", which of them argparse reads as an option depends on the Python
+    version."""
     lat, lon, h = -33.9, 151.2, 10.0
     path = tmp_path / "z_test_frame_002" / "v1" / "manifest.json"
     path.parent.mkdir(parents=True)
@@ -270,3 +289,20 @@ def test_help_names_the_equals_form(monkeypatch, capsys):
     out = capsys.readouterr().out
     for text in ("--src-origin=-33.9,151.2,10", "--src-yaw=-1e-3", '--matrix="$(…)"'):
         assert text in out
+
+
+@pytest.mark.parametrize("columns", ["80", "100", "120"])
+def test_help_examples_are_not_split_by_wrapping(monkeypatch, capsys, columns):
+    """R248: at 80 columns argparse wrapped the help after "--src-" (it breaks lines at hyphens), so the
+    "=" example was cut in two; each example now opens its help text and stays on one line."""
+    monkeypatch.setenv("COLUMNS", columns)
+    with pytest.raises(SystemExit) as e:
+        main(["frame-matrix", "-h"])
+    assert e.value.code == 0
+    lines = capsys.readouterr().out.splitlines()
+    for text in (
+        "예: --src-origin=-33.9,151.2,10",
+        "예: --src-yaw=-1e-3",
+        '예: golmok-splat transform --matrix="$(…)"',
+    ):
+        assert sum(text in line for line in lines) == 1, text
