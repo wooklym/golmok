@@ -1,5 +1,5 @@
 #!/bin/bash
-# Re-create a basemap level headlessly: golmok.basemap_import.run(<folder>, level=<level>) in UnrealEditor-Cmd
+# Re-create a basemap level headlessly: golmok.basemap_import.run(<folder>, level=<level>[, spawn=...]) in UnrealEditor-Cmd
 # (-nullrhi -unattended -stdout, no window); the importer saves the level. Mac only - no .ps1 (J-49).
 # Usage: ./tools/ue/import-basemap.sh <basemap build folder> [--level /Game/Golmok/Maps/<name>] [--timeout S] [--dry-run]
 #   folder     a `golmok-basemap build` output folder: manifest.json (standard JSON - no NaN or Infinity) with
@@ -10,6 +10,10 @@
 #              so the folder name must be letters, digits, _ or - (at most 64).
 #   --level    the level to create or update, /Game/Golmok/Maps/<name> (a letter, then letters, digits, _); once.
 #              Default /Game/Golmok/Maps/L_Basemap_Yeonnam, but only for a folder named yeonnam.
+#   --spawn    where the level's PlayerStart goes (J-53, the importer's spawn of J-50): LAT,LON or LAT,LON,HEADING
+#              in decimal degrees (heading: the compass direction the player faces, 0 north, 90 east); once. Checked
+#              before the engine starts with the importer's rule: it must lie on a terrain tile of manifest.json.
+#              Without it the PlayerStart goes on the terrain nearest the area origin.
 #   --timeout  seconds before /usr/bin/timeout stops the engine (default 3600, exit code 124; SIGKILL 30 s later
 #              if it is still running - still 124, said on stderr). Without /usr/bin/timeout the run has no time
 #              limit and the script says so.
@@ -20,7 +24,8 @@
 # the script sends SIGKILL itself 30 s later), waits for it and exits 130, 143, 129 or 131. Without timeout both
 # signals go to the engine's pid only: its child processes get none. This holds also when the output goes into a
 # pipe whose reader is gone (2>&1 | tee log, then Ctrl-C or a closed terminal): the stop ignores SIGPIPE.
-# The folder and the level reach Python only through the environment (GOLMOK_BASEMAP_FOLDER, GOLMOK_BASEMAP_LEVEL):
+# The folder, the level and the spawn reach Python only through the environment (GOLMOK_BASEMAP_FOLDER,
+# GOLMOK_BASEMAP_LEVEL, GOLMOK_BASEMAP_SPAWN - always set, empty without --spawn):
 # the generated script is a fixed text in a temporary folder that is removed at exit.
 # Exit code: the engine's (124 when the time limit stopped it, also when that took SIGKILL - timeout itself then
 # ends by SIGKILL, which the shell reports as 137; 137 stays when the engine was killed before the limit). Tests
@@ -40,6 +45,12 @@ golmok_import_folder() {
     [ "$FolderGiven" -eq 0 ] || golmok_die "import-basemap: unexpected argument $1"
     Folder="$1"
     FolderGiven=1
+}
+
+golmok_import_spawn() {
+    [ "$SpawnGiven" -eq 0 ] || golmok_die "import-basemap: --spawn given twice"
+    Spawn="$1"
+    SpawnGiven=1
 }
 
 golmok_import_level() {
@@ -82,6 +93,8 @@ Folder=""
 FolderGiven=0
 Level=""
 LevelGiven=0
+Spawn=""
+SpawnGiven=0
 Limit=3600
 Grace=30
 DryRun=0
@@ -92,6 +105,8 @@ while [ "$#" -gt 0 ]; do
         -h | --help) golmok_import_usage; exit 0 ;;
         --level) [ "$#" -ge 2 ] || golmok_die "import-basemap: --level needs a value"; golmok_import_level "$2"; shift 2 ;;
         --level=*) golmok_import_level "${1#--level=}"; shift ;;
+        --spawn) [ "$#" -ge 2 ] || golmok_die "import-basemap: --spawn needs a value"; golmok_import_spawn "$2"; shift 2 ;;
+        --spawn=*) golmok_import_spawn "${1#--spawn=}"; shift ;;
         --timeout) [ "$#" -ge 2 ] || golmok_die "import-basemap: --timeout needs a value"; Limit="$2"; shift 2 ;;
         --timeout=*) Limit="${1#--timeout=}"; shift ;;
         --dry-run) DryRun=1; shift ;;
@@ -109,6 +124,10 @@ case "${GOLMOK_IMPORT_TEST_START_PAUSE:-}" in "" | [1-9]) ;; *) golmok_die "impo
 LevelPattern='^/Game/Golmok/Maps/[A-Za-z][A-Za-z0-9_]{0,63}$'
 if [ "$LevelGiven" -eq 1 ] && ! [[ "$Level" =~ $LevelPattern ]]; then
     golmok_die "import-basemap: --level must be /Game/Golmok/Maps/<name>, the name a letter then letters, digits or _ (got '$Level')"
+fi
+SpawnPattern='^-?[0-9]{1,3}([.][0-9]{1,9})?,-?[0-9]{1,3}([.][0-9]{1,9})?(,-?[0-9]{1,3}([.][0-9]{1,9})?)?$'
+if [ "$SpawnGiven" -eq 1 ] && ! [[ "$Spawn" =~ $SpawnPattern ]]; then
+    golmok_die "import-basemap: --spawn must be LAT,LON or LAT,LON,HEADING in decimal degrees, for example 37.5605,126.9236,45 (got '$Spawn')"
 fi
 
 [ -d "$Folder" ] || golmok_die "import-basemap: not a folder: $Folder"
@@ -213,7 +232,31 @@ if [ "$LevelGiven" -eq 0 ]; then
     [ "$Area" = yeonnam ] || golmok_die "import-basemap: give --level for the folder '$Area' - the default /Game/Golmok/Maps/L_Basemap_Yeonnam is only for a folder named yeonnam (manifest.json names no area; the importer uses the folder name)"
     Level="/Game/Golmok/Maps/L_Basemap_Yeonnam"
 fi
+if [ "$SpawnGiven" -eq 1 ]; then
+    # J-53: the importer's own rule (golmok._pure.spawn_level_cm, J-50) on this manifest, before the engine starts.
+    SpawnAt="$("$GolmokPython" -B -I - "$RepoRoot/unreal/Golmok/Content/Python" "$Folder" "$Spawn" <<'PY'
+import json
+import os
+import sys
+
+sys.path.insert(0, sys.argv[1])
+from golmok import _pure  # noqa: E402 - the standard library only, no editor
+
+with open(os.path.join(sys.argv[2], "manifest.json"), encoding="utf-8") as f:
+    manifest = json.load(f)
+spawn = tuple(float(v) for v in sys.argv[3].split(","))
+boxes = [tile["terrain_bbox_enu"] for tile in manifest["tiles"] if tile.get("terrain")]
+try:
+    x, y, yaw = _pure.spawn_level_cm(manifest["origin"], spawn, boxes)
+except ValueError as error:
+    print(error)
+    sys.exit(1)
+print(f"east {round(x / 100)} m, north {round(-y / 100)} m of the area origin, yaw {yaw:g}")
+PY
+)" || golmok_die "import-basemap: ${SpawnAt:-the spawn check failed}"
+fi
 echo "import-basemap: folder $Folder (area $Area: ${Tiles% *} tiles in manifest.json, ${Tiles#* } tile files present)"
+[ "$SpawnGiven" -eq 0 ] || echo "import-basemap: spawn $Spawn: $SpawnAt (the PlayerStart goes on the terrain there, or near the origin if a roof is there)"
 if [ -f "$RepoRoot/unreal/Golmok/Content/Golmok/Maps/${Level##*/}.umap" ]; then
     echo "import-basemap: level $Level (its .umap exists: the importer opens it and replaces the actors in Basemap/$Area)"
 else
@@ -236,12 +279,14 @@ if [ "$DryRun" -eq 0 ]; then
     case "$Tmp" in *[[:space:]]*) golmok_die "import-basemap: the temporary folder has a space ($Tmp); set TMPDIR to a path without one" ;; esac
     Script="$Tmp/import_basemap.py"
     cat >"$Script" <<'PY'
-# Written by tools/ue/import-basemap.sh. The folder and the level come from the environment, not from this text.
+# Written by tools/ue/import-basemap.sh. The folder, the level and the spawn come from the environment, not from this text.
 import os
 
 import golmok.basemap_import as basemap_import
 
-basemap_import.run(os.environ["GOLMOK_BASEMAP_FOLDER"], level=os.environ["GOLMOK_BASEMAP_LEVEL"])
+spawn = os.environ.get("GOLMOK_BASEMAP_SPAWN", "")
+extra = {"spawn": tuple(float(v) for v in spawn.split(","))} if spawn else {}
+basemap_import.run(os.environ["GOLMOK_BASEMAP_FOLDER"], level=os.environ["GOLMOK_BASEMAP_LEVEL"], **extra)
 PY
 fi
 if [ "$HasLimit" -eq 1 ]; then Run=("$TimeoutBin" -k "$Grace" "$Limit" "$UEEditorCmd"); else Run=("$UEEditorCmd"); fi
@@ -249,7 +294,7 @@ Run+=("$Project" "-ExecutePythonScript=$Script" -nullrhi -unattended -stdout)
 
 if [ "$DryRun" -eq 1 ]; then
     echo "import-basemap: dry run - nothing run or written; the command (TEMP is a temporary folder made at run time):"
-    printf '%q ' "GOLMOK_BASEMAP_FOLDER=$Folder" "GOLMOK_BASEMAP_LEVEL=$Level" "${Run[@]}"
+    printf '%q ' "GOLMOK_BASEMAP_FOLDER=$Folder" "GOLMOK_BASEMAP_LEVEL=$Level" ${Spawn:+"GOLMOK_BASEMAP_SPAWN=$Spawn"} "${Run[@]}"
     echo
     exit 0
 fi
@@ -265,7 +310,7 @@ Started=$SECONDS
 # In the background so that the traps run at once (bash runs a trap only after a foreground child); fd 3 (the
 # stop messages) is closed in it, so that no engine process keeps the script's stderr open.
 Child=pending
-GOLMOK_BASEMAP_FOLDER="$Folder" GOLMOK_BASEMAP_LEVEL="$Level" "${Run[@]}" >"$Log" 2>&1 </dev/null 3>&- &
+GOLMOK_BASEMAP_FOLDER="$Folder" GOLMOK_BASEMAP_LEVEL="$Level" GOLMOK_BASEMAP_SPAWN="$Spawn" "${Run[@]}" >"$Log" 2>&1 </dev/null 3>&- &
 [ -z "${GOLMOK_IMPORT_TEST_START_PAUSE:-}" ] || sleep "$GOLMOK_IMPORT_TEST_START_PAUSE"
 Child=$!
 # { } 2>/dev/null: bash's own "Killed: 9" line for a child ended by SIGKILL.

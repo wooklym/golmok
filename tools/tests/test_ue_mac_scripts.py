@@ -17,6 +17,8 @@
 - J-49d (R297): the stop of import-basemap.sh survives stdout and stderr in a pipe whose reader is gone (it
   ignores SIGPIPE), a second SIGHUP or SIGQUIT does not start the stop again, and with timeout the script
   leaves the SIGKILL to timeout (the fake `timeout` can be told to send its -k later: FAKE_K_EXTRA).
+- J-53: import-basemap.sh --spawn LAT,LON[,HEADING] reaches basemap_import.run(spawn=...) through
+  GOLMOK_BASEMAP_SPAWN after golmok._pure.spawn_level_cm (copied into the fake checkout) has checked it.
 - J-47c (R286): play.sh's -h/--help comes before common.sh and before any other argument check; --res sides of
   two digits are refused; the spelling check is also run on an emulated case-insensitive volume (BASH_ENV
   gives `[` the answers APFS gives), so a case-blind comparison fails on every volume.
@@ -698,6 +700,7 @@ except OSError:
     fd3 = False
 entry = {"exe": sys.argv[0], "argv": sys.argv[1:], "folder": os.environ.get("GOLMOK_BASEMAP_FOLDER"),
          "level": os.environ.get("GOLMOK_BASEMAP_LEVEL"), "pid": os.getpid(),
+         "spawn": os.environ.get("GOLMOK_BASEMAP_SPAWN"),
          "stdin_null": (fd0.st_dev, fd0.st_ino) == (null.st_dev, null.st_ino), "fd3_open": fd3}
 script = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("-ExecutePythonScript=")]
 if script:
@@ -784,6 +787,9 @@ def import_env(tmp_path):
     e.tmp.mkdir()
     e.env.update(GOLMOK_TIMEOUT_BIN=e.timeout, TMPDIR=str(e.tmp))
     e.saved = e.repo / "unreal" / "Golmok" / "Saved"
+    golmok = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok"
+    for name in ("__init__.py", "_pure.py"):  # J-53: the --spawn check imports golmok._pure
+        shutil.copy2(golmok / name, e.content / "Python" / "golmok" / name)
     return e
 
 
@@ -1365,6 +1371,71 @@ def test_import_basemap_leaves_the_sigkill_to_timeout(import_env):
         r"import-basemap: SIGTERM - stopping the engine \(SIGTERM to pid \d+\) and waiting for it\n", err
     ), err
     assert list(env.tmp.iterdir()) == []
+
+
+SPAWN_RULE = (
+    "import-basemap: --spawn must be LAT,LON or LAT,LON,HEADING in decimal degrees,"
+    " for example 37.5605,126.9236,45"
+)
+SPAWN_RANGE = "import-basemap: spawn {}: lat must be -90..90 and lon -180..180 (lat first)"
+
+
+@posix_only
+def test_import_basemap_spawn_goes_to_the_importer(import_env):
+    # J-53: --spawn reaches basemap_import.run(spawn=...) through GOLMOK_BASEMAP_SPAWN, after the importer's
+    # own rule (golmok._pure.spawn_level_cm) checked it against manifest.json (origin 37.56, 126.923; +-60 m)
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    where = "east {} m, north {} m of the area origin, yaw {}"
+    runs = (
+        (("--spawn", "37.5603,126.9233,45"), [37.5603, 126.9233, 45.0], where.format(27, 33, 315)),
+        (("--spawn=37.5597,126.9227",), [37.5597, 126.9227], where.format(-27, -33, 270)),
+    )
+    for args, spawn, at in runs:
+        value = args[-1].split("=")[-1]
+        result = env.run("import-basemap.sh", folder, *args)
+        assert result.returncode == 0, result.stderr
+        call = env.calls()[-1]
+        assert call["run"] == [[[folder], {"level": BASEMAP_LEVEL, "spawn": spawn}]]
+        assert call["spawn"] == value and value not in call["text"]
+        tail = " (the PlayerStart goes on the terrain there, or near the origin if a roof is there)"
+        assert result.stdout.splitlines()[1] == f"import-basemap: spawn {value}: {at}{tail}"
+        dry = env.run("import-basemap.sh", folder, *args, "--dry-run")
+        head = [f"GOLMOK_BASEMAP_FOLDER={folder}", f"GOLMOK_BASEMAP_LEVEL={BASEMAP_LEVEL}"]
+        assert _words(dry.stdout.splitlines()[-1])[:3] == [*head, f"GOLMOK_BASEMAP_SPAWN={value}"]
+    plain = env.run("import-basemap.sh", folder, GOLMOK_BASEMAP_SPAWN="37.5603,126.9233")  # not an option
+    assert plain.returncode == 0 and env.calls()[-1]["spawn"] == "", plain.stderr
+    assert env.calls()[-1]["run"] == [[[folder], {"level": BASEMAP_LEVEL}]]
+    assert not [x for x in plain.stdout.splitlines() if x.startswith("import-basemap: spawn ")]
+    assert list(env.tmp.iterdir()) == []
+
+
+@posix_only
+def test_import_basemap_refuses_a_bad_spawn(import_env):
+    # J-53: the spelling here, the place with the importer's rule - each before the engine starts
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    no_tile = (
+        "import-basemap: spawn 37.57, 126.923 is at east 0 m, north 1110 m of the area origin:"
+        " no terrain tile there"
+    )
+    cases = (
+        (("--spawn",), "import-basemap: --spawn needs a value"),
+        (("--spawn", "37.5603"), f"{SPAWN_RULE} (got '37.5603')"),
+        (("--spawn", "37.5603,126.9233,45,1"), f"{SPAWN_RULE} (got '37.5603,126.9233,45,1')"),
+        (("--spawn", "37.5603;126.9233"), f"{SPAWN_RULE} (got '37.5603;126.9233')"),
+        (("--spawn", "37.5603, 126.9233"), f"{SPAWN_RULE} (got '37.5603, 126.9233')"),
+        (("--spawn=1e3,2",), f"{SPAWN_RULE} (got '1e3,2')"),
+        (("--spawn", "1,2", "--spawn", "1,2"), "import-basemap: --spawn given twice"),
+        (("--spawn", "91,126.9233"), SPAWN_RANGE.format("91.0, 126.9233")),
+        (("--spawn", "126.923,37.56"), SPAWN_RANGE.format("126.923, 37.56")),  # lon first
+        (("--spawn", "37.57,126.923"), no_tile),
+    )  # fmt: skip
+    for args, message in cases:
+        result = env.run("import-basemap.sh", folder, *args)
+        assert result.returncode == 1 and result.stderr == message + "\n", (args, result.stderr)
+        assert result.stdout == "", args
+    assert env.calls() == [] and list(env.tmp.iterdir()) == []
 
 
 @posix_only
