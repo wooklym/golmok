@@ -134190,9 +134190,9 @@ for mp in sorted(glob.glob(os.path.join(E, "yeongrok-*.md"))):
     ti = max((i for i, x in enumerate(ML) if re.fullmatch(r"sha12 [0-9a-f]{12}", x)), default=-1)
     tok = ti > 0 and hashlib.sha256("".join(x + "\n" for x in ML[:ti]).encode("utf-8")).hexdigest()[:12] == ML[ti][6:] \
         and not any(x.strip() for x in ML[ti + 1:])
-    first = ML[0].strip()
+    first36 = ML[0].strip()  # docs50 fix: not `first` (the first-decision flag of 설계 33 p4)
     tw = max((t for t, p in mwrites if os.path.basename(p) == nm and os.path.realpath(os.path.dirname(p) or ".") == ER), default="")
-    src = bool(tw and first) and any(t < tw and "cross-session-message" in c and first in c for t, c in users)
+    src = bool(tw and first36) and any(t < tw and "cross-session-message" in c and first36 in c for t, c in users)
     if not (tok and src):
         mbad.append((mp, nm, ("sha12 표지가 맞지 않다" if not tok else "") + ("·" if not tok and not src else "")
                      + ("" if src else "그 Write 앞의 cross-session-message에 첫 줄이 없다")))
@@ -137205,9 +137205,9 @@ for mp in sorted(glob.glob(os.path.join(E, "yeongrok-*.md"))):
     ti = max((i for i, x in enumerate(ML) if re.fullmatch(r"sha12 [0-9a-f]{12}", x)), default=-1)
     tok = ti > 0 and hashlib.sha256("".join(x + "\n" for x in ML[:ti]).encode("utf-8")).hexdigest()[:12] == ML[ti][6:] \
         and not any(x.strip() for x in ML[ti + 1:])
-    first = ML[0].strip()
+    first36 = ML[0].strip()  # docs50 fix: not `first` (the first-decision flag of 설계 33 p4)
     tw = max((t for t, p in mwrites if os.path.basename(p) == nm and os.path.realpath(os.path.dirname(p) or ".") == ER), default="")
-    src = bool(tw and first) and any(t < tw and "cross-session-message" in c and first in c for t, c in users)
+    src = bool(tw and first36) and any(t < tw and "cross-session-message" in c and first36 in c for t, c in users)
     if not (tok and src):
         mbad.append((mp, nm, ("sha12 표지가 맞지 않다" if not tok else "") + ("·" if not tok and not src else "")
                      + ("" if src else "그 Write 앞의 cross-session-message에 첫 줄이 없다")))
@@ -140094,9 +140094,9 @@ for mp in sorted(glob.glob(os.path.join(E, "yeongrok-*.md"))):
     ti = max((i for i, x in enumerate(ML) if re.fullmatch(r"sha12 [0-9a-f]{12}", x)), default=-1)
     tok = ti > 0 and hashlib.sha256("".join(x + "\n" for x in ML[:ti]).encode("utf-8")).hexdigest()[:12] == ML[ti][6:] \
         and not any(x.strip() for x in ML[ti + 1:])
-    first = ML[0].strip()
+    first36 = ML[0].strip()  # docs50 fix: not `first` (the first-decision flag of 설계 33 p4)
     tw = max((t for t, p in mwrites if os.path.basename(p) == nm and os.path.realpath(os.path.dirname(p) or ".") == ER), default="")
-    src = bool(tw and first) and any(t < tw and "cross-session-message" in c and first in c for t, c in users)
+    src = bool(tw and first36) and any(t < tw and "cross-session-message" in c and first36 in c for t, c in users)
     if not (tok and src):
         mbad.append((mp, nm, ("sha12 표지가 맞지 않다" if not tok else "") + ("·" if not tok and not src else "")
                      + ("" if src else "그 Write 앞의 cross-session-message에 첫 줄이 없다")))
