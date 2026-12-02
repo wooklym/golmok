@@ -23,7 +23,11 @@ comments, exhaustively over small lists:
 - J-48c (R279): the limits are fixed values, time_limit lets every other error through, the contract is two
   sentences each found once, every child runs through limited_run (a new session whose whole process group
   is killed on a timeout, then a reap with its own limit; only the child where os.killpg is missing), and the
-  driver reads a mask as unsigned (row 31 can be available) and refuses a line with a bad field.
+  driver reads a mask as unsigned (row 31 can be available) and refuses a line with a bad field;
+- J-48d (R290): limited_run kills the group when anything ends the wait (Ctrl-C's KeyboardInterrupt too -
+  the child, in its own session, does not get the terminal's SIGINT), a group that has ended (EPERM on macOS)
+  or is gone is no error, the reap test tells the run limit from the reap limit, the group test's sleeper
+  ignores SIGTERM, and the int fields take INT_MIN and INT_MAX and refuse one past either end.
 Skipped when no C++ compiler is on PATH (the purity, contract and time limit checks still run).
 """
 
@@ -75,7 +79,9 @@ def limited_run(cmd: list[str], timeout: float, stdin: str | None = None) -> sub
     child leads a new session, so on a timeout its whole process group is killed (a hung cc1plus under g++
     goes with it); where os.killpg is missing (Windows) only the child is killed. The pipes are then read
     for at most REAP_TIMEOUT s (a grandchild that left the group may still hold them), then the timeout is
-    raised again."""
+    raised again. J-48d (R290): the same when anything else ends the wait (KeyboardInterrupt from Ctrl-C too -
+    the child does not get the terminal's SIGINT), then that exception goes on; killpg on a group that has
+    ended (macOS: EPERM while its members are not yet waited for) or is gone is no error."""
     p = subprocess.Popen(
         cmd,
         stdin=subprocess.PIPE if stdin is not None else None,
@@ -87,9 +93,9 @@ def limited_run(cmd: list[str], timeout: float, stdin: str | None = None) -> sub
     )
     try:
         out, err = p.communicate(stdin, timeout=timeout)
-    except subprocess.TimeoutExpired:
+    except BaseException:
         if hasattr(os, "killpg"):
-            with contextlib.suppress(ProcessLookupError):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.killpg(p.pid, signal.SIGKILL)
         else:
             p.kill()
@@ -294,22 +300,88 @@ def _gone(pid: int) -> bool:
 )
 def test_a_timeout_kills_the_whole_process_group(tmp_path):
     # J-48c (R279): the child starts a sleeper (a grandchild, as cc1plus under g++) and sleeps; at the timeout
-    # the child's process group is killed, so the sleeper is gone as well (it is killed here if it is not)
+    # the child's process group is killed, so the sleeper is gone as well (it is killed here if it is not).
+    # J-48d (R290): the sleeper ignores SIGTERM (only SIGKILL ends it) and writes its pid itself once it does
     pid_file = tmp_path / "sleeper.pid"
+    sleeper = "import os, signal, time\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
+    sleeper += f"with open({str(pid_file)!r} + '.tmp', 'w') as f:\n    f.write(str(os.getpid()))\n"
+    sleeper += f"os.replace({str(pid_file)!r} + '.tmp', {str(pid_file)!r})\ntime.sleep(60)\n"
     code = "import subprocess, sys, time\n"
     code += "quiet = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}\n"
-    code += "s = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], **quiet)\n"
-    code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
+    code += f"s = subprocess.Popen([sys.executable, '-c', {sleeper!r}], **quiet)\ntime.sleep(60)\n"
     with pytest.raises(pytest.fail.Exception, match=r"^a parent did not finish within 2 s: \["):
         with time_limit("a parent"):
             limited_run([sys.executable, "-c", code], timeout=2)
+    assert pid_file.exists(), "the sleeper did not start within the 2 s limit"
     assert _gone(int(pid_file.read_text())), "the sleeper outlived the timeout"
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "killpg"), reason="no os.killpg (Windows): an interrupted wait kills the child alone"
+)
+def test_an_interrupted_wait_kills_the_process_group(tmp_path, monkeypatch):
+    # J-48d (R290): Ctrl-C in this process (here the first wait raises KeyboardInterrupt once the child has
+    # started its sleeper) kills the child's whole group, and the KeyboardInterrupt goes on (time_limit lets
+    # it by)
+    pid_file = tmp_path / "pids.txt"
+    code = "import os, subprocess, sys, time\n"
+    code += "quiet = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}\n"
+    code += "s = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], **quiet)\n"
+    code += f"with open({str(pid_file)!r} + '.tmp', 'w') as f:\n    f.write(f'{{os.getpid()}} {{s.pid}}')\n"
+    code += f"os.replace({str(pid_file)!r} + '.tmp', {str(pid_file)!r})\ntime.sleep(60)\n"
+    wait = subprocess.Popen.communicate
+
+    def interrupted(self, *args, **kwargs):
+        monkeypatch.setattr(subprocess.Popen, "communicate", wait)
+        for _ in range(200):
+            if pid_file.exists():
+                break
+            time.sleep(0.05)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(subprocess.Popen, "communicate", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        with time_limit("an interrupted parent"):
+            limited_run([sys.executable, "-c", code], timeout=60)
+    child, sleeper = map(int, pid_file.read_text().split())
+    assert _gone(child) and _gone(sleeper), "the child or its sleeper outlived the interrupted wait"
+
+
+@pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): a child is killed alone")
+@pytest.mark.parametrize("state", ["ended", "reaped"])
+def test_an_interrupt_after_the_child_ended_is_still_the_interrupt(tmp_path, monkeypatch, state):
+    # J-48d (R290, R292): Ctrl-C after the child has ended - its group is then ended members not yet waited
+    # for (os.killpg: PermissionError on macOS) or gone (ProcessLookupError) - is still the
+    # KeyboardInterrupt, and the child is reaped
+    done = tmp_path / "done.txt"
+    code = f"open({str(done)!r}, 'w').close()\n"
+    wait = subprocess.Popen.communicate
+    seen = []
+
+    def interrupted(self, *args, **kwargs):
+        monkeypatch.setattr(subprocess.Popen, "communicate", wait)
+        seen.append(self)
+        for _ in range(200):
+            if done.exists():
+                break
+            time.sleep(0.05)
+        time.sleep(1)  # the child ends right after writing the file
+        if state == "reaped":
+            self.wait()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(subprocess.Popen, "communicate", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        with time_limit("an ended child"):
+            limited_run([sys.executable, "-c", code], timeout=60)
+    assert [p.returncode for p in seen] == [0]
 
 
 @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): no process group to leave")
 def test_the_reap_after_a_timeout_has_its_own_limit(tmp_path, monkeypatch):
     # J-48c (R279): a grandchild that leaves the group (its own session) keeps the stdout pipe open for 15 s;
-    # the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it
+    # the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it. J-48d (R290): the run limit
+    # (2 s) differs from the reap limit, so the message names the run limit, not the reap's
     monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 1)
     pid_file = tmp_path / "holder.pid"
     code = "import subprocess, sys, time\n"
@@ -317,9 +389,9 @@ def test_the_reap_after_a_timeout_has_its_own_limit(tmp_path, monkeypatch):
     code += "s = subprocess.Popen(holder, start_new_session=True)\n"
     code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
     start = time.monotonic()
-    with pytest.raises(pytest.fail.Exception, match=r"^a holder did not finish within 1 s: \["):
+    with pytest.raises(pytest.fail.Exception, match=r"^a holder did not finish within 2 s: \["):
         with time_limit("a holder"):
-            limited_run([sys.executable, "-c", code], timeout=1)
+            limited_run([sys.executable, "-c", code], timeout=2)
     took = time.monotonic() - start
     pid = int(pid_file.read_text())
     with contextlib.suppress(ProcessLookupError):
@@ -343,7 +415,8 @@ def test_every_subprocess_call_has_a_time_limit():
         )
 
     calls = runs(tree)
-    assert len(calls) == 5  # the compiler, the driver, the sleeper, the parent and the holder above
+    # the compiler, the driver, the sleeper, the parent, the interrupted parent, the ended child, the holder
+    assert len(calls) == 7
     for call in calls:
         [limit] = [k.value for k in call.keywords if k.arg == "timeout"]
         value = limit.value if isinstance(limit, ast.Constant) else globals()[ast.unparse(limit)]
@@ -490,6 +563,25 @@ def test_driver_refuses_a_line_with_a_bad_field(driver):
         "refused field",
         "refused count",
     ]
+
+
+def test_driver_takes_the_whole_int_range(driver):
+    # J-48d (R290): an int field takes INT_MIN and INT_MAX and refuses one past either end, in any position
+    lo, hi = -(1 << 31), (1 << 31) - 1
+    cases = [
+        (f"sel 3 7 {lo}", "0"),
+        (f"sel 3 7 {hi}", "0"),
+        (f"sel 3 7 {lo - 1}", "refused field"),
+        (f"sel 3 7 {hi + 1}", "refused field"),
+        (f"move 6 27 1 {lo}", "0"),  # only the sign of the step counts
+        (f"move 6 27 1 {hi}", "3"),
+        (f"move 6 27 1 {lo - 1}", "refused field"),
+        (f"first {lo} 0", "-1"),
+        (f"win {lo} 4 0 0", "0 0"),
+        (f"win 10 {hi} {lo} {hi}", "0 10"),
+        (f"event 6 15 1 {lo} 3 {lo} {hi}", "1 -2147483648 -1"),
+    ]
+    assert run_text(driver, [c for c, _ in cases]) == [w for _, w in cases]
 
 
 def test_move_wraps_and_skips_unavailable_rows(driver):
