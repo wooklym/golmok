@@ -208,10 +208,28 @@ def _ground_hit(world, x, y):
     return t[4], t[9]
 
 
-def _place_player_start(area):
-    """PlayerStart on open terrain (not a roof) nearest the area origin."""
+def _place_player_start(area, spawn=None, spawn_cm=None):
+    """PlayerStart on open terrain (not a roof): at spawn_cm (x, y, yaw from _pure.spawn_level_cm of spawn)
+    when the terrain is there (J-50), else nearest the area origin."""
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    if spawn_cm is not None:
+        x, y, yaw = spawn_cm
+        hit = _ground_hit(world, x, y)
+        if hit and hit[1] and hit[1].get_actor_label().startswith("BM_terrain"):
+            loc = hit[0]
+            start = eas.spawn_actor_from_class(
+                unreal.PlayerStart, unreal.Vector(loc.x, loc.y, loc.z + 120.0), unreal.Rotator(0.0, 0.0, yaw)
+            )
+            start.set_actor_label(f"PlayerStart_{area}")
+            start.set_folder_path(f"Basemap/{area}")
+            at = f"({loc.x / 100:.1f}, {loc.y / 100:.1f}, {loc.z / 100:.1f}) m"
+            unreal.log(f"PlayerStart on terrain at {at}, yaw {yaw:.1f} (spawn {spawn[0]}, {spawn[1]})")
+            return start
+        unreal.log_warning(
+            f"Spawn {spawn[0]}, {spawn[1]}: no open terrain there (a roof or a gap)"
+            " - PlayerStart near the area origin instead."
+        )
     for r in range(0, 30000, 250):
         steps = max(1, int(2 * math.pi * r / 500))
         for k in range(steps):
@@ -228,11 +246,20 @@ def _place_player_start(area):
     return None
 
 
-def run(folder, area_name=None, level=None):
+def run(folder, area_name=None, level=None, spawn=None):
     """Import into the current level, or into `level` (e.g. "/Game/Golmok/Maps/L_Basemap_Yeonnam"),
-    which is created with lighting and gets a PlayerStart on the terrain near the area origin."""
+    which is created with lighting and gets a PlayerStart on the terrain near the area origin - or at `spawn`,
+    (lat, lon) or (lat, lon, compass heading), which is checked before anything is imported (J-50)."""
     folder = os.path.abspath(folder)
     manifest = json.load(open(os.path.join(folder, "manifest.json"), encoding="utf-8"))
+    spawn_cm = None
+    if spawn is not None:
+        if not level:
+            raise ValueError(
+                "basemap_import.run: spawn needs level (the PlayerStart is placed only in that level)"
+            )
+        boxes = [tile["terrain_bbox_enu"] for tile in manifest["tiles"] if tile.get("terrain")]
+        spawn_cm = _pure.spawn_level_cm(manifest["origin"], spawn, boxes)
     area = area_name or os.path.basename(folder.rstrip("\\/"))
     dest = f"{ROOT}/{area}"
     if level:
@@ -290,6 +317,6 @@ def run(folder, area_name=None, level=None):
     _set_georeference(manifest["origin"])
     _set_geo_origin(manifest["origin"])
     if level:
-        _place_player_start(area)
+        _place_player_start(area, spawn, spawn_cm)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log(f"Basemap {area}: {len(imported)} actors placed. Attribution: {' / '.join(manifest['attribution'])}")
