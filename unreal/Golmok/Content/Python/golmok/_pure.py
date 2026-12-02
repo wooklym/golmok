@@ -17,6 +17,8 @@ What lives here (docs/plan/WP-06-ue-python-automation.md, "설계 (확정)" §3-
 - WP-09 Zone Index sync (docs/plan/WP-09-ue-zone-index-async.md §3-7): cell file names, the index check
   (spec §6 / zone-index.schema.json rules), the copy / remove plan into Content/Golmok/Zones/index and the
   `zx.*` log lines of zone_index.py
+- J-50 (play plan P4): a basemap spawn point (lat, lon[, heading]) -> level x, y (cm) and yaw, in the tile
+  builder's ENU frame (WGS84), for basemap_import.run(spawn=...)
 """
 
 from __future__ import annotations
@@ -2246,3 +2248,65 @@ def report_template(
         *[f"- {preset}: Saved/Screenshots/Golmok/contact_sheet.html#{preset}" for preset in presets],
     ]
     return "\n".join(lines) + "\n"
+
+
+# ---- basemap spawn point (J-50, play plan P4) ---------------------------------------------------------
+
+# WGS84, the ellipsoid of the tile builder's ENU frame (the tools' basemap/geo.py: EPSG 4979 -> 4978 -> ENU)
+WGS84_A = 6378137.0
+WGS84_F = 1.0 / 298.257223563
+
+
+def _ecef(lat: float, lon: float, h: float) -> Vec3:
+    e2 = WGS84_F * (2.0 - WGS84_F)
+    phi, lam = math.radians(lat), math.radians(lon)
+    n = WGS84_A / math.sqrt(1.0 - e2 * math.sin(phi) ** 2)
+    return (
+        (n + h) * math.cos(phi) * math.cos(lam),
+        (n + h) * math.cos(phi) * math.sin(lam),
+        (n * (1.0 - e2) + h) * math.sin(phi),
+    )
+
+
+def _finite_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def latlon_to_enu_m(origin: dict, lat: float, lon: float) -> tuple[float, float]:
+    """East and north (m) of lat, lon in the basemap's ENU frame around the manifest origin (lat, lon,
+    height_ellipsoidal) - the tile builder's frame; the point is taken at the origin's ellipsoidal height."""
+    lat0, lon0, h0 = origin["lat"], origin["lon"], origin["height_ellipsoidal"]
+    o, p = _ecef(lat0, lon0, h0), _ecef(lat, lon, h0)
+    dx, dy, dz = p[0] - o[0], p[1] - o[1], p[2] - o[2]
+    phi, lam = math.radians(lat0), math.radians(lon0)
+    east = -math.sin(lam) * dx + math.cos(lam) * dy
+    north = -math.sin(phi) * math.cos(lam) * dx - math.sin(phi) * math.sin(lam) * dy + math.cos(phi) * dz
+    return east, north
+
+
+def spawn_level_cm(origin: dict, spawn, terrain_boxes) -> tuple[float, float, float]:
+    """A spawn point (lat, lon) or (lat, lon, heading) -> (x_cm, y_cm, yaw_deg) in a basemap level.
+
+    heading: the compass direction the player faces, in degrees (0 north, 90 east; default 0). The level has
+    X east and Y south (TARGET), so x = 100 * east, y = -100 * north, and the Unreal yaw is heading - 90 in
+    [0, 360). terrain_boxes: the manifest's terrain_bbox_enu of the tiles; the point must lie in one of them
+    (edges count), else there is no ground to stand on - a lat,lon given the wrong way round lands far away.
+    ValueError, one line, for: an origin without finite lat, lon and height_ellipsoidal; a spawn that is not
+    two or three finite numbers; lat outside -90..90 or lon outside -180..180; a point under no terrain tile.
+    """
+    keys = ("lat", "lon", "height_ellipsoidal")
+    if not isinstance(origin, dict) or not all(_finite_number(origin.get(k)) for k in keys):
+        raise ValueError("spawn: the manifest origin needs finite lat, lon and height_ellipsoidal")
+    if not (isinstance(spawn, (tuple, list)) and len(spawn) in (2, 3) and all(map(_finite_number, spawn))):
+        raise ValueError(f"spawn must be (lat, lon) or (lat, lon, heading) in finite degrees (got {spawn!r})")
+    lat, lon = spawn[0], spawn[1]
+    heading = spawn[2] if len(spawn) == 3 else 0.0
+    if not (-90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        raise ValueError(f"spawn {lat}, {lon}: lat must be -90..90 and lon -180..180 (lat first)")
+    east, north = latlon_to_enu_m(origin, lat, lon)
+    if not any(lo[0] <= east <= hi[0] and lo[1] <= north <= hi[1] for lo, hi in terrain_boxes):
+        raise ValueError(
+            f"spawn {lat}, {lon} is at east {round(east)} m, north {round(north)} m of the area origin:"
+            " no terrain tile there"
+        )
+    return 100.0 * east, -100.0 * north, (heading - 90.0) % 360.0
