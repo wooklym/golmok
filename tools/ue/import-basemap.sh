@@ -17,7 +17,9 @@
 #   --         ends the options (for a folder whose name starts with -).
 # Ctrl-C, SIGTERM, closing the terminal (SIGHUP) or Ctrl-\ (SIGQUIT) stops the engine too: the script sends it
 # SIGTERM (through timeout, which runs it in another process group and sends SIGKILL 30 s later; without timeout
-# the script sends SIGKILL itself 30 s later), waits for it and exits 130, 143, 129 or 131.
+# the script sends SIGKILL itself 30 s later), waits for it and exits 130, 143, 129 or 131. Without timeout both
+# signals go to the engine's pid only: its child processes get none. This holds also when the output goes into a
+# pipe whose reader is gone (2>&1 | tee log, then Ctrl-C or a closed terminal): the stop ignores SIGPIPE.
 # The folder and the level reach Python only through the environment (GOLMOK_BASEMAP_FOLDER, GOLMOK_BASEMAP_LEVEL):
 # the generated script is a fixed text in a temporary folder that is removed at exit.
 # Exit code: the engine's (124 when the time limit stopped it, also when that took SIGKILL - timeout itself then
@@ -52,9 +54,10 @@ golmok_import_level() {
 # wait for it; the EXIT trap removes the temporary folder. A signal between starting the engine and recording its
 # pid finds Child=pending and takes the pid from $!. Its messages go to fd 3, the script's stderr (the wait below
 # has stderr on /dev/null, and a trap that runs during it would inherit that); stderr may be a closed terminal
-# (SIGHUP): echo || true.
+# (SIGHUP) or a pipe whose reader is gone (2>&1 | tee, then Ctrl-C): SIGPIPE is ignored first (R297: the first
+# echo raised it, bash died before the SIGTERM and the engine ran on), and each echo has || true.
 golmok_import_stop() {
-    trap '' INT TERM HUP QUIT
+    trap '' INT TERM HUP QUIT PIPE
     [ "$Child" != pending ] || Child="${!:-}"
     if [ -n "$Child" ]; then
         echo "import-basemap: $2 - stopping the engine (SIGTERM to pid $Child) and waiting for it" >&3 || true
