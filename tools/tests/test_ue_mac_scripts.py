@@ -14,6 +14,9 @@
   ends its own process group by SIGKILL (exit 137, as `man timeout` says of macOS), the fake engine can ignore
   SIGTERM and records whether its stdin is /dev/null, and SIGHUP/SIGQUIT, the time limit with SIGKILL, the
   stop without timeout, a second signal, the start window and the manifest gaps of R288 have tests.
+- J-49d (R297): the stop of import-basemap.sh survives stdout and stderr in a pipe whose reader is gone (it
+  ignores SIGPIPE), a second SIGHUP or SIGQUIT does not start the stop again, and with timeout the script
+  leaves the SIGKILL to timeout (the fake `timeout` can be told to send its -k later: FAKE_K_EXTRA).
 - J-47c (R286): play.sh's -h/--help comes before common.sh and before any other argument check; --res sides of
   two digits are refused; the spelling check is also run on an emulated case-insensitive volume (BASH_ENV
   gives `[` the answers APFS gives), so a case-blind comparison fails on every volume.
@@ -735,7 +738,8 @@ while child.poll() is None:
     if kill_at is None and (got or now >= deadline):
         timed_out = not got
         child.send_signal(got[0] if got else signal.SIGTERM)  # a signal it gets is passed on, as macOS does
-        kill_at = now + grace if grace is not None else float("inf")
+        extra = float(os.environ.get("FAKE_K_EXTRA", "0"))  # J-49d: a -k later than the script's own loop
+        kill_at = now + grace + extra if grace is not None else float("inf")
     elif kill_at is not None and now >= kill_at:
         os.killpg(0, signal.SIGKILL)  # macOS: -k sends SIGKILL to timeout's group, itself too (exit 137)
     time.sleep(0.02)
@@ -991,6 +995,11 @@ def test_import_basemap_help(import_env):
             flag
         )
         assert lines[-1].startswith("An editor that has the same level open can conflict with the save"), flag
+        text = " ".join(lines)  # J-49d (R297): the header says both
+        assert "Without timeout both signals go to the engine's pid only: its child processes get none." in (
+            text
+        ), flag
+        assert "(2>&1 | tee log, then Ctrl-C or a closed terminal): the stop ignores SIGPIPE." in text, flag
     assert import_env.calls() == []
 
 
@@ -1266,6 +1275,95 @@ def test_import_basemap_signal_before_the_pid_is_recorded(import_env):
     assert grace.returncode == 1 and grace.stderr == (
         "import-basemap: GOLMOK_IMPORT_TEST_GRACE is for tests only and must be 1 to 9\n"
     )
+    assert list(env.tmp.iterdir()) == []
+
+
+@posix_only
+def test_import_basemap_stops_the_engine_when_the_output_pipe_is_gone(import_env):
+    # R297: with stdout and stderr in a pipe whose reader is gone (`2>&1 | tee x.log`, then Ctrl-C or a
+    # closed terminal - tee dies too) the stop's first echo raised SIGPIPE: bash died (-13) before it sent
+    # SIGTERM and the engine ran on. The read end is closed once the engine runs, then the signal comes.
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    script = str(env.repo / "tools" / "ue" / "import-basemap.sh")
+    nowhere = str(env.root / "no-timeout")
+    runs = (
+        (env.timeout, signal.SIGHUP, 129),  # the whole process group, as a closed terminal does
+        (env.timeout, signal.SIGINT, 130),
+        (nowhere, signal.SIGTERM, 143),  # the script only: without timeout the engine is in its group
+    )
+    for limit, signo, code in runs:
+        env.log.unlink(missing_ok=True)
+        read_end, write_end = os.pipe()
+        full = {**env.env, "GOLMOK_TIMEOUT_BIN": limit, "FAKE_SLEEP": "60"}
+        try:
+            run = subprocess.Popen(
+                ["bash", script, folder], env=full, stdout=write_end, stderr=write_end,
+                start_new_session=True, preexec_fn=_default_sigint,
+            )  # fmt: skip
+        finally:
+            os.close(write_end)
+        engine, rc = None, None
+        try:
+            engine = _engine_pid(env)
+            os.close(read_end)
+            read_end = -1
+            if signo == signal.SIGTERM:
+                run.send_signal(signo)
+            else:
+                os.killpg(run.pid, signo)
+            rc = run.wait(timeout=15)
+        finally:
+            if read_end != -1:
+                os.close(read_end)
+            if run.poll() is None:
+                os.killpg(run.pid, signal.SIGKILL)
+                run.wait()
+            left = engine is not None and _alive(engine)
+            if left:
+                os.kill(engine, signal.SIGKILL)
+        assert not left and rc == code, (limit, signo.name, rc)
+        assert list(env.tmp.iterdir()) == [], (limit, signo.name)
+
+
+@posix_only
+def test_import_basemap_a_second_hup_or_quit_does_not_restart_the_stop(import_env):
+    # R297 M18: a second SIGINT or SIGTERM had a test (R288 m16), a second SIGHUP or SIGQUIT had none - a stop
+    # that ignores only INT and TERM starts again on them (a second message and another exit code).
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    for first, second, code in ((signal.SIGTERM, signal.SIGHUP, 143), (signal.SIGINT, signal.SIGQUIT, 130)):
+        run, engine = _start(env, folder, FAKE_IGNORE_TERM="1", FAKE_SLEEP="60", GOLMOK_IMPORT_TEST_GRACE="2")
+        if first == signal.SIGINT:
+            os.killpg(run.pid, first)
+        else:
+            run.send_signal(first)
+        time.sleep(0.5)
+        run.send_signal(second)
+        out, err, left = _finish(run, engine, 15)
+        assert not left and run.returncode == code, (first.name, second.name, run.returncode, err)
+        once = err.count("stopping the engine") == 1 and f"{second.name} - stopping" not in err
+        assert once, (second.name, err)
+        assert list(env.tmp.iterdir()) == [], second.name
+
+
+@posix_only
+def test_import_basemap_leaves_the_sigkill_to_timeout(import_env):
+    # R297 M21: with timeout the child the script knows is timeout itself. Its own SIGKILL loop would kill
+    # timeout and leave an engine that ignores SIGTERM running; here the fake timeout sends its -k 3 s after
+    # its grace (FAKE_K_EXTRA), later than such a loop would.
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    run, engine = _start(env, folder, FAKE_IGNORE_TERM="1", FAKE_SLEEP="60", GOLMOK_IMPORT_TEST_GRACE="1",
+                         FAKE_K_EXTRA="3")  # fmt: skip
+    run.send_signal(signal.SIGTERM)
+    sent = time.monotonic()
+    out, err, left = _finish(run, engine, 20)
+    took = time.monotonic() - sent
+    assert not left and run.returncode == 143 and 3.5 < took < 12, (run.returncode, took, err)
+    assert re.fullmatch(
+        r"import-basemap: SIGTERM - stopping the engine \(SIGTERM to pid \d+\) and waiting for it\n", err
+    ), err
     assert list(env.tmp.iterdir()) == []
 
 
