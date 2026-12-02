@@ -760,6 +760,25 @@ def test_the_marker_window_is_from_the_import_time(tmp_path, monkeypatch, offset
     assert _a_child_of_this_file() is want
 
 
+@pytest.mark.parametrize(
+    ("offset", "want"),
+    [(-600, False), (-599.999, True), (1, True), (1.001, False)],
+    ids=["600-s-old", "599.999-s-old", "1-s-ahead", "1.001-s-ahead"],
+)
+def test_the_marker_window_edges_are_exact(tmp_path, monkeypatch, offset, want):
+    # J-45m (R302): the window is from MARK_AGE s before the import time (that edge left out) to 1 s after
+    # it (that edge kept), to the nanosecond: IMPORTED is a whole second and the file time is set in
+    # nanoseconds, so neither the clock nor the file system rounds the two edges
+    whole = float(int(time.time()) - 3600)
+    monkeypatch.setattr(sys.modules[__name__], "IMPORTED", whole)
+    path = tmp_path / "child-marker.txt"
+    path.write_text(CHILD_MARK, encoding="utf-8")
+    ns = int(whole) * 1_000_000_000 + round(offset * 1_000_000_000)
+    os.utime(path, ns=(ns, ns))
+    monkeypatch.setenv(A_CHILD, str(path))
+    assert _a_child_of_this_file() is want
+
+
 def _gone(*pids):
     # True when every pid has gone within 10 s (those still there are killed, then False)
     for _ in range(200):
@@ -817,7 +836,7 @@ if A_CHILD not in os.environ:
         gone = sorted(everything - in_a_child)
         assert in_a_child < everything and {t.split("[")[0] for t in gone} == starters, gone
         assert not {t.split("[")[0] for t in in_a_child} & starters
-        assert len(starters) == 10 and len(gone) == 4 + 2 + 1 + 1 + 1 + 3 + 1 + 1 + 2 + 1, gone
+        assert len(starters) == 12 and len(gone) == 4 + 2 + 1 + 1 + 1 + 3 + 1 + 1 + 2 + 1 + 3 + 1, gone
 
     @_starts_children
     def test_the_k_of_a_child_alone_leaves_the_starters_out(tmp_path):
@@ -955,13 +974,64 @@ if A_CHILD not in os.environ:
         assert [p.returncode for p in seen] == [0]
 
     @_starts_children
+    @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): a child is killed alone")
+    def test_a_timeout_after_the_child_ended_is_the_timeout(tmp_path):
+        # J-45m (R302): the child ends at once, but a grandchild in its own session keeps the pipes open for
+        # 3 s, so the wait (1 s) times out after the child has ended - its group then holds only the child not
+        # yet waited for (os.killpg: PermissionError on macOS). No monkeypatch: the wait's TimeoutExpired
+        # comes out after the reap has read the pipes to their end, and the child is reaped (its pid is gone)
+        pid_file = tmp_path / "child.pid"
+        code = "import os, subprocess, sys\n"
+        code += "holder = [sys.executable, '-c', 'import time; time.sleep(3)']\n"
+        code += "subprocess.Popen(holder, start_new_session=True)\n"
+        code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(os.getpid()))\n"
+        start = time.monotonic()
+        with pytest.raises(subprocess.TimeoutExpired) as caught:
+            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 1)
+        took = time.monotonic() - start
+        assert caught.value.timeout == 1, caught.value
+        with pytest.raises(ProcessLookupError):  # reaped: no zombie is left behind
+            os.kill(int(pid_file.read_text()), 0)
+        assert 2 < took < 10, took
+
+    @_starts_children
+    @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): a child is killed alone")
+    @pytest.mark.parametrize(
+        "error",
+        [OSError(22, "Invalid argument"), RuntimeError("another"), subprocess.TimeoutExpired("killpg", 5)],
+        ids=["EINVAL", "another-exception", "a-timeout"],
+    )
+    def test_another_killpg_error_comes_out(tmp_path, monkeypatch, error):
+        # J-45m (R302): only an ended group (PermissionError) or a gone one (ProcessLookupError) is no error;
+        # any other error of os.killpg comes out in place of the wait's TimeoutExpired (the child is killed
+        # here)
+        pid_file = tmp_path / "child.pid"
+        code = f"import os, time\nwith open({str(pid_file)!r}, 'w') as f:\n    f.write(str(os.getpid()))\n"
+        code += "time.sleep(3)\n"
+        calls = []
+
+        def killpg(pid, sig):
+            calls.append(sig)
+            raise error
+
+        monkeypatch.setattr(os, "killpg", killpg)
+        try:
+            with pytest.raises(type(error)) as caught:
+                _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 0.5)
+        finally:
+            monkeypatch.undo()
+            with contextlib.suppress(OSError, ValueError):
+                os.kill(int(pid_file.read_text()), signal.SIGKILL)
+        assert caught.value is error and calls == [signal.SIGKILL], (caught.value, calls)
+
+    @_starts_children
     @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): no process group to leave")
     def test_the_reap_after_a_timeout_has_its_own_limit(tmp_path, monkeypatch):
         # J-45k (R271): a grandchild that leaves the group (its own session) keeps the stdout pipe open for
-        # 15 s; the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it. J-45l (R292): the
-        # wait (2 s) and the reap (1 s) have different limits, so the TimeoutExpired that comes out is the
-        # wait's
-        monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 1)
+        # 15 s; the reap gives up after REAP_TIMEOUT (3 s here) instead of waiting for it. J-45l (R292): the
+        # wait (1 s) and the reap (3 s) have different limits, so the TimeoutExpired that comes out is the
+        # wait's. J-45m (R302): the whole takes the wait and the reap (4 s) - not two waits (2 s)
+        monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 3)
         pid_file = tmp_path / "holder.pid"
         code = "import subprocess, sys, time\n"
         code += "holder = [sys.executable, '-c', 'import time; time.sleep(15)']\n"
@@ -969,12 +1039,12 @@ if A_CHILD not in os.environ:
         code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
         start = time.monotonic()
         with pytest.raises(subprocess.TimeoutExpired) as caught:
-            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 2)
+            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 1)
         took = time.monotonic() - start
-        assert caught.value.timeout == 2, caught.value
+        assert caught.value.timeout == 1, caught.value
         with contextlib.suppress(ProcessLookupError):
             os.kill(int(pid_file.read_text()), signal.SIGKILL)
-        assert took < 8, took
+        assert 3.8 < took < 10, took
 
 
 def test_non_ascii_image_name_is_read_as_written(tmp_path):
