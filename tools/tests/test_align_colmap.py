@@ -1,5 +1,6 @@
 """golmok-align --poses-format colmap: COLMAP images.txt camera centres (J-38, Mac path D-023; J-45/J-45b)."""
 
+import contextlib
 import json
 import math
 import os
@@ -567,7 +568,8 @@ def test_count_under_another_int_string_limit(tmp_path, limit, digits, said):
 
 
 # J-45i (R246), J-45j (R255): a child pytest of this file that stands for a real child runs with this variable
-# set to the path of a file that its parent wrote with CHILD_MARK in it (to prove the guards, some tests below
+# set to the path of a file that its parent wrote with CHILD_MARK in it right before starting it (J-45k, R271:
+# less than MARK_AGE s before the child imported this file; to prove the guards, some tests below
 # start children without the variable or with it set to "1"). With the variable set (to any value) the tests
 # below that start child pytests are not defined and _start_a_child refuses to start a child, so no child
 # pytest of this file starts another one, whatever the names; test_the_child_marker_comes_from_this_file fails
@@ -576,6 +578,9 @@ def test_count_under_another_int_string_limit(tmp_path, limit, digits, said):
 # the names they have now (STARTERS); the collect-only children get no -k unless the test gives one
 A_CHILD = "GOLMOK_TEST_ALIGN_COLMAP_CHILD"
 CHILD_MARK = "a child pytest of tools/tests/test_align_colmap.py"
+IMPORTED = time.time()  # when this file was imported (in a child: just after its parent wrote the marker)
+MARK_AGE = 600  # seconds
+REAP_TIMEOUT = 10  # seconds: reading the pipes of a child whose group was killed
 STARTERS = []
 LIMIT_PROBE = """import os
 import sys
@@ -622,9 +627,12 @@ LIMIT_USERS = (
 
 
 def _a_child_of_this_file():
-    # true when the variable names a file that holds CHILD_MARK (its parent wrote it in its tmp_path)
+    # true when the variable names a file that holds CHILD_MARK (its parent wrote it in its tmp_path) and that
+    # was written by this run - J-45k (R271): at most MARK_AGE s before this file was imported, not after
     try:
-        return Path(os.environ[A_CHILD]).read_text(encoding="utf-8") == CHILD_MARK
+        path = Path(os.environ[A_CHILD])
+        age = IMPORTED - path.stat().st_mtime
+        return path.read_text(encoding="utf-8") == CHILD_MARK and -1 <= age < MARK_AGE
     except (KeyError, OSError):
         return False
 
@@ -633,7 +641,10 @@ def _start_a_child(cmd, env, timeout):
     # J-45j (R255): every child process of the tests below starts here. With the variable set (in a child of
     # this file) it refuses before starting anything. The child leads a new session, so on a timeout its whole
     # process group is killed, with the grandchildren that stayed in it; where os.killpg is missing (Windows)
-    # only the child is killed
+    # only the child is killed. J-45k (R271): the same when anything else ends the wait (Ctrl-C's
+    # KeyboardInterrupt too - the child, in its own session, does not get the terminal's SIGINT); then the
+    # pipes are read for at most REAP_TIMEOUT s (a grandchild that left the group may hold them) and the
+    # exception goes on
     if A_CHILD in os.environ:
         pytest.fail(f"{A_CHILD} is set: a child of this file does not start children")
     pipe = subprocess.PIPE
@@ -642,12 +653,14 @@ def _start_a_child(cmd, env, timeout):
     )
     try:
         out, err = p.communicate(timeout=timeout)
-    except subprocess.TimeoutExpired:
+    except BaseException:
         if hasattr(os, "killpg"):
-            os.killpg(p.pid, signal.SIGKILL)
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)
         else:
             p.kill()
-        p.communicate()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            p.communicate(timeout=REAP_TIMEOUT)
         raise
     return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
@@ -711,16 +724,40 @@ def test_the_child_marker_comes_from_this_file():
         assert _a_child_of_this_file(), f"{A_CHILD}={os.environ[A_CHILD]!r} is not a marker of this file"
 
 
-def test_start_a_child_refuses_when_the_variable_is_set(tmp_path, monkeypatch):
-    # J-45j (R255): with the variable set (here "1") _start_a_child fails the test and starts nothing
-    monkeypatch.setenv(A_CHILD, "1")
-    started = tmp_path / "started.txt"
-    cmd = [sys.executable, "-c", f"open({str(started)!r}, 'w').close()"]
-    with pytest.raises(
-        pytest.fail.Exception, match=f"^{A_CHILD} is set: a child of this file does not start"
-    ):
-        _start_a_child(cmd, dict(os.environ), 60)
-    assert not started.exists()
+@pytest.mark.parametrize("value", ["1", "0", "", "marker"], ids=["1", "0", "empty", "marker"])
+def test_start_a_child_refuses_when_the_variable_is_set(tmp_path, monkeypatch, value):
+    # J-45j (R255): with the variable set _start_a_child fails the test and starts nothing. J-45k (R271): to
+    # any value, a real child's marker path too; the program does not exist, so a Popen before the refusal
+    # would raise FileNotFoundError; the failure is exactly pytest's Failed (not a skip), with the whole text
+    if value == "marker":
+        value = _child_env(tmp_path, True)[A_CHILD]
+    monkeypatch.setenv(A_CHILD, value)
+    try:
+        _start_a_child([str(tmp_path / "no-such-program")], dict(os.environ), 60)
+    except BaseException as e:
+        caught = e
+    else:
+        caught = None
+    assert type(caught) is pytest.fail.Exception, repr(caught)
+    assert str(caught) == f"{A_CHILD} is set: a child of this file does not start children"
+
+
+def _gone(*pids):
+    # True when every pid has gone within 10 s (those still there are killed, then False)
+    for _ in range(200):
+        left = []
+        for pid in pids:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                continue
+            left.append(pid)
+        if not left:
+            return True
+        time.sleep(0.05)
+    for pid in left:
+        os.kill(pid, signal.SIGKILL)
+    return False
 
 
 if A_CHILD not in os.environ:
@@ -762,7 +799,7 @@ if A_CHILD not in os.environ:
         gone = sorted(everything - in_a_child)
         assert in_a_child < everything and {t.split("[")[0] for t in gone} == starters, gone
         assert not {t.split("[")[0] for t in in_a_child} & starters
-        assert len(starters) == 7 and len(gone) == 4 + 2 + 1 + 1 + 1 + 1 + 1, gone
+        assert len(starters) == 9 and len(gone) == 4 + 2 + 1 + 1 + 1 + 3 + 1 + 1 + 1, gone
 
     @_starts_children
     def test_the_k_of_a_child_alone_leaves_the_starters_out(tmp_path):
@@ -794,14 +831,26 @@ if A_CHILD not in os.environ:
         assert r.returncode == 0 and _passed(r) == 1 and "\x1b[" not in r.stdout + r.stderr, said
 
     @_starts_children
-    def test_a_variable_exported_by_mistake_fails_the_marker_test(tmp_path):
-        # J-45j (R255): in a child whose variable is "1" (not a marker file) the marker test fails, naming it
+    @pytest.mark.parametrize("kind", ["1", "other-text", "old-marker"])
+    def test_a_variable_exported_by_mistake_fails_the_marker_test(tmp_path, kind):
+        # J-45j (R255): in a child whose variable is "1" (not a marker file) the marker test fails, naming it.
+        # J-45k (R271): also a file of that name with other text, and a marker file written an hour ago (by an
+        # earlier run), so the marker comes from this run of this file
+        value = kind
+        if kind != "1":
+            path = tmp_path / "old" / "child-marker.txt"
+            path.parent.mkdir()
+            path.write_text(CHILD_MARK if kind == "old-marker" else "a child pytest", encoding="utf-8")
+            hour_ago = time.time() - 3600
+            if kind == "old-marker":
+                os.utime(path, (hour_ago, hour_ago))
+            value = str(path)
         r, _ = _run_this_file_in_a_child(
-            tmp_path, "0", select="test_the_child_marker_comes_from_this_file", marker="1"
+            tmp_path, "0", select="test_the_child_marker_comes_from_this_file", marker=value
         )
         said = (r.returncode, r.stdout[-3000:], r.stderr[-3000:])
         assert r.returncode == 1 and re.search(r"\b1 failed\b", r.stdout), said
-        assert f"{A_CHILD}='1' is not a marker of this file" in r.stdout, said
+        assert f"{A_CHILD}={value!r} is not a marker of this file" in r.stdout, said
 
     @_starts_children
     @pytest.mark.skipif(
@@ -827,6 +876,55 @@ if A_CHILD not in os.environ:
         else:
             os.kill(pid, signal.SIGKILL)
             pytest.fail(f"the sleeper {pid} outlived the timeout")
+
+    @_starts_children
+    @pytest.mark.skipif(
+        not hasattr(os, "killpg"), reason="no os.killpg (Windows): an interrupted wait kills the child alone"
+    )
+    def test_an_interrupted_wait_kills_the_process_group(tmp_path, monkeypatch):
+        # J-45k (R271): Ctrl-C in this process (here the first wait raises KeyboardInterrupt once the child
+        # has started its sleeper) kills the child's whole group before the KeyboardInterrupt goes on
+        pid_file = tmp_path / "pids.txt"
+        code = "import os, subprocess, sys, time\n"
+        code += "quiet = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}\n"
+        code += "s = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], **quiet)\n"
+        code += f"with open({str(pid_file)!r} + '.tmp', 'w') as f:\n"
+        code += "    f.write(f'{os.getpid()} {s.pid}')\n"
+        code += f"os.replace({str(pid_file)!r} + '.tmp', {str(pid_file)!r})\ntime.sleep(60)\n"
+        wait = subprocess.Popen.communicate
+
+        def interrupted(self, *args, **kwargs):
+            monkeypatch.setattr(subprocess.Popen, "communicate", wait)
+            for _ in range(200):
+                if pid_file.exists():
+                    break
+                time.sleep(0.05)
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(subprocess.Popen, "communicate", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 60)
+        child, sleeper = map(int, pid_file.read_text().split())
+        assert _gone(child, sleeper), "the child or its sleeper outlived the interrupted wait"
+
+    @_starts_children
+    @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): no process group to leave")
+    def test_the_reap_after_a_timeout_has_its_own_limit(tmp_path, monkeypatch):
+        # J-45k (R271): a grandchild that leaves the group (its own session) keeps the stdout pipe open for
+        # 15 s; the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it
+        monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 1)
+        pid_file = tmp_path / "holder.pid"
+        code = "import subprocess, sys, time\n"
+        code += "holder = [sys.executable, '-c', 'import time; time.sleep(15)']\n"
+        code += "s = subprocess.Popen(holder, start_new_session=True)\n"
+        code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
+        start = time.monotonic()
+        with pytest.raises(subprocess.TimeoutExpired):
+            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 1)
+        took = time.monotonic() - start
+        with contextlib.suppress(ProcessLookupError):
+            os.kill(int(pid_file.read_text()), signal.SIGKILL)
+        assert took < 8, took
 
 
 def test_non_ascii_image_name_is_read_as_written(tmp_path):
