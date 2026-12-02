@@ -7,7 +7,8 @@
   DEVELOPER_DIR they were called with, and the add-gasp job file; the editor stub writes the automation
   report or the add-gasp step report. Skipped on Windows.
 - play.sh (J-47) is Mac only: it has no .ps1, so it is in MAC_ONLY, not in SCRIPTS (the eight ports of the
-  .ps1 files stay pinned there); the text and syntax checks run on both tuples.
+  .ps1 files stay pinned there); the text and syntax checks run on both tuples. import-basemap.sh (J-49) is
+  Mac only too; its tests fake the engine and `timeout` and run the generated script against a fake importer.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ SCRIPTS = (
     "add-mannequin.sh",
     "add-gasp.sh",
 )
-MAC_ONLY = ("play.sh",)
+MAC_ONLY = ("play.sh", "import-basemap.sh")
 ALL_SCRIPTS = SCRIPTS + MAC_ONLY
 posix_only = pytest.mark.skipif(
     sys.platform == "win32" or not shutil.which("bash"), reason="needs POSIX bash"
@@ -497,6 +498,265 @@ def test_play_reports_a_failed_open(env):
     failed = env.run("play.sh", FAKE_RC="3")
     assert failed.returncode == 1 and failed.stderr == "play: open failed (3)\n"
     assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/L_Dev")
+
+
+# --- import-basemap.sh (J-49): the basemap level re-created headlessly through UnrealEditor-Cmd ---
+#
+# The engine stub records its argv and the two GOLMOK_BASEMAP_* variables, then runs the generated Python
+# script against a fake golmok.basemap_import whose run() records its arguments: what the importer gets.
+# GOLMOK_TIMEOUT_BIN points at a stub `timeout` (records its argv, exit 124 after the limit), so the tests
+# do not depend on /usr/bin/timeout being there.
+
+IMPORT_STUB = """
+import json, os, sys, time, types
+from pathlib import Path
+
+entry = {"exe": sys.argv[0], "argv": sys.argv[1:], "folder": os.environ.get("GOLMOK_BASEMAP_FOLDER"),
+         "level": os.environ.get("GOLMOK_BASEMAP_LEVEL")}
+script = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("-ExecutePythonScript=")]
+if script:
+    entry["script"] = script[0]
+    entry["text"] = Path(script[0]).read_text(encoding="utf-8")
+    calls = []
+    golmok = types.ModuleType("golmok")
+    golmok.basemap_import = types.ModuleType("golmok.basemap_import")
+    golmok.basemap_import.run = lambda *args, **kwargs: calls.append([list(args), kwargs])
+    sys.modules.update({"golmok": golmok, "golmok.basemap_import": golmok.basemap_import})
+    exec(compile(entry["text"], script[0], "exec"), {"__name__": "__main__"})
+    entry["run"] = calls
+with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as f:
+    f.write(json.dumps(entry) + "\\n")
+print(os.environ.get("FAKE_STDOUT", "LogPython: Display: noise"))
+time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
+sys.exit(int(os.environ.get("FAKE_RC", "0")))
+"""
+TIMEOUT_STUB = """
+import json, os, subprocess, sys
+
+with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as f:
+    f.write(json.dumps({"exe": sys.argv[0], "argv": sys.argv[1:]}) + "\\n")
+try:
+    sys.exit(subprocess.run(sys.argv[2:], timeout=float(sys.argv[1])).returncode)
+except subprocess.TimeoutExpired:
+    sys.exit(124)
+"""
+HEADLESS = ["-nullrhi", "-unattended", "-stdout"]
+DRY_SCRIPT = "-ExecutePythonScript=TEMP/import_basemap.py"
+DRY_HEAD = (
+    "import-basemap: dry run - nothing run or written; the command"
+    " (TEMP is a temporary folder made at run time):"
+)
+NEW_LEVEL = "no .umap yet: the importer creates it with the dev-level lighting"
+OLD_LEVEL = "its .umap exists: the importer opens it and replaces the actors in Basemap/yeonnam"
+BASEMAP_LEVEL = "/Game/Golmok/Maps/L_Basemap_Yeonnam"
+FOUND = "LogPython: Basemap {}: <n> actors placed. Attribution: ..."
+LEVEL_RULE = (
+    "import-basemap: --level must be /Game/Golmok/Maps/<name>, the name a letter then letters, digits or _"
+)
+NO_AREA = (
+    "import-basemap: give --level for the folder '{}' - the default /Game/Golmok/Maps/L_Basemap_Yeonnam is"
+    " only for a folder named yeonnam (manifest.json names no area; the importer uses the folder name)"
+)
+
+
+@pytest.fixture
+def import_env(tmp_path):
+    e = Env(tmp_path, "my golmok")
+    mac = e.engine / "Engine" / "Binaries" / "Mac"
+    _stub(mac / "UnrealEditor-Cmd", f"#!{sys.executable}\n{IMPORT_STUB}")
+    _stub(e.bin / "fake-timeout", f"#!{sys.executable}\n{TIMEOUT_STUB}")
+    e.cmd = str(mac / "UnrealEditor-Cmd")
+    e.timeout = str(e.bin / "fake-timeout")
+    e.tmp = tmp_path / "tmp"
+    e.tmp.mkdir()
+    e.env.update(GOLMOK_TIMEOUT_BIN=e.timeout, TMPDIR=str(e.tmp))
+    e.saved = e.repo / "unreal" / "Golmok" / "Saved"
+    return e
+
+
+def _basemap(folder: Path, tiles: int = 2, files: int = 1, manifest: str | None = None) -> Path:
+    (folder / "tiles").mkdir(parents=True)
+    rows = [
+        {"id": f"0_{k}", "terrain": f"tiles/t_0_{k}.glb", "buildings": f"tiles/b_{k}.glb"}
+        for k in range(tiles)
+    ]
+    text = json.dumps({"format": "golmok-basemap/1", "tiles": rows}) if manifest is None else manifest
+    (folder / "manifest.json").write_text(text, encoding="utf-8")
+    for k in range(files):
+        (folder / "tiles" / f"t_0_{k}.glb").write_bytes(b"glTF")
+    return folder
+
+
+def _last(result: subprocess.CompletedProcess) -> tuple[str, str]:
+    """The log path and the found word of the last line."""
+    pattern = (
+        r"import-basemap: engine exit \d+; log (\S.*\.log) - success only if it has the importer's line "
+    )
+    match = re.fullmatch(pattern + r'"(.*)" \(found: (yes|no)\)', result.stdout.splitlines()[-1])
+    assert match, result.stdout
+    return match.group(1), match.group(2) + " " + match.group(3)
+
+
+def _words(line: str) -> list[str]:
+    """The printed command line as bash reads it back (the dry run quotes with printf %q)."""
+    argv = ["bash", "-c", 'eval "set -- $1"; printf "%s\\0" "$@"', "_", line]
+    out = subprocess.run(argv, capture_output=True, text=True, check=True, timeout=60).stdout
+    return out.split("\0")[:-1]
+
+
+@posix_only
+def test_import_basemap_runs_the_importer_headless(import_env):
+    env = import_env
+    folder = _basemap(env.root / "basemap out" / "yeonnam")
+    result = env.run("import-basemap.sh", str(folder))
+    assert result.returncode == 0, result.stderr
+    limit, call = env.calls()
+    assert limit["exe"] == env.timeout and limit["argv"][:3] == ["3600", env.cmd, env.project]
+    script = call["script"]
+    assert call["exe"] == env.cmd and limit["argv"][2:] == call["argv"]
+    assert call["argv"] == [env.project, f"-ExecutePythonScript={script}", *HEADLESS]
+    assert (call["folder"], call["level"]) == (str(folder), BASEMAP_LEVEL)
+    assert call["run"] == [[[str(folder)], {"level": BASEMAP_LEVEL}]]
+    assert str(folder) not in call["text"] and Path(script).name == "import_basemap.py"
+    assert Path(script).parent.parent == env.tmp and list(env.tmp.iterdir()) == []  # removed at exit
+    lines = result.stdout.splitlines()
+    assert (
+        lines[0]
+        == f"import-basemap: folder {folder} (area yeonnam: 2 tiles in manifest.json, 1 tile files present)"
+    )
+    assert lines[1] == f"import-basemap: level {BASEMAP_LEVEL} ({NEW_LEVEL})"
+    log, found = _last(result)
+    assert found == FOUND.format("yeonnam") + " no"
+    assert Path(log).parent == env.saved / "Golmok" / "import-basemap"
+    assert Path(log).read_text(encoding="utf-8") == "LogPython: Display: noise\n"
+    _umap(env, "Golmok/Maps/L_Basemap_Yeonnam")
+    line = "[2026.12.01-12.54.39:732][  2]LogPython: Basemap yeonnam: 128 actors placed. Attribution: a / b"
+    again = env.run("import-basemap.sh", f"{folder}/", FAKE_STDOUT=line)
+    assert again.returncode == 0 and _last(again)[1] == FOUND.format("yeonnam") + " yes"
+    assert f"import-basemap: level {BASEMAP_LEVEL} ({OLD_LEVEL})" in again.stdout.splitlines()
+    assert env.calls()[-1]["run"] == [[[str(folder)], {"level": BASEMAP_LEVEL}]]
+
+
+@posix_only
+def test_import_basemap_passes_odd_paths_through_the_environment(import_env):
+    env = import_env
+    odd = _basemap(env.root / "out 'a\" $HOME `id` \\x;" / "yeonnam")
+    seoul = _basemap(env.root / "basemap out" / "seoul $1 'b'")
+    level = "/Game/Golmok/Maps/L_Seoul_2"
+
+    def saved() -> list[Path]:
+        return sorted(env.saved.rglob("*")) if env.saved.exists() else []
+
+    for folder, args, want in ((odd, (), BASEMAP_LEVEL), (seoul, ("--level", level), level)):
+        before = saved()
+        dry = env.run("import-basemap.sh", str(folder), *args, "--dry-run")
+        assert dry.returncode == 0 and env.calls() == [], dry.stderr
+        assert dry.stdout.splitlines()[-2] == DRY_HEAD
+        words = [f"GOLMOK_BASEMAP_FOLDER={folder}", f"GOLMOK_BASEMAP_LEVEL={want}", env.timeout, "3600"]
+        assert _words(dry.stdout.splitlines()[-1]) == [*words, env.cmd, env.project, DRY_SCRIPT, *HEADLESS]
+        assert saved() == before and list(env.tmp.iterdir()) == []
+        result = env.run("import-basemap.sh", str(folder), *args)
+        assert result.returncode == 0, result.stderr
+        assert env.calls()[-1]["run"] == [[[str(folder)], {"level": want}]]
+        assert _last(result)[1] == FOUND.format(folder.name) + " no"
+        env.log.unlink()
+    inside = _basemap(env.repo / "yeonnam")
+    rel = env.run_relative("import-basemap.sh", "yeonnam", "--dry-run", CDPATH=str(odd.parent))
+    assert rel.returncode == 0 and rel.stdout.splitlines()[0].startswith(f"import-basemap: folder {inside} (")
+
+
+@posix_only
+def test_import_basemap_refuses_bad_arguments(import_env):
+    env = import_env
+    b = env.root / "b"
+    good = _basemap(b / "yeonnam")
+    upper = _basemap(env.root / "c" / "Yeonnam")
+    empty = _basemap(b / "empty", tiles=0, files=0)
+    nofiles = _basemap(b / "nofiles", files=0)
+    broken = _basemap(b / "broken", manifest='{"tiles": [')
+    (b / "bare").mkdir()
+    (b / "file.txt").write_text("x", encoding="utf-8")
+    seconds = "import-basemap: --timeout must be whole seconds from 1 to 999999"
+    cases = (
+        ((), "import-basemap: give the basemap build folder (see --help)"),
+        ((str(good), str(good)), f"import-basemap: unexpected argument {good}"),
+        (("--bogus",), "import-basemap: unknown option --bogus"),
+        ((str(good), "--level"), "import-basemap: --level needs a value"),
+        ((str(good), "--timeout"), "import-basemap: --timeout needs a value"),
+        ((str(good), "--timeout", "0"), f"{seconds} (got '0')"),
+        ((str(good), "--timeout=1m"), f"{seconds} (got '1m')"),
+        ((str(good), "--level", "L_Dev"), f"{LEVEL_RULE} (got 'L_Dev')"),
+        ((str(good), "--level=/Game/Golmok/Maps/Sub/L_X"), f"{LEVEL_RULE} (got '/Game/Golmok/Maps/Sub/L_X')"),
+        (
+            (str(good), "--level", "/Game/Golmok/Maps/L_X.L_X"),
+            f"{LEVEL_RULE} (got '/Game/Golmok/Maps/L_X.L_X')",
+        ),
+        ((str(good), "--level", "/game/golmok/maps/L_X"), f"{LEVEL_RULE} (got '/game/golmok/maps/L_X')"),
+        ((str(good), "--level", '/Game/Golmok/Maps/L")'), f"{LEVEL_RULE} (got '/Game/Golmok/Maps/L\")')"),
+        ((str(b / "none"),), f"import-basemap: not a folder: {b / 'none'}"),
+        ((str(b / "file.txt"),), f"import-basemap: not a folder: {b / 'file.txt'}"),
+        ((str(b / "bare"),), f"import-basemap: no manifest.json in {b / 'bare'}"),
+        ((str(broken),), f"import-basemap: manifest.json is not readable JSON (JSONDecodeError) ({broken})"),
+        ((str(empty),), f"import-basemap: manifest.json lists no tiles ({empty})"),
+        (
+            (str(nofiles),),
+            f"import-basemap: none of the tile files that manifest.json lists is in the folder ({nofiles})",
+        ),
+        ((str(_basemap(b / "seoul")),), NO_AREA.format("seoul")),
+        ((str(upper), "--dry-run"), NO_AREA.format("Yeonnam")),
+    )
+    for args, message in cases:
+        result = env.run("import-basemap.sh", *args)
+        assert result.returncode == 1 and result.stderr == message + "\n", (args, result.stderr)
+        assert result.stdout == "", args
+    assert env.calls() == [] and not env.saved.exists() and list(env.tmp.iterdir()) == []
+
+
+@posix_only
+def test_import_basemap_exit_code_time_limit_and_log_line(import_env):
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    failed = env.run("import-basemap.sh", folder, FAKE_RC="3")
+    assert failed.returncode == 3 and failed.stdout.splitlines()[-1].startswith(
+        "import-basemap: engine exit 3; "
+    )
+    other = env.run(
+        "import-basemap.sh", folder, FAKE_STDOUT="LogPython: Basemap seoul: 3 actors placed. Attribution: a"
+    )
+    assert other.returncode == 0 and _last(other)[1] == FOUND.format("yeonnam") + " no"
+    slow = env.run("import-basemap.sh", folder, "--timeout", "1", FAKE_SLEEP="20")
+    assert (
+        slow.returncode == 124 and "import-basemap: the time limit (1 s) stopped the engine\n" in slow.stderr
+    )
+    assert env.calls()[-2]["argv"][:2] == ["1", env.cmd] and list(env.tmp.iterdir()) == []
+    nowhere = str(env.root / "no-timeout")
+    free = env.run("import-basemap.sh", folder, GOLMOK_TIMEOUT_BIN=nowhere)
+    assert (
+        free.returncode == 0
+        and free.stderr == f"import-basemap: no {nowhere} - the engine runs without a time limit\n"
+    )
+    assert env.calls()[-1]["exe"] == env.cmd and env.calls()[-1]["argv"][0] == env.project
+    spaced = env.root / "tmp space"
+    spaced.mkdir()
+    refused = env.run("import-basemap.sh", folder, TMPDIR=str(spaced))
+    assert refused.returncode == 1 and refused.stderr.startswith(
+        f"import-basemap: the temporary folder has a space ({spaced}/"
+    )
+    assert list(spaced.iterdir()) == [] and len(env.calls()) == 7
+
+
+@posix_only
+def test_import_basemap_help(import_env):
+    for flag in ("--help", "-h"):
+        result = import_env.run("import-basemap.sh", flag)
+        assert result.returncode == 0 and result.stderr == "", flag
+        lines = result.stdout.splitlines()
+        assert lines[0].startswith("Re-create a basemap level headlessly: golmok.basemap_import.run("), flag
+        assert lines[2].startswith("Usage: ./tools/ue/import-basemap.sh <basemap build folder> [--level "), (
+            flag
+        )
+        assert lines[-1].startswith("An editor that has the same level open can conflict with the save"), flag
+    assert import_env.calls() == []
 
 
 def _package_dir(env: Env, *args: str, **extra: str) -> tuple[subprocess.CompletedProcess, str]:
