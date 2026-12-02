@@ -14,6 +14,9 @@
   ends its own process group by SIGKILL (exit 137, as `man timeout` says of macOS), the fake engine can ignore
   SIGTERM and records whether its stdin is /dev/null, and SIGHUP/SIGQUIT, the time limit with SIGKILL, the
   stop without timeout, a second signal, the start window and the manifest gaps of R288 have tests.
+- J-47c (R286): play.sh's -h/--help comes before common.sh and before any other argument check; --res sides of
+  two digits are refused; the spelling check is also run on an emulated case-insensitive volume (BASH_ENV
+  gives `[` the answers APFS gives), so a case-blind comparison fails on every volume.
 """
 
 from __future__ import annotations
@@ -490,6 +493,8 @@ def test_play_refuses_a_missing_map_and_bad_arguments(env):
         (("--res",), "play: --res needs a value"),
         (("--res", "1280"), "play: --res must be WxH, for example 1920x1080 (got '1280')"),
         (("--res=0x720",), "play: --res must be WxH, for example 1920x1080 (got '0x720')"),
+        (("--res", "99x100"), "play: --res must be WxH, for example 1920x1080 (got '99x100')"),
+        (("--res=100x99",), "play: --res must be WxH, for example 1920x1080 (got '100x99')"),
         (("--res", "1280x720x2"), "play: --res must be WxH, for example 1920x1080 (got '1280x720x2')"),
     )
     for args, message in cases:
@@ -515,7 +520,41 @@ def test_play_help(env):
         lines = result.stdout.splitlines()
         assert lines[0].startswith("Start the game (not the editor) in a window: the editor binary"), flag
         assert lines[2] == "Usage: ./tools/ue/play.sh [map] [--res WxH] [-h | --help]", flag
-        assert lines[-1] == "  --res  window size, default 1920x1080, each side from 100 to 16384", flag
+        assert lines[-1] == HELP_LAST, flag
+    assert env.calls() == []
+
+
+HELP_LAST = "  -h, --help  this text - first, wherever it stands, even without Unreal"
+
+
+def _play_usage() -> str:
+    # the header comment of play.sh (after the #! line, up to the first line that is not a comment), "# " cut
+    lines = []
+    for line in _read("play.sh").splitlines()[1:]:
+        if not line.startswith("#"):
+            break
+        lines.append(line[2:] if line.startswith("# ") else line[1:])
+    return "\n".join(lines) + "\n"
+
+
+@posix_only
+def test_play_help_comes_first(env):
+    # J-47c (R286): -h/--help used to need an engine (common.sh stops first) and lost to an earlier bad
+    # argument; the whole text is the header comment of play.sh
+    usage = _play_usage()
+    assert usage.startswith("Start the game (not the editor)") and usage.endswith(HELP_LAST + "\n")
+    assert len(usage.splitlines()) == 10
+    cases = (
+        ((("--help",), {"UE_ROOT": str(env.root / "nowhere")})),
+        ((("-h",), {"UE_ROOT": str(env.root / "nowhere")})),
+        ((("--bogus", "--help"), {})),
+        ((("a", "b", "-h"), {})),
+        ((("--res", "--help"), {})),
+        ((("--res=1x1", "/game", "-h"), {})),
+    )
+    for args, extra in cases:
+        result = env.run("play.sh", *args, **extra)
+        assert (result.returncode, result.stderr, result.stdout) == (0, "", usage), args
     assert env.calls() == []
 
 
@@ -569,6 +608,70 @@ def test_play_checks_the_spelling_of_every_folder(env):
     good = env.run("play.sh", "Sub/L_Sub")
     assert good.returncode == 0, good.stderr
     assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/Sub/L_Sub")
+
+
+# J-47c (R286): answers of a case-insensitive volume for [ -e | -f | -d <path> ] under one folder, whatever
+# volume the tests run on: bash takes `[` as a function name (a function comes before the builtin), and
+# BASH_ENV loads it into play.sh. A path part is matched to the folder listing without regard to case; any
+# other test is the builtin.
+NOCASE_BASH_ENV = r"""
+NOCASE_ROOT=@ROOT@
+[() {
+    case "$#:$1:$2:$3" in
+        "3:-e:$NOCASE_ROOT"/*"]" | "3:-f:$NOCASE_ROOT"/*"]" | "3:-d:$NOCASE_ROOT"/*"]") ;;
+        *) builtin test "${@:1:$#-1}"; return ;;
+    esac
+    local real="$NOCASE_ROOT" rest="${2#"$NOCASE_ROOT"/}" part want got e name
+    while :; do
+        part="${rest%%/*}"
+        want=$(printf '%s' "$part" | tr '[:upper:]' '[:lower:]')
+        got=""
+        for e in "$real"/*; do
+            name=$(printf '%s' "${e##*/}" | tr '[:upper:]' '[:lower:]')
+            if builtin test "$name" = "$want"; then got="$e"; break; fi
+        done
+        if builtin test -z "$got"; then return 1; fi
+        real="$got"
+        if builtin test "$part" = "$rest"; then break; fi
+        rest="${rest#*/}"
+    done
+    builtin test "$1" "$real"
+}
+"""
+
+
+@posix_only
+def test_play_spelling_on_a_case_insensitive_volume(env, tmp_path):
+    # a case-blind comparison (or a plain -e of the wrong spelling) passes l_dev and golmok/maps on APFS; with
+    # the emulated volume it is caught on a case-sensitive volume too
+    _umap(env, "Golmok/Maps/L_Dev")
+    bash_env = tmp_path / "nocase.sh"
+    bash_env.write_text(NOCASE_BASH_ENV.replace("@ROOT@", "'" + str(env.content) + "'"), encoding="utf-8")
+    check = f'[ -f "{env.content}/golmok/maps/l_dev.umap" ] && [ -d "{env.content}/GOLMOK" ] && echo on'
+    probe = subprocess.run(
+        ["bash", "-c", check],
+        env={**env.env, "BASH_ENV": str(bash_env)},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert (probe.returncode, probe.stdout, probe.stderr) == (0, "on\n", ""), probe
+    maps = env.content / "Golmok" / "Maps"
+    cases = (
+        ("l_dev", f"play: map not found: /Game/Golmok/Maps/l_dev (no {maps}/l_dev.umap)"),
+        ("L_DEV", f"play: map not found: /Game/Golmok/Maps/L_DEV (no {maps}/L_DEV.umap)"),
+        (
+            "/Game/golmok/maps/L_Dev",
+            f"play: map not found: /Game/golmok/maps/L_Dev (no {env.content}/golmok/maps/L_Dev.umap)",
+        ),
+    )
+    for name, message in cases:
+        result = env.run("play.sh", name, BASH_ENV=str(bash_env))
+        assert (result.returncode, result.stderr, result.stdout) == (1, message + "\n", ""), name
+    assert env.calls() == []
+    good = env.run("play.sh", "L_Dev", BASH_ENV=str(bash_env))
+    assert good.returncode == 0, good.stderr
+    assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/L_Dev")
 
 
 # --- import-basemap.sh (J-49): the basemap level re-created headlessly through UnrealEditor-Cmd ---
