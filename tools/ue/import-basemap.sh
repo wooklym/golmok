@@ -2,17 +2,25 @@
 # Re-create a basemap level headlessly: golmok.basemap_import.run(<folder>, level=<level>) in UnrealEditor-Cmd
 # (-nullrhi -unattended -stdout, no window); the importer saves the level. Mac only - no .ps1 (J-49).
 # Usage: ./tools/ue/import-basemap.sh <basemap build folder> [--level /Game/Golmok/Maps/<name>] [--timeout S] [--dry-run]
-#   folder     a `golmok-basemap build` output folder: manifest.json listing at least one tile whose .glb is there.
-#              manifest.json names no area; the importer names it after the folder (yeonnam -> Basemap/yeonnam).
-#   --level    the level to create or update, /Game/Golmok/Maps/<name> (a letter, then letters, digits, _).
+#   folder     a `golmok-basemap build` output folder: manifest.json listing at least one tile whose .glb is there,
+#              with what the importer reads before it writes anything checked first: origin (lat, lon,
+#              height_ellipsoidal), attribution (a list of strings), each tile's id and <kind>_bbox_enu.
+#              manifest.json names no area; the importer names it after the folder (yeonnam -> Basemap/yeonnam),
+#              so the folder name must be letters, digits, _ or - (at most 64).
+#   --level    the level to create or update, /Game/Golmok/Maps/<name> (a letter, then letters, digits, _); once.
 #              Default /Game/Golmok/Maps/L_Basemap_Yeonnam, but only for a folder named yeonnam.
-#   --timeout  seconds before /usr/bin/timeout stops the engine (default 3600, exit code 124). Without
-#              /usr/bin/timeout the run has no time limit and the script says so.
+#   --timeout  seconds before /usr/bin/timeout stops the engine (default 3600, exit code 124; SIGKILL 30 s later
+#              if it is still running). Without /usr/bin/timeout the run has no time limit and the script says so.
 #   --dry-run  check the arguments and print the command; nothing is run or written.
+#   --         ends the options (for a folder whose name starts with -).
+# Ctrl-C or SIGTERM stops the engine too: the script sends it SIGTERM (through timeout, which runs it in another
+# process group and sends SIGKILL 30 s later), waits for it and exits 130 (Ctrl-C) or 143 (SIGTERM).
 # The folder and the level reach Python only through the environment (GOLMOK_BASEMAP_FOLDER, GOLMOK_BASEMAP_LEVEL):
 # the generated script is a fixed text in a temporary folder that is removed at exit.
 # Exit code: the engine's (124 when the time limit stopped it). Success is the importer's log line
-# "LogPython: Basemap <area>: <n> actors placed. Attribution: ..." in the log named on the last line.
+# "LogPython: Basemap <area>: <n> actors placed. Attribution: ..." in the log named on the last line. When the
+# engine exits 0 without it the script warns on stderr and keeps exit code 0: no real run has shown yet that
+# -stdout carries the LogPython lines (the editor log ~/Library/Logs/Unreal Engine/GolmokEditor/ has them).
 # An editor that has the same level open can conflict with the save: close the level (or the editor) first.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
@@ -20,22 +28,50 @@ golmok_import_usage() {
     awk 'NR > 1 && /^source / {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"
 }
 
+golmok_import_folder() {
+    [ "$FolderGiven" -eq 0 ] || golmok_die "import-basemap: unexpected argument $1"
+    Folder="$1"
+    FolderGiven=1
+}
+
+golmok_import_level() {
+    [ "$LevelGiven" -eq 0 ] || golmok_die "import-basemap: --level given twice"
+    Level="$1"
+    LevelGiven=1
+}
+
+# Ctrl-C reaches only this script: /usr/bin/timeout (macOS, without --foreground) runs the engine in its own
+# process group. So the engine is stopped from here: SIGTERM to the child (timeout passes it on and sends SIGKILL
+# $Grace s later), then wait for it; the EXIT trap removes the temporary folder.
+golmok_import_stop() {
+    trap '' INT TERM
+    if [ -n "$Child" ]; then
+        echo "import-basemap: $2 - stopping the engine (SIGTERM to pid $Child) and waiting for it" >&2
+        kill -TERM "$Child" 2>/dev/null || true
+        wait "$Child" 2>/dev/null || true
+    fi
+    exit "$1"
+}
+
 Folder=""
 FolderGiven=0
 Level=""
 LevelGiven=0
 Limit=3600
+Grace=30
 DryRun=0
+Child=""
 while [ "$#" -gt 0 ]; do
     case "$1" in
         -h | --help) golmok_import_usage; exit 0 ;;
-        --level) [ "$#" -ge 2 ] || golmok_die "import-basemap: --level needs a value"; Level="$2"; LevelGiven=1; shift 2 ;;
-        --level=*) Level="${1#--level=}"; LevelGiven=1; shift ;;
+        --level) [ "$#" -ge 2 ] || golmok_die "import-basemap: --level needs a value"; golmok_import_level "$2"; shift 2 ;;
+        --level=*) golmok_import_level "${1#--level=}"; shift ;;
         --timeout) [ "$#" -ge 2 ] || golmok_die "import-basemap: --timeout needs a value"; Limit="$2"; shift 2 ;;
         --timeout=*) Limit="${1#--timeout=}"; shift ;;
         --dry-run) DryRun=1; shift ;;
+        --) shift; for a in "$@"; do golmok_import_folder "$a"; done; break ;;
         -*) golmok_die "import-basemap: unknown option $1" ;;
-        *) [ "$FolderGiven" -eq 0 ] || golmok_die "import-basemap: unexpected argument $1"; Folder="$1"; FolderGiven=1; shift ;;
+        *) golmok_import_folder "$1"; shift ;;
     esac
 done
 [ "$FolderGiven" -eq 1 ] || golmok_die "import-basemap: give the basemap build folder (see --help)"
@@ -52,10 +88,16 @@ case "$Folder" in /*) ;; *) Folder="./$Folder" ;; esac
 Folder="$(cd -- "$Folder" >/dev/null && pwd)"
 Area="${Folder##*/}"
 [ -n "$Area" ] || golmok_die "import-basemap: the folder has no name to use as the area: $Folder"
+# The importer has no rule of its own: the area becomes /Game/Golmok/Basemap/<area> and the actor folder
+# Basemap/<area>, so the name takes the repo's rule for such path names (golmok._pure.NAME_RE).
+AreaPattern='^[A-Za-z0-9_-]{1,64}$'
+[[ "$Area" =~ $AreaPattern ]] ||
+    golmok_die "import-basemap: the folder name '$Area' cannot be the area name (/Game/Golmok/Basemap/<area>): use letters, digits, _ or -, at most 64"
 [ -f "$Folder/manifest.json" ] || golmok_die "import-basemap: no manifest.json in $Folder"
 # The path goes to Python as an argument (no jq on stock macOS); the output is "<tiles> <tile files present>".
 Tiles="$("$GolmokPython" - "$Folder" <<'PY'
 import json
+import math
 import os
 import sys
 
@@ -69,6 +111,36 @@ except (OSError, ValueError) as error:
 tiles = manifest.get("tiles") if isinstance(manifest, dict) else None
 if not isinstance(tiles, list) or not tiles:
     print("manifest.json lists no tiles")
+    sys.exit(1)
+
+
+def number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def point(value):
+    return isinstance(value, list) and len(value) == 3 and all(number(v) for v in value)
+
+
+# What golmok.basemap_import.run reads, checked before the engine starts (it reads origin and attribution only
+# after it has imported and saved the meshes): tile["id"], tile["<kind>_bbox_enu"] for each kind it imports,
+# origin["lat"|"lon"|"height_ellipsoidal"], " / ".join(attribution).
+for k, tile in enumerate(tiles):
+    if not isinstance(tile, dict) or not isinstance(tile.get("id"), str) or not tile["id"]:
+        print(f"manifest.json tile {k} has no id")
+        sys.exit(1)
+    for kind in ("terrain", "buildings"):
+        box = tile.get(f"{kind}_bbox_enu")
+        if tile.get(kind) and not (isinstance(box, list) and len(box) == 2 and all(point(p) for p in box)):
+            print(f"manifest.json tile {tile['id']} has no {kind}_bbox_enu (two points of three numbers)")
+            sys.exit(1)
+origin = manifest.get("origin")
+if not isinstance(origin, dict) or not all(number(origin.get(key)) for key in ("lat", "lon", "height_ellipsoidal")):
+    print("manifest.json has no origin with numbers lat, lon and height_ellipsoidal")
+    sys.exit(1)
+attribution = manifest.get("attribution")
+if not isinstance(attribution, list) or not all(isinstance(line, str) for line in attribution):
+    print("manifest.json has no attribution list of strings")
     sys.exit(1)
 present = 0
 for tile in tiles:
@@ -101,8 +173,8 @@ Script="TEMP/import_basemap.py"
 if [ "$DryRun" -eq 0 ]; then
     Tmp="$(mktemp -d "${TMPDIR:-/tmp}/golmok-import-basemap.XXXXXX")"
     trap 'rm -rf "$Tmp"' EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
+    trap 'golmok_import_stop 130 SIGINT' INT
+    trap 'golmok_import_stop 143 SIGTERM' TERM
     # -ExecutePythonScript=<file> stops at the first space (UE command line parsing).
     case "$Tmp" in *[[:space:]]*) golmok_die "import-basemap: the temporary folder has a space ($Tmp); set TMPDIR to a path without one" ;; esac
     Script="$Tmp/import_basemap.py"
@@ -115,7 +187,7 @@ import golmok.basemap_import as basemap_import
 basemap_import.run(os.environ["GOLMOK_BASEMAP_FOLDER"], level=os.environ["GOLMOK_BASEMAP_LEVEL"])
 PY
 fi
-if [ "$HasLimit" -eq 1 ]; then Run=("$TimeoutBin" "$Limit" "$UEEditorCmd"); else Run=("$UEEditorCmd"); fi
+if [ "$HasLimit" -eq 1 ]; then Run=("$TimeoutBin" -k "$Grace" "$Limit" "$UEEditorCmd"); else Run=("$UEEditorCmd"); fi
 Run+=("$Project" "-ExecutePythonScript=$Script" -nullrhi -unattended -stdout)
 
 if [ "$DryRun" -eq 1 ]; then
@@ -132,7 +204,11 @@ mkdir -p "$Work"
 Log="$Work/import-$(date +%Y%m%d-%H%M%S)-$$.log"
 echo "import-basemap: running the importer headless; the engine output goes to $Log"
 rc=0
-GOLMOK_BASEMAP_FOLDER="$Folder" GOLMOK_BASEMAP_LEVEL="$Level" "${Run[@]}" >"$Log" 2>&1 </dev/null || rc=$?
+# In the background so that the INT and TERM traps run at once (bash runs a trap only after a foreground child).
+GOLMOK_BASEMAP_FOLDER="$Folder" GOLMOK_BASEMAP_LEVEL="$Level" "${Run[@]}" >"$Log" 2>&1 </dev/null &
+Child=$!
+wait "$Child" || rc=$?
+Child=""
 if [ "$HasLimit" -eq 1 ] && [ "$rc" -eq 124 ]; then
     echo "import-basemap: the time limit ($Limit s) stopped the engine" >&2
 fi
@@ -140,6 +216,9 @@ Found=no
 # The area goes to awk through the environment (awk -v would read backslashes in it as escapes).
 if GOLMOK_LINE="LogPython: Basemap $Area: " awk 'index($0, ENVIRON["GOLMOK_LINE"]) && index($0, " actors placed. Attribution: ") {f = 1} END {exit !f}' "$Log"; then
     Found=yes
+fi
+if [ "$rc" -eq 0 ] && [ "$Found" = no ]; then
+    echo "import-basemap: warning - the engine exited 0 but its log has no importer line: the import may have done nothing (or -stdout lacks the LogPython lines - see the editor log)" >&2
 fi
 echo "import-basemap: engine exit $rc; log $Log - success only if it has the importer's line \"LogPython: Basemap $Area: <n> actors placed. Attribution: ...\" (found: $Found)"
 exit "$rc"
