@@ -28,6 +28,9 @@ comments, exhaustively over small lists:
   the child, in its own session, does not get the terminal's SIGINT), a group that has ended (EPERM on macOS)
   or is gone is no error, the reap test tells the run limit from the reap limit, the group test's sleeper
   ignores SIGTERM, and the int fields take INT_MIN and INT_MAX and refuse one past either end.
+- J-48e (R299): the reap test bounds the time by the run limit plus the reap limit (from below too), a
+  grandchild that writes 1 MB to the pipes after the timeout can finish (the reap reads the pipes, not only
+  waits), and the ended-child case waits until ps shows the child ended (no fixed sleep).
 Skipped when no C++ compiler is on PATH (the purity, contract and time limit checks still run).
 """
 
@@ -365,7 +368,15 @@ def test_an_interrupt_after_the_child_ended_is_still_the_interrupt(tmp_path, mon
             if done.exists():
                 break
             time.sleep(0.05)
-        time.sleep(1)  # the child ends right after writing the file
+        # J-48e (R299): until ps shows the child ended and not yet waited for (Z) - no fixed sleep
+        for _ in range(100):
+            with time_limit("ps"):
+                ps = limited_run(["ps", "-o", "stat=", "-p", str(self.pid)], timeout=10)
+            if ps.stdout.strip().startswith("Z"):
+                break
+            time.sleep(0.1)
+        else:
+            pytest.fail(f"the child {self.pid} did not end: {ps.stdout!r}")
         if state == "reaped":
             self.wait()
         raise KeyboardInterrupt
@@ -380,23 +391,43 @@ def test_an_interrupt_after_the_child_ended_is_still_the_interrupt(tmp_path, mon
 @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): no process group to leave")
 def test_the_reap_after_a_timeout_has_its_own_limit(tmp_path, monkeypatch):
     # J-48c (R279): a grandchild that leaves the group (its own session) keeps the stdout pipe open for 15 s;
-    # the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it. J-48d (R290): the run limit
-    # (2 s) differs from the reap limit, so the message names the run limit, not the reap's
-    monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 1)
+    # the reap gives up after REAP_TIMEOUT (3 s here) instead of waiting for it. J-48d (R290): the run limit
+    # (1 s) differs from the reap limit, so the message names the run limit, not the reap's. J-48e (R299 A06):
+    # the whole takes the run limit and the reap limit (4 s) - not two run limits (2 s)
+    monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 3)
     pid_file = tmp_path / "holder.pid"
     code = "import subprocess, sys, time\n"
     code += "holder = [sys.executable, '-c', 'import time; time.sleep(15)']\n"
     code += "s = subprocess.Popen(holder, start_new_session=True)\n"
     code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
     start = time.monotonic()
-    with pytest.raises(pytest.fail.Exception, match=r"^a holder did not finish within 2 s: \["):
+    with pytest.raises(pytest.fail.Exception, match=r"^a holder did not finish within 1 s: \["):
         with time_limit("a holder"):
-            limited_run([sys.executable, "-c", code], timeout=2)
+            limited_run([sys.executable, "-c", code], timeout=1)
     took = time.monotonic() - start
     pid = int(pid_file.read_text())
     with contextlib.suppress(ProcessLookupError):
         os.kill(pid, signal.SIGKILL)
-    assert took < 8, took
+    assert 3.8 < took < 10, took
+
+
+@pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): no process group to leave")
+def test_the_reap_reads_the_pipes(tmp_path):
+    # J-48e (R299 A14): after a timeout the reap reads the pipes. A grandchild that left the group writes 1 MB
+    # to the stdout it inherited; read, it ends - with only a wait for the child nobody reads, and it would
+    # block on the full pipe as long as the pipe stays open
+    pid_file = tmp_path / "writer.pid"
+    code = "import subprocess, sys, time\n"
+    writer = "import sys, time; time.sleep(1.5); sys.stdout.write('x' * 1000000)"
+    code += f"w = [sys.executable, '-c', {writer!r}]\n"
+    code += "s = subprocess.Popen(w, start_new_session=True)\n"
+    code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
+    with pytest.raises(pytest.fail.Exception, match=r"^a writer did not finish within 1 s: \[") as caught:
+        with time_limit("a writer"):
+            limited_run([sys.executable, "-c", code], timeout=1)
+    pid = int(pid_file.read_text())
+    assert _gone(pid), "the writer is still blocked on the pipe: the reap did not read it"
+    assert caught.value is not None  # the pipes stay open while the exception is held
 
 
 def test_every_subprocess_call_has_a_time_limit():
@@ -415,8 +446,9 @@ def test_every_subprocess_call_has_a_time_limit():
         )
 
     calls = runs(tree)
-    # the compiler, the driver, the sleeper, the parent, the interrupted parent, the ended child, the holder
-    assert len(calls) == 7
+    # the compiler, the driver, the sleeper, the parent, the interrupted parent, the ended child, ps, the
+    # holder, the writer
+    assert len(calls) == 9
     for call in calls:
         [limit] = [k.value for k in call.keywords if k.arg == "timeout"]
         value = limit.value if isinstance(limit, ast.Constant) else globals()[ast.unparse(limit)]
@@ -566,7 +598,8 @@ def test_driver_refuses_a_line_with_a_bad_field(driver):
 
 
 def test_driver_takes_the_whole_int_range(driver):
-    # J-48d (R290): an int field takes INT_MIN and INT_MAX and refuses one past either end, in any position
+    # J-48d (R290): an int field takes INT_MIN and INT_MAX and refuses one past either end - shown here for
+    # sel's index (both ends) and move's step (low end); the driver reads every int field with one parser
     lo, hi = -(1 << 31), (1 << 31) - 1
     cases = [
         (f"sel 3 7 {lo}", "0"),
