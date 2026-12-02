@@ -8,6 +8,17 @@
 #          spelled the same, case too, folders included (APFS ignores case, package paths do not); /game or
 #          another spelling of that root is refused; another root (/Engine/..., a plugin) is passed on unchecked.
 #   --res  window size, default 1920x1080, each side from 100 to 16384
+#   -h, --help  this text - first, wherever it stands, even without Unreal
+
+golmok_play_usage() {
+    awk 'NR > 1 && !/^#/ {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"
+}
+
+# -h/--help first: common.sh stops when the engine is missing, and the loop below stops at a bad argument.
+for arg in "$@"; do
+    case "$arg" in -h | --help) golmok_play_usage; exit 0 ;; esac
+done
+
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 Content="$RepoRoot/unreal/Golmok/Content"
@@ -16,13 +27,8 @@ MapGiven=0
 Res="1920x1080"
 ResMax=16384
 
-golmok_play_usage() {
-    awk 'NR > 1 && /^source / {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"
-}
-
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        -h | --help) golmok_play_usage; exit 0 ;;
         --res) [ "$#" -ge 2 ] || golmok_die "play: --res needs a value"; Res="$2"; shift 2 ;;
         --res=*) Res="${1#--res=}"; shift ;;
         -*) golmok_die "play: unknown option $1" ;;
