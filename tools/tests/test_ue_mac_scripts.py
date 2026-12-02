@@ -10,7 +10,10 @@
   .ps1 files stay pinned there); the text and syntax checks run on both tuples. import-basemap.sh (J-49) is
   Mac only too; its tests fake the engine and `timeout` and run the generated script against a fake importer.
   J-49b: the fake `timeout` acts like macOS /usr/bin/timeout (own process group, passes SIGINT and SIGTERM on,
-  `-k`), so a test can send Ctrl-C the way the terminal does and see whether the engine stops.
+  `-k`), so a test can send Ctrl-C the way the terminal does and see whether the engine stops. J-49c: its `-k`
+  ends its own process group by SIGKILL (exit 137, as `man timeout` says of macOS), the fake engine can ignore
+  SIGTERM and records whether its stdin is /dev/null, and SIGHUP/SIGQUIT, the time limit with SIGKILL, the
+  stop without timeout, a second signal, the start window and the manifest gaps of R288 have tests.
 """
 
 from __future__ import annotations
@@ -579,8 +582,17 @@ IMPORT_STUB = """
 import json, os, sys, time, types
 from pathlib import Path
 
+if os.environ.get("FAKE_IGNORE_TERM"):
+    import signal
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+null, fd0 = os.stat(os.devnull), os.fstat(0)
+try:
+    fd3 = bool(os.fstat(3))
+except OSError:
+    fd3 = False
 entry = {"exe": sys.argv[0], "argv": sys.argv[1:], "folder": os.environ.get("GOLMOK_BASEMAP_FOLDER"),
-         "level": os.environ.get("GOLMOK_BASEMAP_LEVEL"), "pid": os.getpid()}
+         "level": os.environ.get("GOLMOK_BASEMAP_LEVEL"), "pid": os.getpid(),
+         "stdin_null": (fd0.st_dev, fd0.st_ino) == (null.st_dev, null.st_ino), "fd3_open": fd3}
 script = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("-ExecutePythonScript=")]
 if script:
     entry["script"] = script[0]
@@ -595,6 +607,8 @@ if script:
 with open(os.environ["FAKE_LOG"], "a", encoding="utf-8") as f:
     f.write(json.dumps(entry) + "\\n")
 print(os.environ.get("FAKE_STDOUT", "LogPython: Display: noise"))
+if os.environ.get("FAKE_KILL_SELF"):
+    os.kill(os.getpid(), 9)
 time.sleep(float(os.environ.get("FAKE_SLEEP", "0")))
 sys.exit(int(os.environ.get("FAKE_RC", "0")))
 """
@@ -620,7 +634,7 @@ while child.poll() is None:
         child.send_signal(got[0] if got else signal.SIGTERM)  # a signal it gets is passed on, as macOS does
         kill_at = now + grace if grace is not None else float("inf")
     elif kill_at is not None and now >= kill_at:
-        child.kill()
+        os.killpg(0, signal.SIGKILL)  # macOS: -k sends SIGKILL to timeout's group, itself too (exit 137)
     time.sleep(0.02)
 sys.exit(124 if timed_out else child.returncode if child.returncode >= 0 else 128 - child.returncode)
 """
@@ -678,12 +692,15 @@ def _manifest(tiles: int = 2) -> dict:
     return {"format": "golmok-basemap/1", "origin": origin, "attribution": ["a", "b"], "tiles": rows}
 
 
-def _basemap(folder: Path, tiles: int = 2, files: int = 1, manifest: str | None = None) -> Path:
+def _basemap(folder: Path, tiles: int = 2, files: int | None = None, manifest: str | None = None) -> Path:
+    """files None writes every tile file of _manifest(tiles) (J-49c: the check wants them all); k only the
+    terrain files of the first k tiles."""
     (folder / "tiles").mkdir(parents=True)
     text = json.dumps(_manifest(tiles)) if manifest is None else manifest
     (folder / "manifest.json").write_text(text, encoding="utf-8")
-    for k in range(files):
-        (folder / "tiles" / f"t_0_{k}.glb").write_bytes(b"glTF")
+    listed = [row[kind] for row in _manifest(tiles)["tiles"] for kind in ("terrain", "buildings")]
+    for name in listed if files is None else listed[0 : 2 * files : 2]:
+        (folder / name).write_bytes(b"glTF")
     return folder
 
 
@@ -722,7 +739,7 @@ def test_import_basemap_runs_the_importer_headless(import_env):
     lines = result.stdout.splitlines()
     assert (
         lines[0]
-        == f"import-basemap: folder {folder} (area yeonnam: 2 tiles in manifest.json, 1 tile files present)"
+        == f"import-basemap: folder {folder} (area yeonnam: 2 tiles in manifest.json, 4 tile files present)"
     )
     assert lines[1] == f"import-basemap: level {BASEMAP_LEVEL} ({NEW_LEVEL})"
     log, found = _last(result)
@@ -735,6 +752,14 @@ def test_import_basemap_runs_the_importer_headless(import_env):
     assert again.returncode == 0 and _last(again)[1] == FOUND.format("yeonnam") + " yes"
     assert f"import-basemap: level {BASEMAP_LEVEL} ({OLD_LEVEL})" in again.stdout.splitlines()
     assert env.calls()[-1]["run"] == [[[str(folder)], {"level": BASEMAP_LEVEL}]]
+    # Without timeout (the fake one, a Python Popen, closes fds itself) the engine is the script's own child.
+    alone = {**env.env, "GOLMOK_TIMEOUT_BIN": str(env.root / "no-timeout")}
+    piped = subprocess.run(
+        ["bash", str(env.repo / "tools" / "ue" / "import-basemap.sh"), str(folder)], env=alone, input="x\n",
+        capture_output=True, text=True, timeout=60,
+    )  # fmt: skip
+    assert piped.returncode == 0 and env.calls()[-1]["stdin_null"] is True, piped.stderr  # R288 m24
+    assert env.calls()[-1]["fd3_open"] is False  # the stop messages' fd 3 stays in the script
 
 
 @posix_only
@@ -774,6 +799,10 @@ def test_import_basemap_refuses_bad_arguments(import_env):
     upper = _basemap(env.root / "c" / "Yeonnam")
     empty = _basemap(b / "empty", tiles=0, files=0)
     nofiles = _basemap(b / "nofiles", files=0)
+    bare_tiles = _manifest()
+    for row in bare_tiles["tiles"]:
+        row.update(terrain="", buildings=None)
+    nothing = _basemap(b / "nothing", manifest=json.dumps(bare_tiles))
     broken = _basemap(b / "broken", manifest='{"tiles": [')
     (b / "bare").mkdir()
     (b / "file.txt").write_text("x", encoding="utf-8")
@@ -801,8 +830,10 @@ def test_import_basemap_refuses_bad_arguments(import_env):
         ((str(empty),), f"import-basemap: manifest.json lists no tiles ({empty})"),
         (
             (str(nofiles),),
-            f"import-basemap: none of the tile files that manifest.json lists is in the folder ({nofiles})",
+            "import-basemap: manifest.json tile 0_0 lists terrain tiles/t_0_0.glb, which is not in the"
+            f" folder ({nofiles})",
         ),
+        ((str(nothing),), f"import-basemap: manifest.json lists no tile files ({nothing})"),
         ((str(_basemap(b / "seoul")),), NO_AREA.format("seoul")),
         ((str(upper), "--dry-run"), NO_AREA.format("Yeonnam")),
     )
@@ -871,9 +902,11 @@ def _engine_pid(env: Env) -> int:
 
 
 def _default_sigint() -> None:
-    """In the child before exec: SIGINT back to its default. A shell that starts with SIGINT ignored (anything
-    launched with & from a script, nohup) cannot trap it, so the test would not see what a terminal does."""
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    """In the child before exec: SIGINT, SIGTERM, SIGHUP and SIGQUIT back to their defaults. A shell that
+    starts with one ignored (anything launched with & from a script, nohup) cannot trap it, so the test would
+    not see what a terminal does."""
+    for signo in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP, signal.SIGQUIT):
+        signal.signal(signo, signal.SIG_DFL)
 
 
 def _alive(pid: int) -> bool:
@@ -898,6 +931,9 @@ def test_import_basemap_ctrl_c_and_sigterm_stop_the_engine(import_env):
         (env.timeout, signal.SIGTERM, 143),
         (nowhere, signal.SIGINT, 130),
         (nowhere, signal.SIGTERM, 143),
+        (env.timeout, signal.SIGHUP, 129),  # J-49c (R288): closing the terminal
+        (env.timeout, signal.SIGQUIT, 131),
+        (nowhere, signal.SIGHUP, 129),
     )
     for limit, signo, code in runs:
         env.log.unlink(missing_ok=True)
@@ -909,7 +945,7 @@ def test_import_basemap_ctrl_c_and_sigterm_stop_the_engine(import_env):
         engine = None
         try:
             engine = _engine_pid(env)
-            if signo == signal.SIGINT:
+            if signo != signal.SIGTERM:  # the terminal signals the whole foreground process group
                 os.killpg(run.pid, signo)
             else:
                 run.send_signal(signo)
@@ -1015,6 +1051,156 @@ def test_import_basemap_level_once_and_double_dash(import_env):
     ended = env.run_relative("import-basemap.sh", "--level", level, "--dry-run", "--", "-yeonnam")
     assert ended.returncode == 0, ended.stderr
     assert ended.stdout.splitlines()[0].startswith(f"import-basemap: folder {dash} (area -yeonnam: 2 tiles")
+    assert env.calls() == [] and list(env.tmp.iterdir()) == []
+
+
+def _start(env: Env, *args: str, **extra: str) -> tuple[subprocess.Popen, int]:
+    """The script in a new session (as from a terminal) and the fake engine's pid."""
+    env.log.unlink(missing_ok=True)
+    run = subprocess.Popen(
+        ["bash", str(env.repo / "tools" / "ue" / "import-basemap.sh"), *args], env={**env.env, **extra},
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True,
+        preexec_fn=_default_sigint,
+    )  # fmt: skip
+    return run, _engine_pid(env)
+
+
+def _finish(run: subprocess.Popen, engine: int, seconds: float) -> tuple[str, str, bool]:
+    """stdout and stderr of the script, and whether the engine was still alive when the script ended."""
+    try:
+        out, err = run.communicate(timeout=seconds)
+    finally:
+        if run.poll() is None:
+            os.killpg(run.pid, signal.SIGKILL)
+            run.wait()
+        left = _alive(engine)
+        if left:
+            os.kill(engine, signal.SIGKILL)
+    return out, err, left
+
+
+@posix_only
+def test_import_basemap_time_limit_with_sigkill_still_reports_124(import_env):
+    # R288: an engine that ignores SIGTERM made timeout -k end by SIGKILL; the script exited 137 with bash's
+    # "Killed: 9" line and no time-limit message. Now: 124 and the message; 137 before the limit stays 137.
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    begin = time.monotonic()
+    run, engine = _start(env, folder, "--timeout", "1", FAKE_IGNORE_TERM="1", FAKE_SLEEP="30",
+                         GOLMOK_IMPORT_TEST_GRACE="1")  # fmt: skip
+    out, err, left = _finish(run, engine, 20)
+    assert not left and run.returncode == 124 and time.monotonic() - begin < 10, (run.returncode, err)
+    limit = "import-basemap: the time limit (1 s) stopped the engine"
+    assert err == limit + " (it did not end on SIGTERM: SIGKILL 1 s later)\n", err
+    assert env.calls()[0]["argv"][:3] == ["-k", "1", "1"] and out.splitlines()[-1].startswith(
+        "import-basemap: engine exit 124; "
+    )
+    killed = env.run("import-basemap.sh", folder, "--timeout", "60", FAKE_KILL_SELF="1")
+    assert killed.returncode == 137 and killed.stderr == "", killed.stderr
+    assert killed.stdout.splitlines()[-1].startswith("import-basemap: engine exit 137; ")
+    assert list(env.tmp.iterdir()) == []
+
+
+@posix_only
+def test_import_basemap_without_timeout_kills_an_engine_that_ignores_sigterm(import_env):
+    # R288: without /usr/bin/timeout nothing sent SIGKILL, so the script waited for ever.
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    nowhere = str(env.root / "no-timeout")
+    run, engine = _start(env, folder, GOLMOK_TIMEOUT_BIN=nowhere, FAKE_IGNORE_TERM="1", FAKE_SLEEP="60",
+                         GOLMOK_IMPORT_TEST_GRACE="1")  # fmt: skip
+    run.send_signal(signal.SIGTERM)
+    sent = time.monotonic()
+    out, err, left = _finish(run, engine, 15)
+    took = time.monotonic() - sent
+    assert not left and run.returncode == 143 and 0.9 < took < 5, (run.returncode, took, err)
+    assert err.splitlines()[1:] == [
+        f"import-basemap: SIGTERM - stopping the engine (SIGTERM to pid {engine}) and waiting for it",
+        f"import-basemap: the engine is still running after 1 s - SIGKILL to pid {engine}",
+    ], err
+    assert out.splitlines()[
+        -1
+    ] == "import-basemap: running the importer headless; the engine output goes to " + str(
+        sorted((env.saved / "Golmok" / "import-basemap").iterdir())[-1]
+    )
+    assert list(env.tmp.iterdir()) == []
+
+
+@posix_only
+def test_import_basemap_second_signal_waits_for_the_first_stop(import_env):
+    # R288 m16: a second signal while the engine is being stopped does not start a second stop.
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    run, engine = _start(env, folder, FAKE_IGNORE_TERM="1", FAKE_SLEEP="60", GOLMOK_IMPORT_TEST_GRACE="2")
+    os.killpg(run.pid, signal.SIGINT)
+    sent = time.monotonic()
+    time.sleep(0.5)
+    run.send_signal(signal.SIGTERM)
+    out, err, left = _finish(run, engine, 15)
+    took = time.monotonic() - sent
+    assert not left and run.returncode == 130 and 1.5 < took < 8, (run.returncode, took, err)
+    assert err.count("stopping the engine") == 1 and "SIGTERM - stopping" not in err, err
+    assert list(env.tmp.iterdir()) == []
+
+
+@posix_only
+def test_import_basemap_signal_before_the_pid_is_recorded(import_env):
+    # R288: a signal between starting the engine and Child=$! found no pid and left the engine running.
+    env = import_env
+    folder = str(_basemap(env.root / "b" / "yeonnam"))
+    run, engine = _start(env, folder, FAKE_SLEEP="60", GOLMOK_IMPORT_TEST_START_PAUSE="2")
+    run.send_signal(signal.SIGTERM)
+    out, err, left = _finish(run, engine, 15)
+    assert not left and run.returncode == 143, (run.returncode, err)
+    assert re.fullmatch(
+        r"import-basemap: SIGTERM - stopping the engine \(SIGTERM to pid \d+\) and waiting for it\n", err
+    )
+    bad = env.run("import-basemap.sh", folder, GOLMOK_IMPORT_TEST_START_PAUSE="10")
+    assert bad.returncode == 1 and bad.stderr == (
+        "import-basemap: GOLMOK_IMPORT_TEST_START_PAUSE is for tests only and must be 1 to 9\n"
+    )
+    grace = env.run("import-basemap.sh", folder, GOLMOK_IMPORT_TEST_GRACE="0")
+    assert grace.returncode == 1 and grace.stderr == (
+        "import-basemap: GOLMOK_IMPORT_TEST_GRACE is for tests only and must be 1 to 9\n"
+    )
+    assert list(env.tmp.iterdir()) == []
+
+
+@posix_only
+def test_import_basemap_manifest_gaps_of_r288(import_env):
+    env = import_env
+    b = env.root / "b"
+
+    def broken(name: str, change, text: str | None = None) -> Path:
+        manifest = _manifest()
+        if change:
+            change(manifest)
+        return _basemap(b / name, manifest=text or json.dumps(manifest))
+
+    later = broken("f2", lambda m: None)
+    (later / "tiles" / "b_1.glb").unlink()
+    text = json.dumps(_manifest())
+    box = "tile 0_0 has no terrain_bbox_enu (two points of three numbers)"
+    origin = "has no origin with numbers lat, lon and height_ellipsoidal"
+    entry = "tile 0_0 has a terrain entry that is not a file name"
+    NOT_JSON = ", which JSON does not allow"  # noqa: N806
+    cases = (
+        (broken("f1", lambda m: m["tiles"][0].update(terrain=1)), entry),
+        (later, "tile 0_1 lists buildings tiles/b_1.glb, which is not in the folder"),
+        (broken("d1", lambda m: m["tiles"][1].update(id="0_0")), "tile 0_0 is listed twice"),
+        (broken("n1", None, text.replace("37.56", "NaN")), "has NaN" + NOT_JSON),
+        (broken("n2", None, text.replace("126.923", "-Infinity")), "has -Infinity" + NOT_JSON),
+        (broken("n3", None, text.replace("45.5", "1e999")), box),
+        (broken("n4", None, text.replace("60.4", "1e999")), origin),
+        (broken("deep", None, "[" * 100000 + "]" * 100000), "is nested too deeply to read"),
+    )  # fmt: skip
+    for folder, message in cases:
+        result = env.run("import-basemap.sh", str(folder), "--level", "/Game/Golmok/Maps/L_X", "--dry-run")
+        want = f"import-basemap: manifest.json {message} ({folder})\n"
+        assert result.returncode == 1 and result.stdout == "" and result.stderr == want, (
+            folder,
+            result.stderr,
+        )
     assert env.calls() == [] and list(env.tmp.iterdir()) == []
 
 
