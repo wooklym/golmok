@@ -1,21 +1,28 @@
 #!/bin/bash
 # Start the game (not the editor) in a window: the editor binary in -game mode, opened like open-editor.sh
 # (`open -n`, no waiting). Mac only - there is no play.ps1 (J-47).
-# Usage: ./tools/ue/play.sh [map] [--res WxH]
+# Usage: ./tools/ue/play.sh [map] [--res WxH] [-h | --help]
 #   map    a level by name under /Game/Golmok/Maps (L_Dev) or by content path (/Game/Golmok/Maps/L_Dev).
 #          Without one: L_Basemap_Yeonnam when its .umap exists (a generated level, not in git), else L_Dev,
 #          else stop with the commands that make them. A /Game map needs its .umap under unreal/Golmok/Content
-#          spelled the same, case too (APFS ignores case, package paths do not); another root (/Engine/...,
-#          a plugin) is passed on unchecked.
-#   --res  window size, default 1920x1080
+#          spelled the same, case too, folders included (APFS ignores case, package paths do not); /game or
+#          another spelling of that root is refused; another root (/Engine/..., a plugin) is passed on unchecked.
+#   --res  window size, default 1920x1080, each side from 100 to 16384
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 Content="$RepoRoot/unreal/Golmok/Content"
 Map=""
 MapGiven=0
 Res="1920x1080"
+ResMax=16384
+
+golmok_play_usage() {
+    awk 'NR > 1 && /^source / {exit} NR > 1 {sub(/^# ?/, ""); print}' "${BASH_SOURCE[0]}"
+}
+
 while [ "$#" -gt 0 ]; do
     case "$1" in
+        -h | --help) golmok_play_usage; exit 0 ;;
         --res) [ "$#" -ge 2 ] || golmok_die "play: --res needs a value"; Res="$2"; shift 2 ;;
         --res=*) Res="${1#--res=}"; shift ;;
         -*) golmok_die "play: unknown option $1" ;;
@@ -27,14 +34,30 @@ ResPattern='^([1-9][0-9]{2,4})x([1-9][0-9]{2,4})$'
 [[ "$Res" =~ $ResPattern ]] || golmok_die "play: --res must be WxH, for example 1920x1080 (got '$Res')"
 ResX="${BASH_REMATCH[1]}"
 ResY="${BASH_REMATCH[2]}"
+if [ "$ResX" -gt "$ResMax" ] || [ "$ResY" -gt "$ResMax" ]; then
+    golmok_die "play: --res must be at most ${ResMax}x${ResMax} (got '$Res')"
+fi
 
-# True when <dir>/<name>.umap exists with exactly this spelling: the glob gives the names as they are on disk.
+# True when <dir>/<path>.umap exists with exactly this spelling, folders included (<path> may hold folders): for
+# each part a glob gives the names as they are on disk, so a case-insensitive volume cannot pass l_dev or maps.
+# The folders must be folders and the last part a file (a folder named L_Dev.umap is no level).
 golmok_umap_exists() {
-    local f
-    for f in "$1"/*.umap; do
-        if [ "$f" = "$1/$2.umap" ] && [ -f "$f" ]; then return 0; fi
+    local dir="$1" rest="$2.umap" part f hit
+    while :; do
+        part="${rest%%/*}"
+        hit=0
+        for f in "$dir"/*; do
+            if [ "$f" = "$dir/$part" ]; then hit=1; break; fi
+        done
+        [ "$hit" -eq 1 ] || return 1
+        if [ "$part" = "$rest" ]; then
+            [ -f "$dir/$part" ] && return 0
+            return 1
+        fi
+        [ -d "$dir/$part" ] || return 1
+        dir="$dir/$part"
+        rest="${rest#*/}"
     done
-    return 1
 }
 
 if [ "$MapGiven" -eq 0 ]; then
@@ -56,16 +79,14 @@ else
     NamePattern='^(/[A-Za-z0-9_][A-Za-z0-9_-]*)+$'
     [[ "$Map" =~ $NamePattern ]] || golmok_die "play: not a map name: '$Map'"
     case "$Map" in
-        /Game/*/*) Dir="$Content/${Map#/Game/}"; Dir="${Dir%/*}" ;;
-        /Game/*) Dir="$Content" ;;
+        /Game/*)
+            golmok_umap_exists "$Content" "${Map#/Game/}" ||
+                golmok_die "play: map not found: $Map (no $Content/${Map#/Game/}.umap)"
+            ;;
         /Game) golmok_die "play: not a map name: '$Map'" ;;
-        *) Dir="" ;;
+        /[Gg][Aa][Mm][Ee] | /[Gg][Aa][Mm][Ee]/*) golmok_die "play: map not found: $Map (the content root is /Game, case too)" ;;
+        *) echo "play: $Map is not under /Game - not checked here (the engine reports a missing map)" >&2 ;;
     esac
-    if [ -n "$Dir" ]; then
-        golmok_umap_exists "$Dir" "${Map##*/}" || golmok_die "play: map not found: $Map (no $Dir/${Map##*/}.umap)"
-    else
-        echo "play: $Map is not under /Game - not checked here (the engine reports a missing map)" >&2
-    fi
 fi
 
 echo "Play: $Map (${ResX}x${ResY})"
