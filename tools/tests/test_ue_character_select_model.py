@@ -19,7 +19,11 @@ comments, exhaustively over small lists:
   entries are unavailable;
 - J-48b (R272): the header states that Available points at Count flags, the driver refuses a Count of real
   flags above the 32 it holds, and every subprocess.run here has a time limit and fails with a message when a
-  compiler or driver hangs (time_limit) instead of blocking the CI job.
+  compiler or driver hangs (time_limit) instead of blocking the CI job;
+- J-48c (R279): the limits are fixed values, time_limit lets every other error through, the contract is two
+  sentences each found once, every child runs through limited_run (a new session whose whole process group
+  is killed on a timeout, then a reap with its own limit; only the child where os.killpg is missing), and the
+  driver reads a mask as unsigned (row 31 can be available) and refuses a line with a bad field.
 Skipped when no C++ compiler is on PATH (the purity, contract and time limit checks still run).
 """
 
@@ -27,10 +31,13 @@ from __future__ import annotations
 
 import ast
 import contextlib
+import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -49,15 +56,47 @@ NULL = -1  # the driver's mask for a null Available pointer
 DRIVER_MAX_ROWS = 32  # MaxRows in the driver: the flags it holds
 COMPILE_TIMEOUT = 120  # seconds
 RUN_TIMEOUT = 60  # seconds; one driver run of the largest test takes well under a second
+REAP_TIMEOUT = 10  # seconds: reading the pipes of a child that was killed on a timeout
+# the header's contract (R272), two sentences that each stand once in its leading comment
+CONTRACT = ("Available points at Count flags;", "nullptr, and then no row is available.")
 
 
 @contextlib.contextmanager
 def time_limit(what: str):
-    """Turn a subprocess.run timeout into a test failure that says what hung."""
+    """Turn a limited_run timeout into a test failure that says what hung."""
     try:
         yield
     except subprocess.TimeoutExpired as e:
         pytest.fail(f"{what} did not finish within {e.timeout} s: {e.cmd}", pytrace=False)
+
+
+def limited_run(cmd: list[str], timeout: float, stdin: str | None = None) -> subprocess.CompletedProcess:
+    """subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout) - J-48c (R279): the
+    child leads a new session, so on a timeout its whole process group is killed (a hung cc1plus under g++
+    goes with it); where os.killpg is missing (Windows) only the child is killed. The pipes are then read
+    for at most REAP_TIMEOUT s (a grandchild that left the group may still hold them), then the timeout is
+    raised again."""
+    p = subprocess.Popen(
+        cmd,
+        stdin=subprocess.PIPE if stdin is not None else None,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        start_new_session=True,
+    )
+    try:
+        out, err = p.communicate(stdin, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if hasattr(os, "killpg"):
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(p.pid, signal.SIGKILL)
+        else:
+            p.kill()
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            p.communicate(timeout=REAP_TIMEOUT)
+        raise
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
 
 
 @pytest.fixture(scope="module")
@@ -82,22 +121,16 @@ def driver(tmp_path_factory) -> Path:
         str(exe),
     ]
     with time_limit("compiling the driver"):
-        res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=COMPILE_TIMEOUT)
+        res = limited_run(cmd, timeout=COMPILE_TIMEOUT)
     assert res.returncode == 0 and not res.stderr.strip(), res.stdout + res.stderr
     return exe
 
 
 def run_text(driver: Path, lines: list[str]) -> list[str]:
     with time_limit("the driver"):
-        out = subprocess.run(
-            [str(driver)],
-            input="\n".join(lines) + "\n",
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            check=True,
-            timeout=RUN_TIMEOUT,
-        ).stdout
+        res = limited_run([str(driver)], timeout=RUN_TIMEOUT, stdin="\n".join(lines) + "\n")
+    res.check_returncode()
+    out = res.stdout
     assert len(out.splitlines()) == len(lines)
     return out.splitlines()
 
@@ -214,8 +247,11 @@ def test_header_is_pure():
 def test_header_states_the_flag_contract():
     # R272: the header cannot check the length of Available; its comment is the contract that the screen (P8)
     # and the driver keep
-    text = HEADER.read_text(encoding="utf-8")
-    assert "Available points at Count flags; it may be\n// nullptr, and then no row is available." in text
+    # J-48c (R279): two sentences, each exactly once in the comment above the namespace (an empty needle
+    # would be found many times)
+    lead = HEADER.read_text(encoding="utf-8").split("\nnamespace ", 1)[0]
+    assert [lead.count(part) for part in CONTRACT] == [1, 1], CONTRACT
+    assert "Available points at Count flags; it may be\n// nullptr, and then no row is available." in lead
 
 
 # ---- time limits (J-48b, R272) -----------------------------------------------------------------------------
@@ -225,16 +261,80 @@ def test_a_hung_subprocess_fails_with_a_message():
     sleeper = [sys.executable, "-c", "import time; time.sleep(30)"]
     with pytest.raises(pytest.fail.Exception, match=r"^a sleeper did not finish within 0\.5 s: \["):
         with time_limit("a sleeper"):
-            subprocess.run(sleeper, capture_output=True, timeout=0.5)
+            limited_run(sleeper, timeout=0.5)
+
+
+def test_the_time_limits_are_fixed_values():
+    # J-48c (R279): the bound below used to be COMPILE_TIMEOUT itself, so any larger value passed
+    assert (COMPILE_TIMEOUT, RUN_TIMEOUT, REAP_TIMEOUT) == (120, 60, 10)
+
+
+def test_time_limit_lets_every_other_error_through():
+    # J-48c (R279): only a timeout becomes the message; a driver that fails stays a CalledProcessError
+    for error in (subprocess.CalledProcessError(3, ["driver"]), ValueError("not a timeout")):
+        with pytest.raises(type(error)) as caught:
+            with time_limit("a failing command"):
+                raise error
+        assert caught.value is error
+
+
+def _gone(pid: int) -> bool:
+    for _ in range(200):
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        time.sleep(0.05)
+    os.kill(pid, signal.SIGKILL)
+    return False
+
+
+@pytest.mark.skipif(
+    not hasattr(os, "killpg"), reason="no os.killpg (Windows): a timed-out child is killed alone"
+)
+def test_a_timeout_kills_the_whole_process_group(tmp_path):
+    # J-48c (R279): the child starts a sleeper (a grandchild, as cc1plus under g++) and sleeps; at the timeout
+    # the child's process group is killed, so the sleeper is gone as well (it is killed here if it is not)
+    pid_file = tmp_path / "sleeper.pid"
+    code = "import subprocess, sys, time\n"
+    code += "quiet = {'stdout': subprocess.DEVNULL, 'stderr': subprocess.DEVNULL}\n"
+    code += "s = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], **quiet)\n"
+    code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
+    with pytest.raises(pytest.fail.Exception, match=r"^a parent did not finish within 2 s: \["):
+        with time_limit("a parent"):
+            limited_run([sys.executable, "-c", code], timeout=2)
+    assert _gone(int(pid_file.read_text())), "the sleeper outlived the timeout"
+
+
+@pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): no process group to leave")
+def test_the_reap_after_a_timeout_has_its_own_limit(tmp_path, monkeypatch):
+    # J-48c (R279): a grandchild that leaves the group (its own session) keeps the stdout pipe open for 15 s;
+    # the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it
+    monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 1)
+    pid_file = tmp_path / "holder.pid"
+    code = "import subprocess, sys, time\n"
+    code += "holder = [sys.executable, '-c', 'import time; time.sleep(15)']\n"
+    code += "s = subprocess.Popen(holder, start_new_session=True)\n"
+    code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
+    start = time.monotonic()
+    with pytest.raises(pytest.fail.Exception, match=r"^a holder did not finish within 1 s: \["):
+        with time_limit("a holder"):
+            limited_run([sys.executable, "-c", code], timeout=1)
+    took = time.monotonic() - start
+    pid = int(pid_file.read_text())
+    with contextlib.suppress(ProcessLookupError):
+        os.kill(pid, signal.SIGKILL)
+    assert took < 8, took
 
 
 def test_every_subprocess_call_has_a_time_limit():
     tree = ast.parse(Path(__file__).read_text(encoding="utf-8"))
+    # J-48c (R279): every child starts in limited_run, the one Popen; no subprocess.run is left
+    called = [ast.unparse(n.func) for n in ast.walk(tree) if isinstance(n, ast.Call)]
+    assert (called.count("subprocess.Popen"), called.count("subprocess.run")) == (1, 0)
 
     def runs(node: ast.AST) -> set[ast.Call]:
-        return {
-            n for n in ast.walk(node) if isinstance(n, ast.Call) and ast.unparse(n.func) == "subprocess.run"
-        }
+        return {n for n in ast.walk(node) if isinstance(n, ast.Call) and ast.unparse(n.func) == "limited_run"}
 
     def limited(node: ast.With) -> bool:
         return any(
@@ -243,11 +343,11 @@ def test_every_subprocess_call_has_a_time_limit():
         )
 
     calls = runs(tree)
-    assert len(calls) == 3  # the compiler, the driver, the sleeper above
+    assert len(calls) == 5  # the compiler, the driver, the sleeper, the parent and the holder above
     for call in calls:
         [limit] = [k.value for k in call.keywords if k.arg == "timeout"]
         value = limit.value if isinstance(limit, ast.Constant) else globals()[ast.unparse(limit)]
-        assert isinstance(value, (int, float)) and 0 < value <= COMPILE_TIMEOUT, ast.unparse(call)
+        assert isinstance(value, (int, float)) and 0 < value <= 300, ast.unparse(call)
     inside = set().union(*(runs(w) for w in ast.walk(tree) if isinstance(w, ast.With) and limited(w)))
     assert inside == calls
 
@@ -346,6 +446,50 @@ def test_driver_refuses_more_flags_than_it_holds(driver):
         ("bogus 1", "unknown"),
     ]
     assert run_text(driver, [c for c, _ in cases]) == [w for _, w in cases]
+
+
+def test_driver_reads_the_mask_unsigned(driver):
+    # J-48c (R279): bit 31 used to make the mask negative, read as a null array, so row 31 was never available
+    top = 1 << 31
+    cases = [
+        (f"first {DRIVER_MAX_ROWS} {top}", "31"),
+        (f"sel {DRIVER_MAX_ROWS} {top} 31", "1"),
+        (f"sel {DRIVER_MAX_ROWS} {top} 30", "0"),
+        (f"move {DRIVER_MAX_ROWS} {top | 1} 0 -1", "31"),  # wraps back from row 0 to row 31
+        (f"init {DRIVER_MAX_ROWS} {top} 31 0", "31"),
+        (f"event {DRIVER_MAX_ROWS} {top} 0 -1 0 -1 31", "1 31 -1"),
+        (f"first {DRIVER_MAX_ROWS} {(1 << 32) - 1}", "0"),  # the largest mask: every row
+        (f"first {DRIVER_MAX_ROWS} {NULL}", "-1"),  # -1 is still the null array
+    ]
+    assert run_text(driver, [c for c, _ in cases]) == [w for _, w in cases]
+
+
+def test_driver_refuses_a_line_with_a_bad_field(driver):
+    # J-48c (R279): a field that is missing, not a whole number, out of range or followed by more text used to
+    # be read as 0; now the line prints "refused field", runs nothing, and the next line runs as before
+    bad = [
+        "first 3 x",  # not a number
+        "first 3 1.5",
+        "sel 3 7",  # missing index
+        "first 3 7 9",  # one field too many
+        "first 3 7x",
+        "first 2147483648 0",  # Count above int
+        f"first 3 {1 << 32}",  # mask above 32 bits
+        "first 3 -2",  # a negative mask other than -1
+        "init 3 7 0",
+        "move 3 7 0 one",
+        "win 3 2 0",
+        "win 3 2 0 0 0",
+        "event 3 7 1 0 2 0",
+        "event 3 7 1 0 2 0 0 0",
+    ]
+    lines = [x for b in bad for x in (b, "first 3 6")]
+    assert run_text(driver, lines) == ["refused field", "1"] * len(bad)
+    # the fields come first: a bad field with a Count above the driver's flags is a bad field
+    assert run_text(driver, [f"first {DRIVER_MAX_ROWS + 1} x", f"first {DRIVER_MAX_ROWS + 1} 1"]) == [
+        "refused field",
+        "refused count",
+    ]
 
 
 def test_move_wraps_and_skips_unavailable_rows(driver):
