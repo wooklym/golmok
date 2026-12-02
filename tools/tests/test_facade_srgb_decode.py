@@ -7,6 +7,16 @@ out of the module source (ast - the module imports `unreal`, which plain Python 
 evaluates that very text with a small evaluator for the three HLSL intrinsics it uses (lerp, pow,
 step; float and float3), then compares the result with the sRGB transfer function (IEC 61966-2-1) on
 byte values, around the 0.04045 knee and on the six wall colours of the tile builder's PALETTE.
+
+The decode only counts if nothing else changes the tint before the wall colour uses it (R284: a
+`tintc *= 0.5;` after the decode passed). A write here is any HLSL form that can change `tintc` in a
+Custom-node string: the left side of `=` or of a compound assignment (`+=`, `-=`, `*=`, `/=`, `%=`,
+`<<=`, `>>=`, `&=`, `|=`, `^=`), also through a swizzle, member or index (`tintc.r =`, `tintc.rgb *=`,
+`tintc[0] =`), and `++` / `--` on either side. The string may write `tintc` only in its declaration
+and in the decode statement, and may name it only there and in the wall statement - so a write in a
+form the finder does not list (an out or inout argument, a parenthesised left side) fails too. Comments
+are not code; a preprocessor line fails (a macro could write `tintc` under another name). Not covered:
+whether the string compiles, and GPU float32 rounding (the evaluator uses float64).
 """
 
 from __future__ import annotations
@@ -21,6 +31,13 @@ REPO = Path(__file__).resolve().parents[2]
 MATERIALS = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok" / "materials.py"
 BUILDINGS = REPO / "tools" / "golmok_tools" / "basemap" / "buildings.py"
 TOKEN = re.compile(r"\s*(?:(\d+\.\d*|\.\d+|\d+)|([A-Za-z_]\w*)|(.))")
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+HLSL_TOKEN = re.compile(
+    r"[A-Za-z_]\w*|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?[A-Za-z]*"
+    r"|<<=|>>=|\+\+|--|[-+*/%&|^=!<>]=|&&|\|\||<<|>>|\S"
+)
+ASSIGN = {"=", "+=", "-=", "*=", "/=", "%=", "<<=", ">>=", "&=", "|=", "^="}
+WALL = ["float3", "wall", "=", "tintc", "*", "storeyVar", ";"]
 
 
 def _module_constant(path, name):
@@ -35,21 +52,86 @@ def _module_constant(path, name):
     return found[0]
 
 
-def _hlsl_lines():
+def _hlsl_text():
     node = _module_constant(MATERIALS, "FACADE_HLSL")
     assert isinstance(node, ast.Constant) and isinstance(node.value, str)
-    return [line.strip() for line in node.value.splitlines() if line.strip()]
+    return node.value
 
 
-def _decode_expression():
-    """The right-hand side of the one statement that assigns tintc after its declaration."""
-    lines = _hlsl_lines()
+def hlsl_tokens(text):
+    """The tokens of HLSL source `text`, with // and /* */ comments removed."""
+    return HLSL_TOKEN.findall(COMMENT.sub(" ", text))
+
+
+def writes_to(tokens, name):
+    """Indexes of the tokens where the variable `name` (not a member `x.name`) is written: the left side
+    of an assignment or compound assignment, also through a swizzle, member or index, or next to ++ / --."""
+    found = []
+    for i, tok in enumerate(tokens):
+        if tok != name or (i and tokens[i - 1] == "."):
+            continue
+        j = i + 1
+        while j < len(tokens):
+            if tokens[j] == "." and j + 1 < len(tokens) and re.fullmatch(r"[A-Za-z_]\w*", tokens[j + 1]):
+                j += 2
+            elif tokens[j] == "[":
+                depth = 0
+                while j < len(tokens):
+                    depth += {"[": 1, "]": -1}.get(tokens[j], 0)
+                    j += 1
+                    if depth == 0:
+                        break
+            else:
+                break
+        after = tokens[j] if j < len(tokens) else ""
+        before = tokens[i - 1] if i else ""
+        if after in ASSIGN or "++" in (before, after) or "--" in (before, after):
+            found.append(i)
+    return found
+
+
+def _check_tint_writes(text):
+    """tintc is written only by `float3 tintc = Tint.rgb;` and the decode statement right after it, and
+    named only there and in `float3 wall = tintc * storeyVar;` (once)."""
+    assert not re.search(r"^\s*#", text, re.M), (
+        "FACADE_HLSL has a preprocessor line (a macro could write tintc)"
+    )
+    tokens = hlsl_tokens(text)
+    writes = writes_to(tokens, "tintc")
+    assert len(writes) == 2, (
+        f"FACADE_HLSL writes tintc {len(writes)} times, want 2 (the declaration and the decode)"
+    )
+    decl, decode = writes
+    assert tokens[decl - 1 : decl + 2] == ["float3", "tintc", "="], "the first write must be the declaration"
+    assert tokens[decode - 1 : decode + 2] == [";", "tintc", "="], (
+        "the second write must be a plain tintc = ...; statement"
+    )
+    end = tokens.index(";", decode)
+    walls = [i for i in range(len(tokens)) if tokens[i : i + len(WALL)] == WALL]
+    assert len(walls) == 1, (
+        f"FACADE_HLSL has {len(walls)} wall statements (float3 wall = tintc * storeyVar;), want 1"
+    )
+    allowed = {decl, walls[0] + 3} | set(range(decode, end))
+    named = [
+        i for i, tok in enumerate(tokens) if tok == "tintc" and tokens[i - 1] != "." and i not in allowed
+    ]
+    assert not named, (
+        f"tintc is named {len(named)} more times (only the declaration, the decode and the wall may name it)"
+    )
+
+
+def _decode_expression(text=None):
+    """The right-hand side of the one statement that assigns tintc after its declaration (of FACADE_HLSL
+    or of `text`), once nothing else writes or names tintc."""
+    text = _hlsl_text() if text is None else text
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
     assigns = [i for i, line in enumerate(lines) if re.match(r"tintc\s*=", line)]
     assert len(assigns) == 1, f"FACADE_HLSL has {len(assigns)} decode lines (tintc = ...), want 1"
     i = assigns[0]
     assert lines[i - 1] == "float3 tintc = Tint.rgb;", "the decode line must follow the declaration"
     assert lines[i].endswith(";")
     assert "float3 wall = tintc * storeyVar;" in lines, "the wall colour must use the decoded tint"
+    _check_tint_writes(text)
     return lines[i].split("=", 1)[1].strip()[:-1]
 
 
@@ -197,9 +279,11 @@ def test_decode_end_points_and_knee_continuity():
 def test_decode_reference_values():
     # Linear values of single bytes, computed once from the sRGB definition (not by this file's code).
     expr = _decode_expression()
-    table = {0: 0.0, 10: 0.0030353, 58: 0.0423114, 72: 0.0648033, 150: 0.3049874, 196: 0.5520114, 255: 1.0}
+    # Each value is rounded to 7 places, so it is within 5e-8 of the true one; e.g. byte 150:
+    # ((150/255 + 0.055) / 1.055) ** 2.4 = 0.6097017005854... ** 2.4 = 0.30498731406988... -> 0.3049873.
+    table = {0: 0.0, 10: 0.0030353, 58: 0.0423114, 72: 0.0648033, 150: 0.3049873, 196: 0.5520114, 255: 1.0}
     for byte, linear in table.items():
-        assert evaluate(expr, byte / 255) == pytest.approx(linear, abs=5e-7), byte
+        assert evaluate(expr, byte / 255) == pytest.approx(linear, abs=6e-8), byte
 
 
 def test_decode_palette_wall_colours():
@@ -213,3 +297,50 @@ def test_decode_palette_wall_colours():
         want = tuple(srgb_to_linear(v / 255) for v in row)
         assert got == pytest.approx(want, rel=1e-12, abs=1e-15), row
         assert all(g < v / 255 for g, v in zip(got, row, strict=True)), row  # decoding darkens mid tones
+
+
+WRITES = [
+    "tintc = 0.5;", "tintc *= 0.5;", "tintc += 0.1;", "tintc -= 0.1;", "tintc /= 2.0;", "tintc %= 1.0;",
+    "tintc <<= 1;", "tintc >>= 1;", "tintc &= 1;", "tintc |= 1;", "tintc ^= 1;", "tintc.r = 0.0;",
+    "tintc.rgb = tintc.bgr;", "tintc . g *= 2.0;", "tintc[0] = 1.0;", "tintc[i + 1] += 1.0;", "tintc++;",
+    "tintc--;", "++tintc;", "--tintc;", "tintc.b++;", "float3 x = (tintc += 1.0);",
+]  # fmt: skip
+NOT_WRITES = [
+    "float3 x = tintc;", "float3 x = tintc * 0.5;", "bool b = tintc.r == 0.5;", "bool b = tintc.r <= 0.5;",
+    "bool b = tintc.g >= 0.5;", "bool b = tintc.b != 0.5;", "float3 tintcx = Tint.rgb;", "tintcx *= 0.5;",
+    "x.tintc = 0.5;", "// tintc *= 0.5;", "/* tintc = 0.0; */", "float y = a++ + tintc.r;",
+]  # fmt: skip
+LATER = ["tintc *= 0.5;", "tintc += 0.1;", "tintc.r = 0.0;", "tintc.rgb = tintc.bgr;", "tintc++;",
+         "(tintc) *= 0.5;", "modf(Tint.rgb * 4.0, tintc);", "#define DIM(c) c *= 0.5"]  # fmt: skip
+
+
+def test_write_finder_knows_every_hlsl_write_form():
+    for code in WRITES:
+        assert len(writes_to(hlsl_tokens(code), "tintc")) == 1, code
+    for code in NOT_WRITES:
+        assert writes_to(hlsl_tokens(code), "tintc") == [], code
+    assert hlsl_tokens("a<<=b>>=c<=d") == ["a", "<<=", "b", ">>=", "c", "<=", "d"]
+
+
+def test_a_later_write_or_use_of_the_tint_fails_the_check():
+    text = _hlsl_text()
+    decode = next(line for line in text.splitlines() if line.startswith("tintc = "))
+    wall = "float3 wall = tintc * storeyVar;"
+    assert text.count(decode + "\n") == 1 and text.count(wall + "\n") == 1
+    for code in LATER:
+        places = [(decode, decode + "\n" + code), (wall, code + "\n" + wall), (wall, wall + "\n" + code)]
+        if not code.startswith("#"):
+            places.append((decode, decode + " " + code))  # on the decode line itself
+        for old, new in places:
+            with pytest.raises(AssertionError):
+                _decode_expression(text.replace(old + "\n", new + "\n", 1))
+
+
+def test_comments_and_look_alike_names_are_not_writes():
+    text = _hlsl_text()
+    decode = next(line for line in text.splitlines() if line.startswith("tintc = "))
+    for code in ("// tintc *= 0.5;", "/* tintc = 0.0; */", "float3 tintcx = Tint.rgb * 0.5;"):
+        assert (
+            _decode_expression(text.replace(decode + "\n", decode + "\n" + code + "\n", 1))
+            == _decode_expression()
+        )
