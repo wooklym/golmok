@@ -644,7 +644,8 @@ def _start_a_child(cmd, env, timeout):
     # only the child is killed. J-45k (R271): the same when anything else ends the wait (Ctrl-C's
     # KeyboardInterrupt too - the child, in its own session, does not get the terminal's SIGINT); then the
     # pipes are read for at most REAP_TIMEOUT s (a grandchild that left the group may hold them) and the
-    # exception goes on
+    # exception goes on. J-45l (R292): killpg on a group that has ended (macOS: EPERM while its members are
+    # not yet waited for) or is gone is no error, so the exception that ended the wait is the one that goes on
     if A_CHILD in os.environ:
         pytest.fail(f"{A_CHILD} is set: a child of this file does not start children")
     pipe = subprocess.PIPE
@@ -655,7 +656,7 @@ def _start_a_child(cmd, env, timeout):
         out, err = p.communicate(timeout=timeout)
     except BaseException:
         if hasattr(os, "killpg"):
-            with contextlib.suppress(ProcessLookupError):
+            with contextlib.suppress(ProcessLookupError, PermissionError):
                 os.killpg(p.pid, signal.SIGKILL)
         else:
             p.kill()
@@ -742,6 +743,23 @@ def test_start_a_child_refuses_when_the_variable_is_set(tmp_path, monkeypatch, v
     assert str(caught) == f"{A_CHILD} is set: a child of this file does not start children"
 
 
+@pytest.mark.parametrize(
+    ("offset", "want"),
+    [(-599, True), (-0.5, True), (0.5, True), (-601, False), (1.5, False)],
+    ids=["599-s-old", "half-s-old", "half-s-ahead", "601-s-old", "1.5-s-ahead"],
+)
+def test_the_marker_window_is_from_the_import_time(tmp_path, monkeypatch, offset, want):
+    # J-45l (R292): a marker counts when it was written at most MARK_AGE s before this file was imported
+    # and at most 1 s after (file times and the clock may differ that much); IMPORTED is moved an hour back,
+    # so the window is measured from the import time, not from now
+    monkeypatch.setattr(sys.modules[__name__], "IMPORTED", time.time() - 3600)
+    path = tmp_path / "child-marker.txt"
+    path.write_text(CHILD_MARK, encoding="utf-8")
+    os.utime(path, (IMPORTED + offset, IMPORTED + offset))
+    monkeypatch.setenv(A_CHILD, str(path))
+    assert _a_child_of_this_file() is want
+
+
 def _gone(*pids):
     # True when every pid has gone within 10 s (those still there are killed, then False)
     for _ in range(200):
@@ -799,7 +817,7 @@ if A_CHILD not in os.environ:
         gone = sorted(everything - in_a_child)
         assert in_a_child < everything and {t.split("[")[0] for t in gone} == starters, gone
         assert not {t.split("[")[0] for t in in_a_child} & starters
-        assert len(starters) == 9 and len(gone) == 4 + 2 + 1 + 1 + 1 + 3 + 1 + 1 + 1, gone
+        assert len(starters) == 10 and len(gone) == 4 + 2 + 1 + 1 + 1 + 3 + 1 + 1 + 2 + 1, gone
 
     @_starts_children
     def test_the_k_of_a_child_alone_leaves_the_starters_out(tmp_path):
@@ -908,10 +926,41 @@ if A_CHILD not in os.environ:
         assert _gone(child, sleeper), "the child or its sleeper outlived the interrupted wait"
 
     @_starts_children
+    @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): a child is killed alone")
+    @pytest.mark.parametrize("state", ["ended", "reaped"])
+    def test_an_interrupt_after_the_child_ended_is_still_the_interrupt(tmp_path, monkeypatch, state):
+        # J-45l (R292): Ctrl-C after the child has ended - its group is then ended members not yet waited for
+        # (os.killpg: PermissionError on macOS) or gone (ProcessLookupError) - is still the
+        # KeyboardInterrupt, and the child is reaped
+        done = tmp_path / "done.txt"
+        wait = subprocess.Popen.communicate
+        seen = []
+
+        def interrupted(self, *args, **kwargs):
+            monkeypatch.setattr(subprocess.Popen, "communicate", wait)
+            seen.append(self)
+            for _ in range(200):
+                if done.exists():
+                    break
+                time.sleep(0.05)
+            time.sleep(1)  # the child ends right after writing the file
+            if state == "reaped":
+                self.wait()
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(subprocess.Popen, "communicate", interrupted)
+        code = f"open({str(done)!r}, 'w').close()\n"
+        with pytest.raises(KeyboardInterrupt):
+            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 60)
+        assert [p.returncode for p in seen] == [0]
+
+    @_starts_children
     @pytest.mark.skipif(not hasattr(os, "killpg"), reason="no os.killpg (Windows): no process group to leave")
     def test_the_reap_after_a_timeout_has_its_own_limit(tmp_path, monkeypatch):
         # J-45k (R271): a grandchild that leaves the group (its own session) keeps the stdout pipe open for
-        # 15 s; the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it
+        # 15 s; the reap gives up after REAP_TIMEOUT (1 s here) instead of waiting for it. J-45l (R292): the
+        # wait (2 s) and the reap (1 s) have different limits, so the TimeoutExpired that comes out is the
+        # wait's
         monkeypatch.setattr(sys.modules[__name__], "REAP_TIMEOUT", 1)
         pid_file = tmp_path / "holder.pid"
         code = "import subprocess, sys, time\n"
@@ -919,9 +968,10 @@ if A_CHILD not in os.environ:
         code += "s = subprocess.Popen(holder, start_new_session=True)\n"
         code += f"with open({str(pid_file)!r}, 'w') as f:\n    f.write(str(s.pid))\ntime.sleep(60)\n"
         start = time.monotonic()
-        with pytest.raises(subprocess.TimeoutExpired):
-            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 1)
+        with pytest.raises(subprocess.TimeoutExpired) as caught:
+            _start_a_child([sys.executable, "-c", code], _env_for_a_child(), 2)
         took = time.monotonic() - start
+        assert caught.value.timeout == 2, caught.value
         with contextlib.suppress(ProcessLookupError):
             os.kill(int(pid_file.read_text()), signal.SIGKILL)
         assert took < 8, took
