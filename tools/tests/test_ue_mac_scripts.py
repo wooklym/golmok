@@ -500,6 +500,70 @@ def test_play_reports_a_failed_open(env):
     assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/L_Dev")
 
 
+@posix_only
+def test_play_help(env):
+    for flag in ("--help", "-h"):
+        result = env.run("play.sh", flag)
+        assert result.returncode == 0 and result.stderr == "", flag
+        lines = result.stdout.splitlines()
+        assert lines[0].startswith("Start the game (not the editor) in a window: the editor binary"), flag
+        assert lines[2] == "Usage: ./tools/ue/play.sh [map] [--res WxH] [-h | --help]", flag
+        assert lines[-1] == "  --res  window size, default 1920x1080, each side from 100 to 16384", flag
+    assert env.calls() == []
+
+
+@posix_only
+def test_play_window_size_upper_bound(env):
+    _umap(env, "Golmok/Maps/L_Dev")
+    for res in ("16384x16384", "100x16384"):
+        result = env.run("play.sh", "L_Dev", "--res", res)
+        assert result.returncode == 0, (res, result.stderr)
+        res_x, res_y = res.split("x")
+        assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/L_Dev", res_x, res_y), res
+    for res in ("16385x1080", "1920x16385", "99999x99999"):
+        result = env.run("play.sh", "L_Dev", f"--res={res}")
+        assert result.returncode == 1 and result.stdout == "", res
+        assert result.stderr == f"play: --res must be at most 16384x16384 (got '{res}')\n", res
+    assert len(env.calls()) == 2
+
+
+@posix_only
+def test_play_checks_the_spelling_of_every_folder(env):
+    # R277: the case check covered only the file name, and `-f` (a folder named like a level) had no test.
+    # The fake checkout sits on the volume the tests run on: APFS (macOS) ignores case, so there only the
+    # name-by-name comparison refuses golmok/maps; a case-sensitive volume refuses them as missing folders.
+    _umap(env, "Golmok/Maps/L_Dev", "Golmok/Maps/Sub/L_Sub")
+    content = env.content
+    maps = content / "Golmok" / "Maps"
+    (maps / "L_Folder.umap").mkdir()
+    (maps / "Notes").write_text("x", encoding="utf-8")
+    root = "the content root is /Game, case too"
+    cases = (
+        ("L_Folder", f"play: map not found: /Game/Golmok/Maps/L_Folder (no {maps}/L_Folder.umap)"),
+        ("sub/L_Sub", f"play: map not found: /Game/Golmok/Maps/sub/L_Sub (no {maps}/sub/L_Sub.umap)"),
+        ("Notes/L_Dev", f"play: map not found: /Game/Golmok/Maps/Notes/L_Dev (no {maps}/Notes/L_Dev.umap)"),
+        (
+            "/Game/golmok/maps/L_Dev",
+            f"play: map not found: /Game/golmok/maps/L_Dev (no {content}/golmok/maps/L_Dev.umap)",
+        ),
+        (
+            "/Game/Golmok/maps/L_Dev",
+            f"play: map not found: /Game/Golmok/maps/L_Dev (no {content}/Golmok/maps/L_Dev.umap)",
+        ),
+        ("/game/Golmok/Maps/L_Dev", f"play: map not found: /game/Golmok/Maps/L_Dev ({root})"),
+        ("/GAME/Golmok/Maps/L_Dev", f"play: map not found: /GAME/Golmok/Maps/L_Dev ({root})"),
+        ("/game", f"play: map not found: /game ({root})"),
+    )
+    for name, message in cases:
+        result = env.run("play.sh", name)
+        assert result.returncode == 1 and result.stderr == message + "\n", (name, result.stderr)
+        assert result.stdout == "", name
+    assert env.calls() == []
+    good = env.run("play.sh", "Sub/L_Sub")
+    assert good.returncode == 0, good.stderr
+    assert env.calls()[-1]["argv"] == _play_argv(env, "/Game/Golmok/Maps/Sub/L_Sub")
+
+
 # --- import-basemap.sh (J-49): the basemap level re-created headlessly through UnrealEditor-Cmd ---
 #
 # The engine stub records its argv and the two GOLMOK_BASEMAP_* variables, then runs the generated Python
