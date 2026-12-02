@@ -7,6 +7,7 @@
     golmok-basemap build --buildings AL_D010_11_….shp --height-field A16 \\
         --dem dem\\*.tif --ortho ortho\\*.tif --center 37.5620,126.9250 --radius 1000 \\
         --out D:\\golmok_basemap\\yeonnam
+    golmok-basemap spawn-candidates D:\\golmok_basemap\\yeonnam --near 37.5637,126.9244 --count 5
 
 Output (--out):
     manifest.json   origin, tiles, sources/attribution (read by the Unreal import script)
@@ -329,10 +330,30 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--exclude", type=Path, help="제외할 플레이 구역 GeoJSON(경위도)")
     b.add_argument("--no-terrain", action="store_true")
 
+    s = sub.add_parser("spawn-candidates", help="빌드 출력에서 PlayerStart 자리 후보(건물 밖 열린 땅, J-54)")
+    s.add_argument("folder", type=Path, help="build --out 폴더 (manifest.json·tiles/)")
+    s.add_argument("--near", help="이 위도,경도에 가까운 순 (기본: 영역 중심)")
+    s.add_argument("--count", type=int, default=5, help="후보 수")
+    s.add_argument("--clearance", type=float, default=4.0, help="건물 윤곽에서 떨어질 거리(m)")
+    s.add_argument("--spacing", type=float, default=25.0, help="후보끼리 떨어질 거리(m)")
+
     args = ap.parse_args(argv)
     if args.cmd == "inspect":
         print(inspect_fields(args.buildings, args.encoding))
         return 0
+    if args.cmd == "spawn-candidates":
+        from . import spawn
+
+        try:
+            near = spawn.near_point(args.folder, args.near)
+            found = spawn.candidates(
+                args.folder, near, count=args.count, clearance=args.clearance, spacing=args.spacing
+            )
+        except ValueError as exc:
+            print(f"golmok-basemap spawn-candidates: {exc}", file=sys.stderr)
+            return 2
+        print("\n".join(spawn.format_lines(args.folder, found)))
+        return 0 if found else 1
     if args.cmd == "contour-dem":
         lat, lon = _parse_center(args.center)
         st = contour_dem(
