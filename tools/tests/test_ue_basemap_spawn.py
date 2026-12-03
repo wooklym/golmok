@@ -8,6 +8,11 @@ spawn path of golmok.basemap_import.run / _place_player_start, without the edito
   subsystem, Vector, Rotator, log): the spawn is checked before anything is imported, a PlayerStart goes on
   the terrain hit under the spawn with the yaw of the heading, a roof or no hit falls back to the old search
   near the origin, and without a spawn the old search is unchanged.
+- J-50b (R307): run() itself carries the spawn to the PlayerStart (the whole import on the stub); a tile
+  without terrain gives no ground even with a terrain_bbox_enu; and the current behaviour is pinned where R307
+  asked for a decision - the fallback near the origin keeps no heading, any first hit not BM_terrain (a
+  zone ground too) is "a roof or a gap", numpy float32/int64 are refused like other non-float numbers (float64
+  is a float), and any finite heading is taken modulo 360.
 """
 
 from __future__ import annotations
@@ -163,16 +168,48 @@ def _stub_unreal(rec, hits):
             rec.calls.append(("spawn", cls, (location.x, location.y, location.z), rot))
             return Actor("PlayerStart")
 
+        def spawn_actor_from_object(self, mesh, location, rotation):  # J-50b: the tile actors of run()
+            rec.calls.append(("place", str(mesh)))
+            return SimpleNamespace(
+                set_actor_scale3d=lambda s: None,
+                set_actor_label=lambda label: rec.calls.append(("label", label)),
+                set_folder_path=lambda path: None,
+                set_editor_property=lambda name, value: None,
+            )
+
     class Ues:
         def get_editor_world(self):
             return "world"
 
-    subs = {"EditorActorSubsystem": Eas(), "UnrealEditorSubsystem": Ues()}
+    class Les:  # J-50b: run() saves the level last
+        def save_current_level(self):
+            rec.calls.append(("save",))
+
+    subs = {"EditorActorSubsystem": Eas(), "UnrealEditorSubsystem": Ues(), "LevelEditorSubsystem": Les()}
 
     def ground_hit(world, x, y):
         rec.calls.append(("trace", round(x, 6), round(y, 6)))
         got = hits(x, y)
         return None if got is None else (Vector(x, y, got[0]), Actor(got[1]))
+
+    class SlowTask:  # J-50b: run()'s progress dialog
+        def __init__(self, *args):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def make_dialog(self, *args):
+            pass
+
+        def should_cancel(self):
+            return False
+
+        def enter_progress_frame(self, *args):
+            pass
 
     unreal = SimpleNamespace(
         Vector=Vector,
@@ -180,9 +217,13 @@ def _stub_unreal(rec, hits):
         PlayerStart="PlayerStart",
         EditorActorSubsystem="EditorActorSubsystem",
         UnrealEditorSubsystem="UnrealEditorSubsystem",
+        LevelEditorSubsystem="LevelEditorSubsystem",
         get_editor_subsystem=lambda name: subs[name],
         log=rec.logs.append,
         log_warning=rec.warnings.append,
+        ScopedSlowTask=SlowTask,
+        Name=str,
+        EditorAssetLibrary=SimpleNamespace(save_loaded_asset=lambda mesh: None),
     )
     return unreal, ground_hit
 
@@ -261,3 +302,114 @@ def test_run_checks_the_spawn_before_importing(mods, monkeypatch, tmp_path):
     needs = "basemap_import.run: spawn needs level (the PlayerStart is placed only in that level)"
     assert str(error.value) == needs
     assert touched == []
+
+
+def _stub_run(mods, monkeypatch, rec, unreal, ground_hit):
+    """J-50b (R307): everything run() calls besides the PlayerStart code, recorded or inert."""
+    monkeypatch.setattr(mods.bm, "unreal", unreal)
+    monkeypatch.setattr(mods.bm, "_ground_hit", ground_hit)
+    monkeypatch.setattr(mods.bm, "_open_level", lambda level: rec.calls.append(("open", level)))
+    monkeypatch.setattr(mods.bm, "_remove_area_actors", lambda area: rec.calls.append(("remove", area)))
+    monkeypatch.setattr(mods.bm.materials, "build_facade_material", lambda overwrite: "facade", raising=False)
+    monkeypatch.setattr(mods.bm.materials, "build_terrain_material", lambda: "terrain", raising=False)
+    monkeypatch.setattr(mods.bm, "_import_glb", lambda path, dest: _Mesh(Path(path).name))
+    monkeypatch.setattr(mods.bm, "_set_nanite", lambda mesh, on: None)
+    monkeypatch.setattr(mods.bm, "_tile_texture", lambda mesh: None)
+    monkeypatch.setattr(mods.bm, "_complex_collision", lambda mesh: None)
+    monkeypatch.setattr(mods.bm, "_mesh_bounds", lambda mesh: None)
+    monkeypatch.setattr(mods.bm, "_measure_import_mapping", lambda samples: (0.0, 1.0, "M"))
+    monkeypatch.setattr(mods.bm, "_actor_transform", lambda scale, m: ("rot", "scale3d"))
+    monkeypatch.setattr(mods.bm, "_set_georeference", lambda origin: None)
+    monkeypatch.setattr(mods.bm, "_set_geo_origin", lambda origin: None)
+
+
+class _Mesh(str):
+    """A mesh stand-in: its file name; a buildings mesh gets a material."""
+
+    def set_material(self, index, material):
+        pass
+
+
+def test_run_carries_the_spawn_to_the_player_start(mods, monkeypatch, tmp_path):
+    # J-50b (R307 o21): the whole run() on the stub - the PlayerStart is at the spawn's x, y with its yaw, so
+    # a run() that drops spawn or spawn_cm on the way to _place_player_start (the origin search) fails
+    spawn = (37.5625, 126.9241, 45.0)
+    x, y, yaw = mods.pure.spawn_level_cm(ORIGIN, spawn, BOXES)
+    k = next(
+        i for i, (lo, hi) in enumerate(BOXES) if lo[0] <= x / 100 <= hi[0] and lo[1] <= -y / 100 <= hi[1]
+    )
+    folder = tmp_path / "yeonnam"
+    folder.mkdir()
+    tiles = [
+        {"id": "a", "terrain": "tiles/t_a.glb", "terrain_bbox_enu": BOXES[k]},
+        {"id": "b", "buildings": "tiles/b_b.glb", "buildings_bbox_enu": BOXES[k]},  # a buildings-only tile
+    ]
+    manifest = {"origin": ORIGIN, "attribution": ["a"], "tiles": tiles}
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    rec = _Rec()
+    unreal, ground_hit = _stub_unreal(rec, lambda gx, gy: (800.0, "BM_terrain_a"))
+    _stub_run(mods, monkeypatch, rec, unreal, ground_hit)
+    mods.bm.run(str(folder), level="/Game/Golmok/Maps/L_Basemap_Yeonnam", spawn=spawn)
+    spawns = [c for c in rec.calls if c[0] == "spawn"]
+    assert spawns == [("spawn", "PlayerStart", (x, y, 920.0), (0.0, 0.0, yaw))] and yaw == 315.0
+    assert [c for c in rec.calls if c[0] == "trace"] == [("trace", round(x, 6), round(y, 6))]
+    assert rec.calls[0] == ("open", "/Game/Golmok/Maps/L_Basemap_Yeonnam") and rec.calls[-1] == ("save",)
+    assert rec.warnings == []
+
+
+def test_run_takes_ground_only_from_terrain_tiles(mods, monkeypatch, tmp_path):
+    # J-50b (R307 o22): a tile without terrain gives no ground even when it carries a terrain_bbox_enu
+    folder = tmp_path / "yeonnam"
+    folder.mkdir()
+    tiles = [
+        {"id": "a", "terrain": None, "terrain_bbox_enu": [[-10.0, -10.0, 0.0], [10.0, 10.0, 1.0]]},
+        {"id": "b", "terrain": "tiles/t_b.glb", "terrain_bbox_enu": BOXES[0]},
+    ]
+    manifest = {"origin": ORIGIN, "attribution": ["a"], "tiles": tiles}
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    monkeypatch.setattr(mods.bm, "unreal", SimpleNamespace())  # nothing imported before the refusal
+    with pytest.raises(ValueError) as error:
+        mods.bm.run(str(folder), level="/Game/Golmok/Maps/L_Basemap_Yeonnam", spawn=(37.562, 126.925))
+    assert str(error.value) == NO_TILE.format(37.562, 126.925, 0, 0)
+
+
+def test_the_fallback_keeps_no_heading_and_any_other_hit_is_a_roof(mods, monkeypatch):
+    # J-50b (R307, decided: kept and pinned): on a roof, a zone ground or a gap the PlayerStart near the
+    # origin gets no rotation (the heading was chosen for the spawn's view, not the origin's) and the warning
+    # says "a roof or a gap" for any first hit that is not BM_terrain
+    for label in ("BM_buildings_3_4", "Zone_Yeonnam_ground", None):
+
+        def hits(x, y, label=label):
+            if (x, y) == (0.0, 0.0):
+                return (310.0, "BM_terrain_4_4")
+            return None if label is None else (2900.0, label)
+
+        rec = _Rec()
+        unreal, ground_hit = _stub_unreal(rec, hits)
+        monkeypatch.setattr(mods.bm, "unreal", unreal)
+        monkeypatch.setattr(mods.bm, "_ground_hit", ground_hit)
+        mods.bm._place_player_start("yeonnam", (37.5625, 126.9241, 45.0), (-7905.5, -5549.25, 315.0))
+        assert [c for c in rec.calls if c[0] == "spawn"] == [
+            ("spawn", "PlayerStart", (0.0, 0.0, 430.0), None)
+        ], label
+        assert rec.warnings == [
+            "Spawn 37.5625, 126.9241: no open terrain there (a roof or a gap)"
+            " - PlayerStart near the area origin instead."
+        ], label
+
+
+def test_spawn_numbers_are_python_floats_and_any_heading_wraps(mods):
+    # J-50b (R307, decided: pinned, not normalised): the spawn comes from a Python call or from
+    # import-basemap.sh's float() parse; numpy float64 is a float, float32 and int64 are refused like any
+    # other non-float number, and a finite heading of any size is taken modulo 360
+    np = pytest.importorskip("numpy")
+    lat, lon = 37.5625, 126.9241
+    want = mods.pure.spawn_level_cm(ORIGIN, (lat, lon), BOXES)
+    assert mods.pure.spawn_level_cm(ORIGIN, (np.float64(lat), np.float64(lon)), BOXES) == want
+    for spawn in ((np.float32(lat), lon), (lat, lon, np.int64(90)), (np.int64(37), lon)):
+        with pytest.raises(ValueError) as error:
+            mods.pure.spawn_level_cm(ORIGIN, spawn, BOXES)
+        assert str(error.value) == BAD.format(repr(spawn))
+    for heading in (1e300, -1e300, 1e6 + 45.0, 720.0 + 45.0, -315.0):
+        yaw = mods.pure.spawn_level_cm(ORIGIN, (lat, lon, heading), BOXES)[2]
+        assert 0.0 <= yaw < 360.0 and yaw == (heading - 90.0) % 360.0, heading
