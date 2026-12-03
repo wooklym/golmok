@@ -4,7 +4,9 @@ A small area is built here with the tile builder's own GLB writer (gltf.write_gl
 terrain tiles and box buildings. The candidates must stand off every footprint by the clearance,
 lie on a terrain tile, come nearest the given point first and keep the spacing between them;
 lat,lon go back to the same east,north through the tile builder's frame (pyproj); a missing tile is
-no ground, and the clearance is in metres whatever the cell.
+no ground, and the clearance is in metres whatever the cell. J-55: each spot faces down its longest
+clear sight line (a street between two blocks, closed at one end), and the printed --spawn line carries
+that heading.
 """
 
 from __future__ import annotations
@@ -126,10 +128,28 @@ def test_the_command_line(tmp_path, capsys):
     assert main(["spawn-candidates", str(folder), "--count", "2", "--clearance", "4"]) == 0
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 3 and lines[0].startswith("1 37.56") and " clear " in lines[0]
-    first = lines[0].split()[1]
-    assert lines[2] == f"next: ./tools/ue/import-basemap.sh {folder} --spawn {first}[,HEADING]"
+    words = lines[0].split()
+    assert words[-5] == "heading" and words[-3] == "view" and words[-1] == "m"  # J-55
+    first = f"{words[1]},{words[-4]}"
+    assert lines[2] == f"next: ./tools/ue/import-basemap.sh {folder} --spawn {first}"
     assert main(["spawn-candidates", str(folder), "--near", "x"]) == 2
     err = "golmok-basemap spawn-candidates: --near must be LAT,LON in decimal degrees (got 'x')"
     assert capsys.readouterr().err.strip() == err
     assert main(["spawn-candidates", str(folder), "--clearance", "200"]) == 1
     assert capsys.readouterr().out == "no open spot with that clearance on the terrain tiles\n"
+
+
+def test_a_spot_faces_down_the_open_street(tmp_path):
+    # J-55: an east-west street 8 m wide between two blocks, closed 30 m east of the origin; the spot at the
+    # origin faces west (heading 270), where the street runs open to the edge of the tiles (50 m)
+    blocks = [(0, (-50.0, -40.0, 0.0, -4.0)), (1, (0.0, -40.0, 50.0, -4.0)), (2, (-50.0, 4.0, 0.0, 40.0))]
+    blocks += [(3, (0.0, 4.0, 50.0, 40.0)), (1, (30.0, -4.0, 40.0, 0.0)), (3, (30.0, 0.0, 40.0, 4.0))]
+    folder = area(tmp_path, blocks)
+    c = spawn.candidates(folder, near_en=(0.0, 0.0), count=1, clearance=3.0)[0]
+    assert abs(c["north"]) < 1.0 and abs(c["east"]) < 1.0, c
+    assert c["heading"] == 270.0 and 48.0 <= c["view"] <= 50.5, c
+    east = spawn.candidates(folder, near_en=(20.0, 0.0), count=1, clearance=3.0)[0]  # nearer the closed end
+    assert east["heading"] == 270.0 and east["view"] > 60.0, east  # still west: 70 m open against 10 m east
+    short = spawn.candidates(folder, near_en=(0.0, 0.0), count=1, clearance=3.0, reach=20.0)[0]
+    # both ends past the reach: the east side (the smaller heading) first
+    assert short["heading"] < 180.0 and short["view"] == 20.0, short
