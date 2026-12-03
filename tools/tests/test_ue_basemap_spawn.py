@@ -8,11 +8,14 @@ spawn path of golmok.basemap_import.run / _place_player_start, without the edito
   subsystem, Vector, Rotator, log): the spawn is checked before anything is imported, a PlayerStart goes on
   the terrain hit under the spawn with the yaw of the heading, a roof or no hit falls back to the old search
   near the origin, and without a spawn the old search is unchanged.
-- J-50b (R307): run() itself carries the spawn to the PlayerStart (the whole import on the stub); a tile
-  without terrain gives no ground even with a terrain_bbox_enu; and the current behaviour is pinned where R307
-  asked for a decision - the fallback near the origin keeps no heading, any first hit not BM_terrain (a
-  zone ground too) is "a roof or a gap", numpy float32/int64 are refused like other non-float numbers (float64
-  is a float), and any finite heading is taken modulo 360.
+- J-50b (R307): run() itself carries the spawn to the PlayerStart (run()'s control flow with the import
+  helpers replaced); a tile without terrain gives no ground even with a terrain_bbox_enu (and a buildings
+  tile over the spot gives none either); the fallback near the origin keeps no heading, numpy float32/int64
+  are refused like other non-float numbers (float64 is a float), and any finite heading is taken modulo 360.
+- J-50c (R323): what counts as ground under the spawn - _pure.ground_hit_kind: basemap terrain, the synthetic
+  zone's ground plane and a zone actor hit near its root (its floor) are ground; a basemap roof, a zone
+  actor hit far above its root (a wall top or a roof), no hit and anything else are not, and the warning
+  names which; a yaw is never 360.
 """
 
 from __future__ import annotations
@@ -139,7 +142,8 @@ class _Rec:
 
 
 def _stub_unreal(rec, hits):
-    """The `unreal` names of basemap_import's PlayerStart code. hits(x, y) -> (z, actor label) or None."""
+    """The `unreal` names of basemap_import's PlayerStart code. hits(x, y) -> (z, actor label) or None; a
+    third item is the actor's own z (a zone actor's root)."""
 
     class Vector:
         def __init__(self, x, y, z):
@@ -150,11 +154,14 @@ def _stub_unreal(rec, hits):
             self.roll, self.pitch, self.yaw = roll, pitch, yaw
 
     class Actor:
-        def __init__(self, label):
-            self.label = label
+        def __init__(self, label, z=0.0):
+            self.label, self.z = label, z
 
         def get_actor_label(self):
             return self.label
+
+        def get_actor_location(self):  # J-50c: a zone actor's root height
+            return Vector(0.0, 0.0, self.z)
 
         def set_actor_label(self, label):
             rec.calls.append(("label", label))
@@ -190,7 +197,7 @@ def _stub_unreal(rec, hits):
     def ground_hit(world, x, y):
         rec.calls.append(("trace", round(x, 6), round(y, 6)))
         got = hits(x, y)
-        return None if got is None else (Vector(x, y, got[0]), Actor(got[1]))
+        return None if got is None else (Vector(x, y, got[0]), Actor(*got[1:]))
 
     class SlowTask:  # J-50b: run()'s progress dialog
         def __init__(self, *args):
@@ -263,9 +270,9 @@ def test_player_start_falls_back_when_the_spawn_is_on_a_roof(mods, monkeypatch):
             ("trace", 0.0, 0.0),
             ("spawn", "PlayerStart", (0.0, 0.0, 430.0), None),
         ], label
+        why = "no hit: a gap" if label is None else f"a roof: {label}"
         assert rec.warnings == [
-            "Spawn 37.5625, 126.9241: no open terrain there (a roof or a gap)"
-            " - PlayerStart near the area origin instead."
+            f"Spawn 37.5625, 126.9241: no ground there ({why}) - PlayerStart near the area origin instead."
         ], label
         assert rec.logs == ["PlayerStart on terrain at (0.0, 0.0, 3.1) m"], label
 
@@ -310,8 +317,8 @@ def _stub_run(mods, monkeypatch, rec, unreal, ground_hit):
     monkeypatch.setattr(mods.bm, "_ground_hit", ground_hit)
     monkeypatch.setattr(mods.bm, "_open_level", lambda level: rec.calls.append(("open", level)))
     monkeypatch.setattr(mods.bm, "_remove_area_actors", lambda area: rec.calls.append(("remove", area)))
-    monkeypatch.setattr(mods.bm.materials, "build_facade_material", lambda overwrite: "facade", raising=False)
-    monkeypatch.setattr(mods.bm.materials, "build_terrain_material", lambda: "terrain", raising=False)
+    monkeypatch.setattr(mods.bm.materials, "build_facade_material", lambda overwrite: "facade")
+    monkeypatch.setattr(mods.bm.materials, "build_terrain_material", lambda: "terrain")
     monkeypatch.setattr(mods.bm, "_import_glb", lambda path, dest: _Mesh(Path(path).name))
     monkeypatch.setattr(mods.bm, "_set_nanite", lambda mesh, on: None)
     monkeypatch.setattr(mods.bm, "_tile_texture", lambda mesh: None)
@@ -342,7 +349,11 @@ def test_run_carries_the_spawn_to_the_player_start(mods, monkeypatch, tmp_path):
     folder.mkdir()
     tiles = [
         {"id": "a", "terrain": "tiles/t_a.glb", "terrain_bbox_enu": BOXES[k]},
-        {"id": "b", "buildings": "tiles/b_b.glb", "buildings_bbox_enu": BOXES[k]},  # a buildings-only tile
+        {
+            "id": "b",
+            "buildings": "tiles/b_b.glb",
+            "buildings_bbox_enu": BOXES[k - 1],
+        },  # buildings only, not here
     ]
     manifest = {"origin": ORIGIN, "attribution": ["a"], "tiles": tiles}
     (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -364,6 +375,11 @@ def test_run_takes_ground_only_from_terrain_tiles(mods, monkeypatch, tmp_path):
     tiles = [
         {"id": "a", "terrain": None, "terrain_bbox_enu": [[-10.0, -10.0, 0.0], [10.0, 10.0, 1.0]]},
         {"id": "b", "terrain": "tiles/t_b.glb", "terrain_bbox_enu": BOXES[0]},
+        {
+            "id": "c",
+            "buildings": "tiles/b_c.glb",
+            "buildings_bbox_enu": [[-10.0, -10.0, 0.0], [10.0, 10.0, 9.0]],
+        },
     ]
     manifest = {"origin": ORIGIN, "attribution": ["a"], "tiles": tiles}
     (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -373,16 +389,23 @@ def test_run_takes_ground_only_from_terrain_tiles(mods, monkeypatch, tmp_path):
     assert str(error.value) == NO_TILE.format(37.562, 126.925, 0, 0)
 
 
-def test_the_fallback_keeps_no_heading_and_any_other_hit_is_a_roof(mods, monkeypatch):
-    # J-50b (R307, decided: kept and pinned): on a roof, a zone ground or a gap the PlayerStart near the
-    # origin gets no rotation (the heading was chosen for the spawn's view, not the origin's) and the warning
-    # says "a roof or a gap" for any first hit that is not BM_terrain
-    for label in ("BM_buildings_3_4", "Zone_Yeonnam_ground", None):
+def test_the_fallback_keeps_no_heading_and_names_what_was_hit(mods, monkeypatch):
+    # J-50b (R307, kept): on a roof, a zone's wall or roof or a gap the PlayerStart near the origin gets no
+    # rotation (the heading was chosen for the spawn's view, not the origin's); J-50c (R323): the warning
+    # names what the spawn hit
+    cases = (
+        ((2900.0, "BM_buildings_3_4"), "a roof: BM_buildings_3_4"),
+        (
+            (1600.0, "Zone_yeonnam_alley", 1000.0),
+            "a zone's wall or roof: Zone_yeonnam_alley, 6.0 m from its floor",
+        ),
+        ((900.0, "SM_Lamp"), "not ground: SM_Lamp"),
+        (None, "no hit: a gap"),
+    )
+    for got, why in cases:
 
-        def hits(x, y, label=label):
-            if (x, y) == (0.0, 0.0):
-                return (310.0, "BM_terrain_4_4")
-            return None if label is None else (2900.0, label)
+        def hits(x, y, got=got):
+            return (310.0, "BM_terrain_4_4") if (x, y) == (0.0, 0.0) else got
 
         rec = _Rec()
         unreal, ground_hit = _stub_unreal(rec, hits)
@@ -391,11 +414,75 @@ def test_the_fallback_keeps_no_heading_and_any_other_hit_is_a_roof(mods, monkeyp
         mods.bm._place_player_start("yeonnam", (37.5625, 126.9241, 45.0), (-7905.5, -5549.25, 315.0))
         assert [c for c in rec.calls if c[0] == "spawn"] == [
             ("spawn", "PlayerStart", (0.0, 0.0, 430.0), None)
-        ], label
+        ], why
         assert rec.warnings == [
-            "Spawn 37.5625, 126.9241: no open terrain there (a roof or a gap)"
-            " - PlayerStart near the area origin instead."
-        ], label
+            f"Spawn 37.5625, 126.9241: no ground there ({why}) - PlayerStart near the area origin instead."
+        ], why
+
+
+def test_a_zone_floor_is_ground(mods, monkeypatch):
+    # J-50c (R323): with a synthetic zone over the spawn the PlayerStart stands on the zone - its ground
+    # plane, or the zone actor hit within ZONE_FLOOR_BAND_CM of its root (up or down); the log names the kind
+    band = mods.pure.ZONE_FLOOR_BAND_CM
+    assert band == 100.0 and mods.pure.GROUND_KINDS == ("terrain", "zone ground", "zone floor")
+    cases = (
+        ((980.0, "Zone_Ground"), "zone ground"),
+        ((1030.0, "Zone_yeonnam_alley", 1000.0), "zone floor"),
+        ((1000.0 + band, "Zone_yeonnam_alley", 1000.0), "zone floor"),
+        ((1000.0 - band, "Zone_yeonnam_alley", 1000.0), "zone floor"),
+    )
+    for got, kind in cases:
+        rec = _Rec()
+        unreal, ground_hit = _stub_unreal(rec, lambda x, y, got=got: got)
+        monkeypatch.setattr(mods.bm, "unreal", unreal)
+        monkeypatch.setattr(mods.bm, "_ground_hit", ground_hit)
+        mods.bm._place_player_start("yeonnam", (37.5625, 126.9241, 45.0), (-7905.5, -5549.25, 315.0))
+        z = got[0] + 120.0
+        assert [c for c in rec.calls if c[0] == "spawn"] == [
+            ("spawn", "PlayerStart", (-7905.5, -5549.25, z), (0.0, 0.0, 315.0))
+        ]
+        assert rec.logs[0].startswith(f"PlayerStart on {kind} at (-79.1, -55.5, ") and rec.warnings == [], got
+    rec = _Rec()  # just past the band: a wall top - the origin search, which takes a zone floor too
+    hits = {
+        (-7905.5, -5549.25): (1000.5 + band, "Zone_yeonnam_alley", 1000.0),
+        (0.0, 0.0): (1010.0, "Zone_yeonnam_alley", 1000.0),
+    }
+    unreal, ground_hit = _stub_unreal(rec, lambda x, y: hits.get((x, y)))
+    monkeypatch.setattr(mods.bm, "unreal", unreal)
+    monkeypatch.setattr(mods.bm, "_ground_hit", ground_hit)
+    mods.bm._place_player_start("yeonnam", (37.5625, 126.9241, 45.0), (-7905.5, -5549.25, 315.0))
+    assert [c for c in rec.calls if c[0] == "spawn"] == [("spawn", "PlayerStart", (0.0, 0.0, 1130.0), None)]
+    assert rec.logs == ["PlayerStart on zone floor at (0.0, 0.0, 10.1) m"]
+    assert rec.warnings == [
+        "Spawn 37.5625, 126.9241: no ground there (a zone's wall or roof: Zone_yeonnam_alley, 1.0 m from its"
+        " floor) - PlayerStart near the area origin instead."
+    ]
+
+
+def test_ground_hit_kind(mods):
+    # J-50c: the pure rule on its own (labels as basemap_import and synthetic_zone set them)
+    kind = mods.pure.ground_hit_kind
+    assert kind("BM_terrain_3_4", 5.0) == ("terrain", "BM_terrain_3_4")
+    assert kind("Zone_Ground", 5.0, 900.0) == ("zone ground", "Zone_Ground")  # the plane: never a roof
+    assert kind("BM_buildings_3_4", 5.0) == ("roof", "a roof: BM_buildings_3_4")
+    assert kind("Zone_a", 1099.0, 1000.0) == ("zone floor", "Zone_a")
+    assert kind("Zone_a", 750.0, 1000.0) == (
+        "zone above floor",
+        "a zone's wall or roof: Zone_a, -2.5 m from its floor",
+    )
+    for z, root in ((None, 1000.0), (1000.0, None), (math.nan, 1000.0), (True, 1000.0)):
+        assert kind("Zone_a", z, root) == ("other", "not ground: Zone_a"), (z, root)
+    assert kind(None) == ("gap", "no hit: a gap") and kind("") == ("other", "not ground: ")
+
+
+def test_a_yaw_is_never_360(mods):
+    # J-50c (R323): heading - 90 a tiny negative number wraps to 360.0 in float; the yaw is [0, 360)
+    lat, lon = 37.5625, 126.9241
+    for heading in (89.99999999999999, 90.0 - 1e-14, 450.0 - 1e-13):
+        yaw = mods.pure.spawn_level_cm(ORIGIN, (lat, lon, heading), BOXES)[2]
+        assert 0.0 <= yaw < 360.0, (heading, yaw)
+    assert (89.99999999999999 - 90.0) % 360.0 == 360.0  # the float edge this guards
+    assert mods.pure.spawn_level_cm(ORIGIN, (lat, lon, 89.99999999999999), BOXES)[2] == 0.0
 
 
 def test_spawn_numbers_are_python_floats_and_any_heading_wraps(mods):

@@ -2309,4 +2309,37 @@ def spawn_level_cm(origin: dict, spawn, terrain_boxes) -> tuple[float, float, fl
             f"spawn {lat}, {lon} is at east {round(east)} m, north {round(north)} m of the area origin:"
             " no terrain tile there"
         )
-    return 100.0 * east, -100.0 * north, (heading - 90.0) % 360.0
+    yaw = (heading - 90.0) % 360.0
+    return 100.0 * east, -100.0 * north, 0.0 if yaw == 360.0 else yaw  # J-50c: a tiny negative wraps to 360.0
+
+
+ZONE_FLOOR_BAND_CM = 100.0  # J-50c: a zone hit this close (up or down) to the zone actor's root is its floor
+GROUND_KINDS = ("terrain", "zone ground", "zone floor")
+
+
+def ground_hit_kind(label, hit_z_cm=None, actor_z_cm=None) -> tuple[str, str]:
+    """What a basemap level's downward trace hit first, for a PlayerStart (J-50c) -> (kind, why).
+
+    label: the hit actor's label (None: no hit); hit_z_cm: the hit's height; actor_z_cm: the hit actor's
+    own height (for a zone actor, its root - the zone's ground level as synthetic_zone places it).
+    Ground, where a PlayerStart may stand (GROUND_KINDS): "terrain" - a basemap terrain tile
+    (BM_terrain_*); "zone ground" - the synthetic zone's walkable plane (Zone_Ground); "zone floor" - a
+    zone actor (Zone_<id>, whose one collision mesh holds floors, walls and roofs alike) hit within
+    ZONE_FLOOR_BAND_CM of its root. Not ground: "roof" (a basemap buildings tile, BM_buildings_*), "zone
+    above floor" (a zone actor hit farther from its root - a wall top or a roof), "gap" (no hit), "other"
+    (anything else; a zone actor without both heights too). why: the words for the warning.
+    """
+    if label is None:
+        return "gap", "no hit: a gap"
+    if label.startswith("BM_terrain"):
+        return "terrain", label
+    if label == "Zone_Ground":
+        return "zone ground", label
+    if label.startswith("BM_buildings"):
+        return "roof", f"a roof: {label}"
+    if label.startswith("Zone_") and _finite_number(hit_z_cm) and _finite_number(actor_z_cm):
+        dz = hit_z_cm - actor_z_cm
+        if abs(dz) <= ZONE_FLOOR_BAND_CM:
+            return "zone floor", label
+        return "zone above floor", f"a zone's wall or roof: {label}, {dz / 100:.1f} m from its floor"
+    return "other", f"not ground: {label}"

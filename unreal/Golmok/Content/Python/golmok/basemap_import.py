@@ -208,15 +208,27 @@ def _ground_hit(world, x, y):
     return t[4], t[9]
 
 
+def _ground(hit):
+    """(kind, why) of a _ground_hit result - _pure.ground_hit_kind of the hit actor's label, the hit's height
+    and, for a zone actor, the actor's own height (J-50c)."""
+    if not hit or not hit[1]:
+        return _pure.ground_hit_kind(None)
+    label = hit[1].get_actor_label()
+    zone = label.startswith("Zone_") and label != "Zone_Ground"
+    return _pure.ground_hit_kind(label, hit[0].z, hit[1].get_actor_location().z if zone else None)
+
+
 def _place_player_start(area, spawn=None, spawn_cm=None):
-    """PlayerStart on open terrain (not a roof): at spawn_cm (x, y, yaw from _pure.spawn_level_cm of spawn)
-    when the terrain is there (J-50), else nearest the area origin."""
+    """PlayerStart on the ground (_pure.GROUND_KINDS: basemap terrain, a zone's ground or floor; not a roof): at
+    spawn_cm (x, y, yaw from _pure.spawn_level_cm of spawn) when the ground is there (J-50, J-50c), else
+    nearest the area origin."""
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     if spawn_cm is not None:
         x, y, yaw = spawn_cm
         hit = _ground_hit(world, x, y)
-        if hit and hit[1] and hit[1].get_actor_label().startswith("BM_terrain"):
+        kind, why = _ground(hit)
+        if kind in _pure.GROUND_KINDS:
             loc = hit[0]
             start = eas.spawn_actor_from_class(
                 unreal.PlayerStart, unreal.Vector(loc.x, loc.y, loc.z + 120.0), unreal.Rotator(0.0, 0.0, yaw)
@@ -224,10 +236,10 @@ def _place_player_start(area, spawn=None, spawn_cm=None):
             start.set_actor_label(f"PlayerStart_{area}")
             start.set_folder_path(f"Basemap/{area}")
             at = f"({loc.x / 100:.1f}, {loc.y / 100:.1f}, {loc.z / 100:.1f}) m"
-            unreal.log(f"PlayerStart on terrain at {at}, yaw {yaw:.1f} (spawn {spawn[0]}, {spawn[1]})")
+            unreal.log(f"PlayerStart on {kind} at {at}, yaw {yaw:.1f} (spawn {spawn[0]}, {spawn[1]})")
             return start
         unreal.log_warning(
-            f"Spawn {spawn[0]}, {spawn[1]}: no open terrain there (a roof or a gap)"
+            f"Spawn {spawn[0]}, {spawn[1]}: no ground there ({why})"
             " - PlayerStart near the area origin instead."
         )
     for r in range(0, 30000, 250):
@@ -235,14 +247,15 @@ def _place_player_start(area, spawn=None, spawn_cm=None):
         for k in range(steps):
             a = 2 * math.pi * k / steps
             hit = _ground_hit(world, r * math.cos(a), r * math.sin(a))
-            if hit and hit[1] and hit[1].get_actor_label().startswith("BM_terrain"):
+            kind = _ground(hit)[0]
+            if kind in _pure.GROUND_KINDS:
                 loc = hit[0]
                 start = eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(loc.x, loc.y, loc.z + 120.0))
                 start.set_actor_label(f"PlayerStart_{area}")
                 start.set_folder_path(f"Basemap/{area}")
-                unreal.log(f"PlayerStart on terrain at ({loc.x / 100:.1f}, {loc.y / 100:.1f}, {loc.z / 100:.1f}) m")
+                unreal.log(f"PlayerStart on {kind} at ({loc.x / 100:.1f}, {loc.y / 100:.1f}, {loc.z / 100:.1f}) m")
                 return start
-    unreal.log_warning("No open terrain found near the origin for a PlayerStart.")
+    unreal.log_warning("No ground found near the origin for a PlayerStart.")
     return None
 
 
