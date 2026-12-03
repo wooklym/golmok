@@ -152121,7 +152121,7 @@ if prev in ("s2", "s4", "s5", "s9") and os.path.exists(os.path.join(E, prev + ".
 # was blind to every step but prev. Each background launch in the session record opens a window that the record
 # holding its <tool-use-id> (the end notice) closes - still open when there is none yet. Reads inside are bgwait.
 WIN37 = []
-for _lt, _lid, _lc in launches:
+for _lt, _lid, _lc in [w for w in launches if w[0] > EPATH]:  # docs53: this task's launches only
     _en = sorted(t_ for t_, c_ in users if f"<tool-use-id>{_lid}</tool-use-id>" in c_ and t_ > _lt)
     WIN37.append((_lt, _en[0] if _en else "~", _lc))
 _bgw37 = []
@@ -152240,7 +152240,7 @@ _lab37 = max(((t_, k_) for k_ in labels(prev) for t_, c_ in bashes if 0 < k_ < l
              default=(None, None))[1]
 _want37 = []
 if _lab37 in OPENS and not first and STEP not in ("unrun", "checkruns", "resume", "reads", prev):
-    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", OPENS[_lab37]))
+    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", re.split(r"[(]| — ", OPENS[_lab37])[0]))
                if os.path.exists(os.path.join(E, f))]
 _rd37 = [os.path.basename(os.path.realpath(str(inp.get("file_path") or ""))) for k_, (t, inp) in sorted(uses.items(), key=lambda kv: kv[1][0])
          if k_ not in errors and inp.get("file_path") and os.path.dirname(os.path.realpath(str(inp.get("file_path")))) == ER]
@@ -155201,7 +155201,7 @@ if prev in ("s2", "s4", "s5", "s9") and os.path.exists(os.path.join(E, prev + ".
 # was blind to every step but prev. Each background launch in the session record opens a window that the record
 # holding its <tool-use-id> (the end notice) closes - still open when there is none yet. Reads inside are bgwait.
 WIN37 = []
-for _lt, _lid, _lc in launches:
+for _lt, _lid, _lc in [w for w in launches if w[0] > EPATH]:  # docs53: this task's launches only
     _en = sorted(t_ for t_, c_ in users if f"<tool-use-id>{_lid}</tool-use-id>" in c_ and t_ > _lt)
     WIN37.append((_lt, _en[0] if _en else "~", _lc))
 _bgw37 = []
@@ -155320,7 +155320,7 @@ _lab37 = max(((t_, k_) for k_ in labels(prev) for t_, c_ in bashes if 0 < k_ < l
              default=(None, None))[1]
 _want37 = []
 if _lab37 in OPENS and not first and STEP not in ("unrun", "checkruns", "resume", "reads", prev):
-    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", OPENS[_lab37]))
+    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", re.split(r"[(]| — ", OPENS[_lab37])[0]))
                if os.path.exists(os.path.join(E, f))]
 _rd37 = [os.path.basename(os.path.realpath(str(inp.get("file_path") or ""))) for k_, (t, inp) in sorted(uses.items(), key=lambda kv: kv[1][0])
          if k_ not in errors and inp.get("file_path") and os.path.dirname(os.path.realpath(str(inp.get("file_path")))) == ER]
@@ -158506,7 +158506,7 @@ if prev in ("s2", "s4", "s5", "s9") and os.path.exists(os.path.join(E, prev + ".
 # was blind to every step but prev. Each background launch in the session record opens a window that the record
 # holding its <tool-use-id> (the end notice) closes - still open when there is none yet. Reads inside are bgwait.
 WIN37 = []
-for _lt, _lid, _lc in launches:
+for _lt, _lid, _lc in [w for w in launches if w[0] > EPATH]:  # docs53: this task's launches only
     _en = sorted(t_ for t_, c_ in users if c_.lstrip().startswith("<task-notification>")
                  and f"<tool-use-id>{_lid}</tool-use-id>" in c_ and t_ > _lt)  # 설계 38 t1
     WIN37.append((_lt, _en[0] if _en else "~", _lc))
@@ -158626,7 +158626,7 @@ _lab37 = max(((t_, k_) for k_ in labels(prev) for t_, c_ in bashes if 0 < k_ < l
              default=(None, None))[1]
 _want37 = []
 if _lab37 in OPENS and not first and STEP not in ("unrun", "checkruns", "resume", "reads", prev):
-    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", OPENS[_lab37]))
+    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", re.split(r"[(]| — ", OPENS[_lab37])[0]))
                if os.path.exists(os.path.join(E, f))]
 _rd37 = [os.path.basename(os.path.realpath(str(inp.get("file_path") or ""))) for k_, (t, inp) in sorted(uses.items(), key=lambda kv: kv[1][0])
          if k_ not in errors and inp.get("file_path") and os.path.dirname(os.path.realpath(str(inp.get("file_path")))) == ER]
@@ -161730,7 +161730,7 @@ if prev in ("s2", "s4", "s5", "s9") and os.path.exists(os.path.join(E, prev + ".
 # was blind to every step but prev. Each background launch in the session record opens a window that the record
 # holding its <tool-use-id> (the end notice) closes - still open when there is none yet. Reads inside are bgwait.
 WIN37 = []
-for _lt, _lid, _lc in launches:
+for _lt, _lid, _lc in [w for w in launches if w[0] > EPATH]:  # docs53: this task's launches only
     _en = sorted(t_ for t_, c_ in users if c_.lstrip().startswith("<task-notification>")
                  and f"<tool-use-id>{_lid}</tool-use-id>" in c_ and t_ > _lt)  # 설계 38 t1
     WIN37.append((_lt, _en[0] if _en else "~", _lc))
@@ -161850,7 +161850,7 @@ _lab37 = max(((t_, k_) for k_ in labels(prev) for t_, c_ in bashes if 0 < k_ < l
              default=(None, None))[1]
 _want37 = []
 if _lab37 in OPENS and not first and STEP not in ("unrun", "checkruns", "resume", "reads", prev):
-    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", OPENS[_lab37]))
+    _want37 = [f for f in dict.fromkeys(re.findall(r"[A-Za-z0-9][A-Za-z0-9._-]*[.](?:log|rc|txt|md|diff|tsv)", re.split(r"[(]| — ", OPENS[_lab37])[0]))
                if os.path.exists(os.path.join(E, f))]
 _rd37 = [os.path.basename(os.path.realpath(str(inp.get("file_path") or ""))) for k_, (t, inp) in sorted(uses.items(), key=lambda kv: kv[1][0])
          if k_ not in errors and inp.get("file_path") and os.path.dirname(os.path.realpath(str(inp.get("file_path")))) == ER]
