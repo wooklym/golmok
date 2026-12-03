@@ -12,6 +12,12 @@ building footprint. A grid of `cell` m over the terrain tiles marks the cells wh
 footprint; a cell is a candidate when the distance from its centre to the nearest marked cell
 centre is at least `clearance` m. Candidates are ranked by distance to the near point (default:
 the area origin), each at least `spacing` m from those ranked before it.
+
+J-55: each spot also gets a facing - the compass heading (0 north, 90 east, in steps of 5 degrees)
+of its longest clear sight line over the same grid (no footprint cell, on a terrain tile, up to
+`reach` m; ties go to the smaller heading) - so that the printed --spawn line starts the player
+looking down the street, not at a wall. Whether that view looks right stays a person's (or Opus's)
+judgement.
 """
 
 from __future__ import annotations
@@ -87,6 +93,26 @@ def _footprints(grid_e: np.ndarray, grid_n: np.ndarray, tris: np.ndarray, taken:
         taken[i0 : i1 + 1, j0 : j1 + 1] |= inside
 
 
+def _view(
+    e: float, n: float, grid_e: np.ndarray, grid_n: np.ndarray, blocked: np.ndarray, cell: float, reach: float
+) -> tuple[float, float]:
+    """(heading, metres) of the longest clear sight line from (e, n): samples every cell / 2 m along
+    72 compass headings (east = sin, north = cos); a line ends before its first sample in a blocked
+    cell or off the grid."""
+    headings = np.arange(0.0, 360.0, 5.0)
+    t = np.arange(cell / 2, reach + cell / 4, cell / 2)
+    rad = np.radians(headings)[:, None]
+    i = np.floor((e + t * np.sin(rad) - grid_e[0]) / cell + 0.5).astype(np.int64)
+    j = np.floor((n + t * np.cos(rad) - grid_n[0]) / cell + 0.5).astype(np.int64)
+    inside = (i >= 0) & (i < len(grid_e)) & (j >= 0) & (j < len(grid_n))
+    stop = ~inside
+    stop[inside] = blocked[i[inside], j[inside]]
+    first = np.where(stop.any(axis=1), stop.argmax(axis=1), len(t))
+    dist = np.where(first == 0, 0.0, t[np.maximum(first - 1, 0)])
+    k = int(np.argmax(dist))
+    return float(headings[k]), float(dist[k])
+
+
 def _frame(manifest: dict) -> EnuFrame:
     origin = manifest["origin"]
     return EnuFrame(lon=origin["lon"], lat=origin["lat"], height=origin["height_ellipsoidal"])
@@ -103,9 +129,11 @@ def candidates(
     clearance: float = 4.0,
     cell: float = 1.0,
     spacing: float = 25.0,
+    reach: float = 100.0,
 ) -> list[dict]:
     """The `count` open spots nearest `near_en` (east, north m): dicts with east, north, clear
-    (m to the nearest footprint cell), lat, lon (WGS84, the tile builder's frame)."""
+    (m to the nearest footprint cell), lat, lon (WGS84, the tile builder's frame), heading and view (J-55: the
+    compass heading of the longest clear sight line and its length in m, at most `reach`)."""
     if not (count >= 1 and clearance >= 0 and cell > 0 and spacing >= 0):
         raise ValueError("count must be >= 1, clearance and spacing >= 0, cell > 0")
     folder = Path(folder)
@@ -140,7 +168,9 @@ def candidates(
             continue
         x, y, z = frame.enu_to_ecef([e, n, 0.0])
         lon, lat, _ = to_ecef.transform(x, y, z, direction="INVERSE")
-        out.append({"east": e, "north": n, "clear": float(clear[i, j]), "lat": float(lat), "lon": float(lon)})
+        heading, view = _view(e, n, grid_e, grid_n, taken | ~on_tile, cell, reach)  # J-55
+        out.append({"east": e, "north": n, "clear": float(clear[i, j]), "lat": float(lat), "lon": float(lon),
+                    "heading": heading, "view": view})  # fmt: skip
         if len(out) == count:
             break
     return out
@@ -164,14 +194,15 @@ def near_point(folder: Path, text: str | None) -> tuple[float, float]:
 
 
 def format_lines(folder: Path, found: list[dict]) -> list[str]:
-    """One line per spot (lat,lon, east and north from the origin, clearance), then the import
-    command for the first spot."""
+    """One line per spot (lat,lon, east and north from the origin, clearance, heading and view - J-55), then
+    the import command for the first spot with its heading."""
     lines = []
     for k, c in enumerate(found, 1):
         where = f"east {c['east']:.1f} m north {c['north']:.1f} m clear {c['clear']:.1f} m"
-        lines.append(f"{k} {c['lat']:.6f},{c['lon']:.6f} {where}")
+        look = f"heading {c['heading']:g} view {c['view']:.1f} m"
+        lines.append(f"{k} {c['lat']:.6f},{c['lon']:.6f} {where} {look}")
     if not found:
         return ["no open spot with that clearance on the terrain tiles"]
-    first = f"{found[0]['lat']:.6f},{found[0]['lon']:.6f}"
-    lines.append(f"next: ./tools/ue/import-basemap.sh {folder} --spawn {first}[,HEADING]")
+    first = f"{found[0]['lat']:.6f},{found[0]['lon']:.6f},{found[0]['heading']:g}"
+    lines.append(f"next: ./tools/ue/import-basemap.sh {folder} --spawn {first}")
     return lines
