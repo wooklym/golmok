@@ -349,6 +349,12 @@ def main(argv: list[str] | None = None) -> int:
             found = spawn.candidates(
                 args.folder, near, count=args.count, clearance=args.clearance, spacing=args.spacing
             )
+            if args.near is not None and spawn.off_tiles(args.folder, near):  # J-54b
+                print(
+                    f"golmok-basemap spawn-candidates: warning: --near is off the terrain tiles "
+                    f"(east {near[0]:.1f} m north {near[1]:.1f} m) - the nearest open spots are listed",
+                    file=sys.stderr,
+                )
         except ValueError as exc:
             print(f"golmok-basemap spawn-candidates: {exc}", file=sys.stderr)
             return 2
