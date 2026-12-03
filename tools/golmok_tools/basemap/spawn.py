@@ -19,10 +19,14 @@ triangle, those past the terrain tiles included - and is kept only when that is 
 distance.
 
 J-55: each spot also gets a facing - the compass heading (0 north, 90 east, in steps of 5 degrees)
-of its longest clear sight line over the same grid (no footprint cell, on a terrain tile, up to
-`reach` m; ties go to the smaller heading) - so that the printed --spawn line starts the player
-looking down the street, not at a wall. Whether that view looks right stays a person's (or Opus's)
-judgement.
+of its longest clear sight line, up to `reach` m - so that the printed --spawn line starts the player
+looking down the street, not at a wall. J-55b (R328): the sight line is a true ray - it ends where it
+first meets the top view of a building triangle (the same bucketed triangles as the clearance) or where
+it leaves the terrain tiles (the union of their boxes, a missing tile is a gap), not at the first grid
+cell whose centre is in a footprint (that threaded 1-2 m gaps: 73.5 m printed for a true 35.6 m); when
+several headings tie for the longest line (often at `reach`), the middle of the widest run of tied
+headings wins, not the smallest (that turned every open fan towards north). Whether that view looks
+right stays a person's (or Opus's) judgement - the heading in the printed --spawn line can be edited.
 """
 
 from __future__ import annotations
@@ -128,7 +132,7 @@ class _Footprints:
                 for j in range(lo[k, 1], hi[k, 1] + 1):
                     self.cells.setdefault((i, j), []).append(k)
 
-    def _near(self, e: float, n: float, r: float) -> np.ndarray:
+    def near(self, e: float, n: float, r: float) -> np.ndarray:
         b = self.bucket
         ks = set()
         for i in range(math.floor((e - r) / b), math.floor((e + r) / b) + 1):
@@ -143,7 +147,7 @@ class _Footprints:
             return math.inf
         r = 2.0 * self.bucket
         while True:
-            ks = self._near(e, n, r) if r < 1e5 else np.arange(len(self.t))
+            ks = self.near(e, n, r) if r < 1e5 else np.arange(len(self.t))
             if len(ks):
                 d = _point_triangles(e, n, self.t[ks])
                 if d <= r or r >= 1e5:  # nothing outside the searched square can be nearer than r
@@ -169,24 +173,90 @@ def _point_triangles(e: float, n: float, t: np.ndarray) -> float:
     return best
 
 
-def _view(
-    e: float, n: float, grid_e: np.ndarray, grid_n: np.ndarray, blocked: np.ndarray, cell: float, reach: float
-) -> tuple[float, float]:
-    """(heading, metres) of the longest clear sight line from (e, n): samples every cell / 2 m along
-    72 compass headings (east = sin, north = cos); a line ends before its first sample in a blocked
-    cell or off the grid."""
-    headings = np.arange(0.0, 360.0, 5.0)
-    t = np.arange(cell / 2, reach + cell / 4, cell / 2)
-    rad = np.radians(headings)[:, None]
-    i = np.floor((e + t * np.sin(rad) - grid_e[0]) / cell + 0.5).astype(np.int64)
-    j = np.floor((n + t * np.cos(rad) - grid_n[0]) / cell + 0.5).astype(np.int64)
-    inside = (i >= 0) & (i < len(grid_e)) & (j >= 0) & (j < len(grid_n))
-    stop = ~inside
-    stop[inside] = blocked[i[inside], j[inside]]
-    first = np.where(stop.any(axis=1), stop.argmax(axis=1), len(t))
-    dist = np.where(first == 0, 0.0, t[np.maximum(first - 1, 0)])
-    k = int(np.argmax(dist))
-    return float(headings[k]), float(dist[k])
+HEADINGS = np.arange(0.0, 360.0, 5.0)  # compass degrees, 0 north, 90 east
+
+
+def _tile_exit(e: float, n: float, boxes: list, de: np.ndarray, dn: np.ndarray) -> np.ndarray:
+    """For each direction (de, dn) the distance (m) at which the ray from (e, n) leaves the union of the
+    terrain tile boxes (edges count as inside; 0 when (e, n) is on none) - J-55b."""
+    out = np.zeros(len(de))
+    for h in range(len(de)):
+        spans = []
+        for (x0, y0, _), (x1, y1, _) in boxes:
+            t0, t1 = -math.inf, math.inf
+            for p, d, lo, hi in ((e, de[h], x0, x1), (n, dn[h], y0, y1)):
+                if abs(d) < 1e-12:
+                    if not lo <= p <= hi:
+                        t0, t1 = 1.0, 0.0
+                        break
+                    continue
+                a, b = (lo - p) / d, (hi - p) / d
+                t0, t1 = max(t0, min(a, b)), min(t1, max(a, b))
+            if t0 <= t1 and t1 >= 0.0:
+                spans.append((max(t0, 0.0), t1))
+        end = 0.0
+        for a, b in sorted(spans):
+            if a > end + 1e-9:
+                break
+            end = max(end, b)
+        out[h] = end  # off every box: no span starts at 0, so the loop stops at once
+    return out
+
+
+def _ray_block(
+    e: float, n: float, fps: _Footprints, reach: float, de: np.ndarray, dn: np.ndarray
+) -> np.ndarray:
+    """For each direction (de, dn) the distance (m) at which the ray from (e, n) first meets an edge of a
+    building triangle's top view (inf when none within reach) - J-55b."""
+    ks = fps.near(e, n, reach) if len(fps.t) else np.zeros(0, dtype=np.int64)
+    out = np.full(len(de), math.inf)
+    if not len(ks):
+        return out
+    t = fps.t[ks]
+    s = np.concatenate([t[:, 0], t[:, 1], t[:, 2]])  # edge starts
+    q = np.concatenate([t[:, 1], t[:, 2], t[:, 0]])  # edge ends
+    r = q - s
+    w = s - np.array([e, n])
+    d = np.stack([de, dn], axis=1)[:, None, :]  # (H, 1, 2)
+    den = d[..., 0] * r[None, :, 1] - d[..., 1] * r[None, :, 0]  # d x r
+    with np.errstate(divide="ignore", invalid="ignore"):
+        tt = (w[None, :, 0] * r[None, :, 1] - w[None, :, 1] * r[None, :, 0]) / den  # (w x r) / (d x r)
+        uu = (w[None, :, 0] * d[..., 1] - w[None, :, 1] * d[..., 0]) / den  # (w x d) / (d x r)
+    hit = (np.abs(den) > 1e-12) & (tt >= 0.0) & (uu >= 0.0) & (uu <= 1.0)
+    return np.where(hit, tt, math.inf).min(axis=1)
+
+
+def _middle_of_widest_tie(tied: np.ndarray) -> int:
+    """Index of the middle heading (the lower one of an even run) of the widest run of True in the circular
+    array `tied`; among runs of the same width the first from heading 0 (J-55b)."""
+    k = len(tied)
+    if tied.all():
+        return 0
+    start = int(np.argmin(tied))  # a False: no run wraps past it
+    best, best_len, run, length = 0, 0, None, 0
+    for step in range(1, k + 1):
+        i = (start + step) % k
+        if tied[i]:
+            run = i if run is None else run
+            length += 1
+            if length > best_len or (length == best_len and (run + (length - 1) // 2) % k < best):
+                best, best_len = (run + (length - 1) // 2) % k, length
+        else:
+            run, length = None, 0
+    return best
+
+
+def _view(e: float, n: float, fps: _Footprints, boxes: list, reach: float) -> tuple[float, float]:
+    """(heading, metres) of the longest clear sight line from (e, n) over the 5-degree compass headings
+    (east = sin, north = cos): a true ray, ended by the first building triangle edge (top view) or by
+    leaving the terrain tiles, at most `reach`; ties - the middle of the widest run of tied headings."""
+    rad = np.radians(HEADINGS)
+    de, dn = np.sin(rad), np.cos(rad)
+    dist = np.minimum(
+        np.minimum(_ray_block(e, n, fps, reach, de, dn), _tile_exit(e, n, boxes, de, dn)), reach
+    )
+    k = _middle_of_widest_tie(dist >= dist.max() - 1e-9)
+    return float(HEADINGS[k]), float(dist[k])
 
 
 def _frame(manifest: dict) -> EnuFrame:
@@ -196,7 +266,9 @@ def _frame(manifest: dict) -> EnuFrame:
 
 def _manifest(folder: Path) -> dict:
     """manifest.json of a build folder; a missing or broken one, or one without origin or tiles, is a
-    ValueError with one line (J-54b - R321: they ended in a traceback with rc 1, the 'no candidate' rc)."""
+    ValueError with one line (J-54b - R321: they ended in a traceback with rc 1, the 'no candidate' rc); so
+    is a non-number origin, a tiles entry that is not an object or a terrain tile without its box (J-55b -
+    R331)."""
     path = Path(folder) / "manifest.json"
     try:
         manifest = json.loads(path.read_text(encoding="utf-8"))
@@ -205,9 +277,28 @@ def _manifest(folder: Path) -> dict:
     origin = manifest.get("origin") if isinstance(manifest, dict) else None
     if not isinstance(origin, dict) or any(k not in origin for k in ("lat", "lon", "height_ellipsoidal")):
         raise ValueError(f"{path}: no origin lat, lon, height_ellipsoidal")
+    if not all(_number(origin[k]) for k in ("lat", "lon", "height_ellipsoidal")):
+        raise ValueError(f"{path}: origin lat, lon, height_ellipsoidal must be numbers")  # J-55b (R331)
     if not isinstance(manifest.get("tiles"), list):
         raise ValueError(f"{path}: no tiles list")
+    for k, tile in enumerate(manifest["tiles"]):  # J-55b (R331): one line, not a traceback with rc 1
+        if not isinstance(tile, dict):
+            raise ValueError(f"{path}: tiles[{k}] is not an object")
+        box = tile.get("terrain_bbox_enu")
+        if tile.get("terrain") and not (
+            isinstance(box, list)
+            and len(box) == 2
+            and all(isinstance(c, list) and len(c) >= 2 and all(_number(v) for v in c[:2]) for c in box)
+        ):
+            raise ValueError(
+                f"{path}: tiles[{k}] is a terrain tile without terrain_bbox_enu [[e, n, z], [e, n, z]]"
+            )
     return manifest
+
+
+def _number(v) -> bool:
+    """A finite JSON number (not a bool)."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _to_ecef() -> Transformer:
@@ -276,7 +367,7 @@ def candidates(
             continue
         x, y, z = frame.enu_to_ecef([e, n, 0.0])
         lon, lat, _ = to_ecef.transform(x, y, z, direction="INVERSE")
-        heading, view = _view(e, n, grid_e, grid_n, taken | ~on_tile, cell, reach)  # J-55
+        heading, view = _view(e, n, fps, boxes, reach)  # J-55, J-55b: a true ray
         out.append({"east": e, "north": n, "clear": true, "lat": float(lat), "lon": float(lon),
                     "heading": heading, "view": view})  # fmt: skip
         kept.setdefault((bi, bj), []).append((e, n))
