@@ -19,3 +19,9 @@ def test_import_calls_clouds_and_survives_their_failure():
     at = src.index("sky_clouds.ensure_clouds()")
     assert "except Exception" in src[at : at + 200]
     assert at < src.index("_remove_area_actors(area)", src.index("def run("))
+
+
+def test_clouds_use_our_instance_with_more_coverage():
+    src = CLOUDS.read_text(encoding="utf-8")
+    assert "Cloud_GlobalCoverage" in src and "CLOUD_COVERAGE = 0.25" in src
+    assert 'set_editor_property("material", _cloud_material())' in src
