@@ -5,7 +5,7 @@
 #include "Misc/AutomationTest.h"
 #include "Shop/GolmokShopSubsystem.h"
 
-#if WITH_DEV_AUTOMATION_TESTS
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGolmokShopRoomTest, "Golmok.Shop.Room",
 	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
@@ -23,4 +23,4 @@ bool FGolmokShopRoomTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-#endif // WITH_DEV_AUTOMATION_TESTS
+#endif // WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
