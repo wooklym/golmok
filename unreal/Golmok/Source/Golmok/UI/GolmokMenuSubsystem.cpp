@@ -90,15 +90,20 @@ void UGolmokMenuSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	if (InWorld.WorldType == EWorldType::PIE && !bShowTitleInPIE)
+	{
+		return;
+	}
 	// Next tick: GameViewport may not be ready yet inside BeginPlay.
 	bTitleQueued = true;
 }
 
 void UGolmokMenuSubsystem::Deinitialize()
 {
-	if (MenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+	if (MenuWidget.IsValid() && Viewport)
 	{
-		GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+		Viewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
 	}
 	MenuWidget.Reset();
 	bOpen = false;
@@ -152,7 +157,8 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		return;
 	}
 	UWorld* World = GetWorld();
-	if (!IsValid(World) || !GEngine || !GEngine->GameViewport)
+	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+	if (!IsValid(World) || !Viewport)
 	{
 		// Headless / commandlet: no viewport to draw the menu into.
 		return;
@@ -160,22 +166,27 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 
 	TSharedRef<SGolmokMenu> Widget = SNew(SGolmokMenu)
 		.Mode(Mode)
-		.OnStart(FSimpleDelegate::CreateLambda([this]() { CloseMenu(); }))
-		.OnResume(FSimpleDelegate::CreateLambda([this]() { CloseMenu(); }))
-		.OnQuit(FSimpleDelegate::CreateLambda([this]()
+		.OnStart(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
+		.OnResume(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
+		.OnQuit(FSimpleDelegate::CreateWeakLambda(this, [this]()
 			{
 				UWorld* OuterWorld = GetWorld();
 				APlayerController* QuitPC = OuterWorld ? OuterWorld->GetFirstPlayerController() : nullptr;
 				UKismetSystemLibrary::QuitGame(OuterWorld, QuitPC, EQuitPreference::Quit, false);
 			}));
 
-	GEngine->GameViewport->AddViewportWidgetContent(Widget, 1000);
+	Viewport->AddViewportWidgetContent(Widget, 1000);
 	MenuWidget = Widget;
 	bOpen = true;
 
 	if (APlayerController* PC = World->GetFirstPlayerController())
 	{
-		PC->SetPause(true);
+		bPausedByMenu = !World->IsPaused();
+		bCursorBefore = PC->bShowMouseCursor;
+		if (bPausedByMenu)
+		{
+			PC->SetPause(true);
+		}
 		PC->bShowMouseCursor = true;
 
 		FInputModeUIOnly InputMode;
@@ -187,9 +198,15 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 
 void UGolmokMenuSubsystem::CloseMenu()
 {
-	if (MenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+	if (!bOpen)
 	{
-		GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+		return;
+	}
+
+	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+	if (MenuWidget.IsValid() && Viewport)
+	{
+		Viewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
 	}
 	MenuWidget.Reset();
 	bOpen = false;
@@ -201,8 +218,11 @@ void UGolmokMenuSubsystem::CloseMenu()
 	}
 	if (APlayerController* PC = World->GetFirstPlayerController())
 	{
-		PC->SetPause(false);
-		PC->bShowMouseCursor = false;
+		if (bPausedByMenu)
+		{
+			PC->SetPause(false);
+		}
+		PC->bShowMouseCursor = bCursorBefore;
 		PC->SetInputMode(FInputModeGameOnly());
 	}
 }

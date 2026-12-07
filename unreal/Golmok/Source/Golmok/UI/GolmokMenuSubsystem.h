@@ -18,6 +18,10 @@ public:
 	UPROPERTY(Config)
 	bool bShowTitleAtStart = true;
 
+	/** Title screen in PIE too (off by default: editor tools that start PIE would run in a paused world). */
+	UPROPERTY(Config)
+	bool bShowTitleInPIE = false;
+
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
@@ -34,6 +38,8 @@ public:
 
 private:
 	bool bOpen = false;
+	bool bPausedByMenu = false;
+	bool bCursorBefore = false;
 	/** Title display is deferred one tick so the viewport exists when we add the widget. */
 	bool bTitleQueued = false;
 	TSharedPtr<SWidget> MenuWidget;

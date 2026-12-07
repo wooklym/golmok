@@ -101,7 +101,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 FReply SGolmokMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
 	const FKey Key = InKeyEvent.GetKey();
-	if (Key == EKeys::Escape || Key == EKeys::Tab)
+	if (Key == EKeys::Escape || Key == EKeys::Tab || Key == EKeys::Gamepad_Special_Right || Key == EKeys::Gamepad_FaceButton_Right)
 	{
 		if (Mode == EGolmokMenuMode::Pause)
 		{
@@ -110,7 +110,7 @@ FReply SGolmokMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKe
 		// Title mode: swallow the key so it does not fall through to other handlers.
 		return FReply::Handled();
 	}
-	if (Key == EKeys::Enter)
+	if (Key == EKeys::Enter || Key == EKeys::Gamepad_FaceButton_Bottom || Key == EKeys::SpaceBar)
 	{
 		if (Mode == EGolmokMenuMode::Title)
 		{
@@ -123,4 +123,10 @@ FReply SGolmokMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKe
 		return FReply::Handled();
 	}
 	return FReply::Unhandled();
+}
+
+FReply SGolmokMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+{
+	// Clicking the backdrop keeps keyboard focus on the menu (otherwise Esc / Enter stop working).
+	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
 }
