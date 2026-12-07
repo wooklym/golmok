@@ -2,17 +2,18 @@
 
 The night preset sets the sun to 0 lux, so the sky light goes to 0 as well and the
 screen is black (game-screen experiment, QA1-M).  This module adds a DirectionalLight
-"Moon" to the current level.  Its intensity is 1/200 of the day sun (10 lux), so it
-is invisible during the day, and it is NOT tagged GolmokLighting - a tagged actor
-would be driven as the sun by the time-of-day code (lighting.py / AGolmokTimeOfDay).
+"Moon" to the current level.  The moon is on all day at 0.05 lux, 1/200 of the day sun
+(10 lux), so it is not visible during the day (it does not switch off), and it is NOT
+tagged GolmokLighting - a tagged actor would be driven as the sun by the time-of-day
+code (lighting.py / AGolmokTimeOfDay).
 """
 
 import unreal
 
 MOON_LABEL = "Moon"
 MOON_FOLDER = "Lighting"
-# 1/200 of the day sun (10 lux) - below the night threshold 0.1 of the time-of-day
-# code, so the day preset keeps it effectively off.
+# The moon is on all day at this intensity: 1/200 of the day sun (10 lux), so it is
+# simply not visible during the day - nothing switches it off (R340 B7).
 MOON_INTENSITY = 0.05
 MOON_COLOR = (0.55, 0.68, 1.0)  # cool bluish white
 MOON_PITCH = -50.0
@@ -47,6 +48,8 @@ def ensure_moon():
     comp = moon.get_component_by_class(unreal.DirectionalLightComponent)
     comp.set_mobility(unreal.ComponentMobility.MOVABLE)
     comp.set_intensity(MOON_INTENSITY)
+    # R340 B7: no second shadow in daylight (the moon is on all day at 0.05 lux) and no second shadow pass.
+    comp.set_editor_property("cast_shadows", False)
     comp.set_light_color(unreal.LinearColor(MOON_COLOR[0], MOON_COLOR[1], MOON_COLOR[2], 1.0))
     comp.set_editor_property("atmosphere_sun_light", True)
     # Second atmosphere light: the sky keeps its own sun index for the day sun.

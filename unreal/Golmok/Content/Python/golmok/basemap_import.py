@@ -274,11 +274,7 @@ def run(folder, area_name=None, level=None, spawn=None):
             rain_screen.ensure_rain_screen()
     _remove_area_actors(area)
     facade = materials.build_facade_material(overwrite=True)  # always the current FACADE_HLSL
-    try:
-        terrain_mat = materials.build_terrain_material(overwrite=True)  # always the current TERRAIN_HLSL
-    except TypeError:
-        # headless test stubs replace build_terrain_material with a callable that predates overwrite
-        terrain_mat = materials.build_terrain_material()
+    terrain_mat = materials.build_terrain_material(overwrite=True)  # always the current TERRAIN_HLSL
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
     imported = []  # (tile, kind, mesh)
