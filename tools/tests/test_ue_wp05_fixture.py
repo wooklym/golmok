@@ -121,9 +121,10 @@ def test_default_game_ini_packaging_lines():
     assert text.count("+DirectoriesToAlwaysStageAsUFS=") == 2
     assert '+DirectoriesToAlwaysStageAsUFS=(Path="Golmok/Zones")' in text
     assert '+DirectoriesToAlwaysStageAsUFS=(Path="../Config/Golmok")' in text
-    assert text.count("+DirectoriesToAlwaysCook=") == 6  # [WP-18 hook] +Mannequins (Audio, Weather, GASP x2)
+    assert text.count("+DirectoriesToAlwaysCook=") == 7  # [WP-18 hook] +Mannequins (Audio, Weather, GASP x2)
     assert '+DirectoriesToAlwaysCook=(Path="/Game/Golmok/Audio")' in text  # [WP-13 hook]
     assert '+DirectoriesToAlwaysCook=(Path="/Game/Golmok/Weather")' in text  # [WP-16 hook]
+    assert '+DirectoriesToAlwaysCook=(Path="/Game/Golmok/Maps")' in text  # [QA3-C hook]
     assert '+DirectoriesToAlwaysCook=(Path="/Game/Golmok/Zones")' in text
     assert '+DirectoriesToAlwaysCook=(Path="/Game/Characters/Mannequins")' in text  # [WP-18 hook]
 

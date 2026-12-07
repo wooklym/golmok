@@ -26,6 +26,10 @@ public:
 	UPROPERTY(Config)
 	float MasterVolume = 1.0f;
 
+	/** QA3-C: the level "시작" travels to when the game booted somewhere else; empty = stay. */
+	UPROPERTY(Config)
+	FString StartMap = TEXT("/Game/Golmok/Maps/L_Basemap_Yeonnam");
+
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
@@ -43,6 +47,9 @@ public:
 private:
 	/** QA2-G: push MasterVolume onto the audio device. */
 	void ApplySettings();
+
+	/** QA3-C: "시작" — close the menu and travel to StartMap unless we are already there. */
+	void StartGame();
 
 	bool bOpen = false;
 	bool bPausedByMenu = false;

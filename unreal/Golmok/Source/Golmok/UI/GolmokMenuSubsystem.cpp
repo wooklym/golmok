@@ -10,8 +10,10 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
+#include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
+#include "Misc/PackageName.h"
 #include "Stats/Stats.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/SWidget.h"
@@ -19,6 +21,10 @@
 // QA1-U. Named namespace: this file is part of the unity build.
 namespace GolmokMenuDetail
 {
+	// QA3-C: the title screen shows once per run — after "시작" travels to the alley level,
+	// the new world must not raise it again.
+	static bool bTitleShownThisRun = false;
+
 	static UWorld* ResolveWorld(UWorld* FromCommand)
 	{
 		if (IsValid(FromCommand))
@@ -111,6 +117,10 @@ void UGolmokMenuSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	{
 		return;
 	}
+	if (GolmokMenuDetail::bTitleShownThisRun)
+	{
+		return;
+	}
 	// Next tick: GameViewport may not be ready yet inside BeginPlay.
 	bTitleQueued = true;
 }
@@ -181,10 +191,16 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		return;
 	}
 
+	if (Mode == EGolmokMenuMode::Title)
+	{
+		// QA3-C: remember that the title screen has been shown for this run.
+		GolmokMenuDetail::bTitleShownThisRun = true;
+	}
+
 	TSharedRef<SGolmokMenu> Widget = SNew(SGolmokMenu)
 		.Mode(Mode)
 		.InitialVolume(MasterVolume)
-		.OnStart(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
+		.OnStart(FSimpleDelegate::CreateWeakLambda(this, [this]() { StartGame(); }))
 		.OnResume(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
 		.OnQuit(FSimpleDelegate::CreateWeakLambda(this, [this]()
 			{
@@ -217,6 +233,24 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		PC->SetInputMode(InputMode);
 	}
+}
+
+void UGolmokMenuSubsystem::StartGame()
+{
+	CloseMenu();
+	UWorld* World = GetWorld();
+	if (!IsValid(World) || StartMap.IsEmpty())
+	{
+		return;
+	}
+	// Already there (PIE on the alley level, or travelled before): just play.
+	const FString Current = UWorld::RemovePIEPrefix(World->GetOutermost()->GetName());
+	if (Current == StartMap || !FPackageName::DoesPackageExist(StartMap))
+	{
+		return;
+	}
+	UE_LOG(LogTemp, Log, TEXT("menu: start -> %s"), *StartMap);
+	UGameplayStatics::OpenLevel(World, FName(*StartMap));
 }
 
 void UGolmokMenuSubsystem::CloseMenu()
