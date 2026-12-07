@@ -172,10 +172,10 @@ def ensure_props():
                 count += 1
             elif roll < 0.90:  # plant pot by the wall
                 bx, by = wx - sx * 35.0, wy - sy * 35.0
-                _part(eas, cyl, f"Prop_Pot_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 20.0), zero,
-                      unreal.Vector(0.45, 0.45, 0.40), mats["pot"])
-                _part(eas, cyl, f"Prop_Plant_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 70.0), zero,
-                      unreal.Vector(0.55, 0.55, 0.65), mats["plant"])
+                _part(eas, cyl, f"Prop_Pot_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 14.0), zero,
+                      unreal.Vector(0.30, 0.30, 0.28), mats["pot"])
+                _part(eas, cyl, f"Prop_Plant_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 48.0), zero,
+                      unreal.Vector(0.34, 0.34, 0.40), mats["plant"])
                 count += 2
     for n, (a, b) in enumerate(zip(pole_tops, pole_tops[1:])):
         for w, off in enumerate((-55.0, 0.0, 55.0)):  # three wires, spread along the cross arms
