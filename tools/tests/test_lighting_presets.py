@@ -41,8 +41,8 @@ WP04_PRESETS = {
                              fog_height_falloff=0.15, volumetric=False, exposure_bias=0.3),
     "clear_noon": dict(pitch=-62.0, yaw=180.0, lux=10.0, kelvin=5600.0, sky=1.0, fog=0.015,
                        fog_height_falloff=0.2, volumetric=False, exposure_bias=0.0),
-    "golden_evening": dict(pitch=-8.0, yaw=265.0, lux=4.0, kelvin=3600.0, sky=0.8, fog=0.05,
-                           fog_height_falloff=0.12, volumetric=True, exposure_bias=0.5),
+    "golden_evening": dict(pitch=-16.0, yaw=250.0, lux=6.0, kelvin=3000.0, sky=0.6, fog=0.02,
+                           fog_height_falloff=0.2, volumetric=True, exposure_bias=0.3),
     "night": dict(pitch=15.0, yaw=0.0, lux=0.0, kelvin=4000.0, sky=0.15, fog=0.03,
                   fog_height_falloff=0.2, volumetric=True, exposure_bias=-1.5),
 }  # fmt: skip
