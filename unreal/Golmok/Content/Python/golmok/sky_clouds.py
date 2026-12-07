@@ -6,32 +6,10 @@ import unreal
 
 CLOUD_LABEL = "GolmokClouds"
 CLOUD_FOLDER = "Lighting"
-LAYER_BOTTOM_KM = 1.5
-LAYER_HEIGHT_KM = 3.0
-CLOUD_PARENT = "/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud.m_SimpleVolumetricCloud"
-CLOUD_MI_DIR = "/Game/Golmok/Materials"
-CLOUD_MI_NAME = "MI_GolmokClouds"
-CLOUD_COVERAGE = 0.25  # engine default instance: -0.2 (an almost empty sky)
-CLOUD_DENSITY = 0.012  # engine default instance: 0.008
-
-
-def _cloud_material():
-    """Our instance of the engine cloud material with more coverage; values are rewritten on every call."""
-    path = f"{CLOUD_MI_DIR}/{CLOUD_MI_NAME}"
-    mel = unreal.MaterialEditingLibrary
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        mi = unreal.EditorAssetLibrary.load_asset(path)
-    else:
-        tools = unreal.AssetToolsHelpers.get_asset_tools()
-        mi = tools.create_asset(
-            CLOUD_MI_NAME, CLOUD_MI_DIR, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew()
-        )
-        mel.set_material_instance_parent(mi, unreal.load_object(None, CLOUD_PARENT))
-    mel.set_material_instance_scalar_parameter_value(mi, "Cloud_GlobalCoverage", CLOUD_COVERAGE)
-    mel.set_material_instance_scalar_parameter_value(mi, "Cloud_GlobalDensity", CLOUD_DENSITY)
-    mel.update_material_instance(mi)
-    unreal.EditorAssetLibrary.save_asset(path)
-    return mi
+LAYER_BOTTOM_KM = 5.0
+LAYER_HEIGHT_KM = 10.0
+# The engine's own instance: an instance of ours on the base material rendered no clouds at all (checked in PIE).
+CLOUD_MATERIAL = "/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst"
 
 
 def ensure_clouds():
@@ -48,6 +26,6 @@ def ensure_clouds():
     comp = cloud.get_component_by_class(unreal.VolumetricCloudComponent)
     comp.set_editor_property("layer_bottom_altitude", LAYER_BOTTOM_KM)
     comp.set_editor_property("layer_height", LAYER_HEIGHT_KM)
-    comp.set_editor_property("material", _cloud_material())
+    comp.set_editor_property("material", unreal.load_object(None, CLOUD_MATERIAL))
     unreal.log(f"sky_clouds: {'spawned' if created else 'updated'} '{cloud.get_actor_label()}'")
     return cloud

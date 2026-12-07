@@ -21,7 +21,8 @@ def test_import_calls_clouds_and_survives_their_failure():
     assert at < src.index("_remove_area_actors(area)", src.index("def run("))
 
 
-def test_clouds_use_our_instance_with_more_coverage():
+def test_clouds_use_the_engine_instance_and_layer():
     src = CLOUDS.read_text(encoding="utf-8")
-    assert "Cloud_GlobalCoverage" in src and "CLOUD_COVERAGE = 0.25" in src
-    assert 'set_editor_property("material", _cloud_material())' in src
+    assert "m_SimpleVolumetricCloud_Inst" in src
+    assert "LAYER_BOTTOM_KM = 5.0" in src and "LAYER_HEIGHT_KM = 10.0" in src
+    assert "MaterialInstanceConstantFactoryNew" not in src
