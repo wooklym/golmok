@@ -34,6 +34,6 @@ def test_shader_reads_as_many_rows_as_the_atlas_has():
     mod = _script()
     src = MATERIALS.read_text(encoding="utf-8")
     assert f"SIGN_ROWS = {len(mod.NAMES)}" in src
-    assert f"floor(nh * {len(mod.NAMES)}.0)" in src
+    assert f"+ nseed, {len(mod.NAMES)}.0)" in src
     assert "Texture2DSampleLevel(SignTex, SignTexSampler, suv, 0)" in src
     assert '"SignTex"' in src
