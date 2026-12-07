@@ -60,3 +60,10 @@ def test_lamp_body_parts_are_spawned():
 def test_basemap_import_calls_ensure_streetlights():
     # 가로등은 방금 불러온 지형을 향해 쏘므로 임포트 끝(레벨 저장 직전)에 부른다.
     assert "ensure_streetlights()" in BASEMAP.read_text(encoding="utf-8")
+
+
+def test_lamp_pole_blocks_player_and_head_glows():
+    src = NIGHT.read_text(encoding="utf-8")
+    assert 'set_collision_profile_name("BlockAll")' in src
+    assert "ECC_CAMERA" in src  # the camera boom must not bounce off poles
+    assert "MP_EMISSIVE_COLOR" in src and "StreetLightGlow_" in src

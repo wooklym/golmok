@@ -87,7 +87,7 @@ def _materials():
     return out
 
 
-def _part(eas, mesh, label, location, rotation, scale, material):
+def _part(eas, mesh, label, location, rotation, scale, material, collide=False):
     actor = eas.spawn_actor_from_class(unreal.StaticMeshActor, location, rotation)
     actor.set_actor_label(label)
     actor.set_folder_path(PROP_FOLDER)
@@ -97,7 +97,11 @@ def _part(eas, mesh, label, location, rotation, scale, material):
     comp.set_static_mesh(mesh)
     comp.set_material(0, material)
     comp.set_mobility(unreal.ComponentMobility.STATIC)
-    comp.set_collision_profile_name("NoCollision")
+    if collide:  # things that stand on the ground block the player, but never the camera boom
+        comp.set_collision_profile_name("BlockAll")
+        comp.set_collision_response_to_channel(unreal.CollisionChannel.ECC_CAMERA, unreal.CollisionResponseType.ECR_IGNORE)
+    else:
+        comp.set_collision_profile_name("NoCollision")
     actor.set_actor_scale3d(scale)
     return actor
 
@@ -153,7 +157,7 @@ def ensure_props():
             if i % POLE_EVERY == 0 and side == (1.0 if (i // POLE_EVERY) % 2 == 0 else -1.0):
                 px, py = wx - sx * 45.0, wy - sy * 45.0
                 _part(eas, cyl, f"Prop_Pole_{i:03d}", unreal.Vector(px, py, ground + POLE_HEIGHT_CM / 2.0), zero,
-                      unreal.Vector(0.28, 0.28, POLE_HEIGHT_CM / 100.0), mats["pole"])
+                      unreal.Vector(0.28, 0.28, POLE_HEIGHT_CM / 100.0), mats["pole"], collide=True)
                 _part(eas, cube, f"Prop_PoleArm_{i:03d}", unreal.Vector(px, py, ground + POLE_HEIGHT_CM - 60.0),
                       unreal.Rotator(0.0, 0.0, math.degrees(math.atan2(dy, dx)) + 90.0),
                       unreal.Vector(1.6, 0.08, 0.08), mats["pole"])
@@ -173,7 +177,7 @@ def ensure_props():
             elif roll < 0.90:  # plant pot by the wall
                 bx, by = wx - sx * 35.0, wy - sy * 35.0
                 _part(eas, cyl, f"Prop_Pot_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 14.0), zero,
-                      unreal.Vector(0.30, 0.30, 0.28), mats["pot"])
+                      unreal.Vector(0.30, 0.30, 0.28), mats["pot"], collide=True)
                 _part(eas, cyl, f"Prop_Plant_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 48.0), zero,
                       unreal.Vector(0.34, 0.34, 0.40), mats["plant"])
                 count += 2

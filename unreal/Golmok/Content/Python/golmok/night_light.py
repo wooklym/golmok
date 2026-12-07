@@ -85,6 +85,8 @@ LAMP_COLOR = (1.0, 0.78, 0.52)  # sodium warm
 LAMP_RADIUS_CM = 1400.0  # attenuation radius: the pools of light of neighbouring lamps meet
 LAMP_CONE_DEG = 70.0  # outer cone angle; the inner cone is half of it
 LAMP_OFFSET_CM = 180.0  # the pole stands this far to the side of the walk line, the arm reaches back over it
+LAMP_GLOW = (0.5, 0.39, 0.26)  # emissive of the lamp's light panel (the scene's light scale is low: sun 10 lux)
+GLOW_PATH = "/Game/Golmok/Materials/M_GolmokLampGlow"
 POLE_COLOR = (0.05, 0.055, 0.06)
 CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"
 CUBE = "/Engine/BasicShapes/Cube.Cube"
@@ -131,7 +133,23 @@ def _ground_z(world, x, y):
     return hit.to_tuple()[4].z if hit else None
 
 
-def _lamp_part(eas, mesh_path, label, location, scale, tag):
+def _glow_material():
+    """Unlit emissive material for the lamp's light panel (created once)."""
+    if unreal.EditorAssetLibrary.does_asset_exist(GLOW_PATH):
+        return unreal.EditorAssetLibrary.load_asset(GLOW_PATH)
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    mat = tools.create_asset("M_GolmokLampGlow", "/Game/Golmok/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    mel = unreal.MaterialEditingLibrary
+    col = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, 0)
+    col.set_editor_property("constant", unreal.LinearColor(LAMP_GLOW[0], LAMP_GLOW[1], LAMP_GLOW[2], 1.0))
+    mel.connect_material_property(col, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    mel.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_asset(GLOW_PATH)
+    return mat
+
+
+def _lamp_part(eas, mesh_path, label, location, scale, tag, material=None, collide=False):
     """One static-mesh piece of a lamp (engine basic shape, 100 cm units), tagged like the light."""
     actor = eas.spawn_actor_from_class(unreal.StaticMeshActor, location, unreal.Rotator(0.0, 0.0, 0.0))
     actor.set_actor_label(label)
@@ -141,7 +159,13 @@ def _lamp_part(eas, mesh_path, label, location, scale, tag):
     comp = actor.static_mesh_component
     comp.set_static_mesh(unreal.EditorAssetLibrary.load_asset(mesh_path))
     comp.set_mobility(unreal.ComponentMobility.STATIC)
-    comp.set_collision_profile_name("NoCollision")
+    if material is not None:
+        comp.set_material(0, material)
+    if collide:  # the pole blocks the player, but never the camera boom
+        comp.set_collision_profile_name("BlockAll")
+        comp.set_collision_response_to_channel(unreal.CollisionChannel.ECC_CAMERA, unreal.CollisionResponseType.ECR_IGNORE)
+    else:
+        comp.set_collision_profile_name("NoCollision")
     comp.set_editor_property("cast_shadow", False)
     actor.set_actor_scale3d(scale)
     return actor
@@ -163,6 +187,7 @@ def ensure_streetlights():
             eas.destroy_actor(old)
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     count = 0
+    glow = _glow_material()
     for i, spot in enumerate(lamp_positions()):
         x, y = float(spot["x"]), float(spot["y"])
         ground = _ground_z(world, x, y)
@@ -195,6 +220,7 @@ def ensure_streetlights():
             unreal.Vector(px, py, ground + LAMP_HEIGHT_CM / 2.0),
             unreal.Vector(0.12, 0.12, LAMP_HEIGHT_CM / 100.0),
             LAMP_TAG,
+            collide=True,
         )
         _lamp_part(
             eas,
@@ -211,6 +237,15 @@ def ensure_streetlights():
             unreal.Vector(x, y, ground + LAMP_HEIGHT_CM + 12.0),
             unreal.Vector(0.45, 0.22, 0.10),
             LAMP_TAG,
+        )
+        _lamp_part(
+            eas,
+            CUBE,
+            f"StreetLightGlow_{i:02d}",
+            unreal.Vector(x, y, ground + LAMP_HEIGHT_CM + 5.5),
+            unreal.Vector(0.36, 0.16, 0.03),
+            LAMP_TAG,
+            material=glow,
         )
         count += 1
     unreal.log(f"night_light: {count} street lamps in '{LAMP_FOLDER}'")
