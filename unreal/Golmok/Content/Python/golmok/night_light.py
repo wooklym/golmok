@@ -103,6 +103,19 @@ def lamp_positions():
         return []
 
 
+def walk_path():
+    """The walkable route (x, y) in cm: walk_path of discoveries.json, else the spots in order."""
+    path = os.path.join(unreal.Paths.project_config_dir(), "Golmok", "discoveries.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        pts = data.get("walk_path") or [[s["x"], s["y"]] for s in data["spots"]]
+        return [(float(p[0]), float(p[1])) for p in pts]
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as err:
+        unreal.log_warning(f"night_light: no walk path from {path}: {err}")
+        return []
+
+
 def _ground_z(world, x, y):
     """Ground height below (x, y) from a long downward line trace, or None when it hits nothing."""
     hit = unreal.SystemLibrary.line_trace_single(

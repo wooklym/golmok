@@ -1,7 +1,7 @@
 """Alley props (QA3-D): utility poles with sagging wires, wall air-conditioner units, gas pipes and
 plant pots along the walk line, built from engine basic shapes.
 
-The walk line is the polyline through the discovery spots (Config/Golmok/discoveries.json).  Every
+The walk line is walk_path of Config/Golmok/discoveries.json (the route the player can actually walk).  Every
 STEP_CM along it a horizontal trace to each side finds the nearest wall; props are put against that
 wall, so they follow the real building geometry.  Everything is tagged GolmokProp and rebuilt from
 scratch on every call (same seed, same result).
@@ -38,15 +38,17 @@ def walk_points(positions, step_cm=STEP_CM):
     """Points every step_cm along the polyline through positions, each with the unit direction of
     its segment: [(x, y, dx, dy), ...].  Pure (no unreal)."""
     out = []
+    carry = 0.0
     for (ax, ay), (bx, by) in zip(positions, positions[1:]):
         length = math.hypot(bx - ax, by - ay)
         if length < 1.0:
             continue
         dx, dy = (bx - ax) / length, (by - ay) / length
-        n = int(length // step_cm)
-        for k in range(n):
-            t = k * step_cm
+        t = carry
+        while t < length:
             out.append((ax + dx * t, ay + dy * t, dx, dy))
+            t += step_cm
+        carry = t - length
     return out
 
 
@@ -135,7 +137,7 @@ def ensure_props():
     zero = unreal.Rotator(0.0, 0.0, 0.0)
     count = 0
     pole_tops = []
-    positions = [(float(s["x"]), float(s["y"])) for s in night_light.lamp_positions()]
+    positions = night_light.walk_path()
     for i, (x, y, dx, dy) in enumerate(walk_points(positions)):
         ground = night_light._ground_z(world, x, y)
         if ground is None:

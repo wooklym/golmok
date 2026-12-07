@@ -564,7 +564,7 @@ void UGolmokDiscoverySubsystem::SpawnMarkers()
 		if (UStaticMeshComponent* Comp = Marker->GetStaticMeshComponent())
 		{
 			Comp->SetStaticMesh(Cylinder);
-			Comp->SetWorldScale3D(FVector(0.9f, 0.9f, 0.03f)); // Flat disc.
+			Comp->SetWorldScale3D(FVector(0.6f, 0.6f, 0.004f)); // Thin plate, not a pedestal.
 			Comp->SetMobility(EComponentMobility::Movable);
 			Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Comp->SetCastShadow(false);

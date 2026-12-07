@@ -44,6 +44,12 @@ def test_walk_points_zero_length():
     assert ns["walk_points"]([(0, 0), (0, 0)], 600) == []
 
 
+def test_walk_points_keeps_step_across_short_segments():
+    ns = _load_pure()
+    pts = ns["walk_points"]([(0.0, 0.0), (400.0, 0.0), (800.0, 0.0), (1300.0, 0.0)], 600.0)
+    assert [round(p[0]) for p in pts] == [0, 600, 1200]
+
+
 def test_sag_points_parabola():
     ns = _load_pure()
     pts = ns["sag_points"]((0, 0, 100), (600, 0, 100), 90, 6)
