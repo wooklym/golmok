@@ -408,15 +408,6 @@ void UGolmokWeatherSubsystem::StartTarget(EGolmokWeather Weather, double Intensi
 	{
 		FinishTransition(); // lands it and pushes the settled modifier exactly once
 	}
-
-	// QA2-A: "rain ... instant" (console, photo mode, captures) also lands the surface: wet at once, puddles when
-	// the rain is heavy enough to fill them. A transition still wets over wet_seconds.
-	if (bInstant && Weather == EGolmokWeather::Rain)
-	{
-		const double Puddle = NewIntensity > Config.Surface.PuddleMinIntensity ? NewIntensity : SurfaceNow.Puddle;
-		SurfaceNow = GolmokWeatherMath::ClampSurface(1.0, Puddle);
-		WriteMpc(/*bForce*/ true);
-	}
 }
 
 void UGolmokWeatherSubsystem::FinishTransition()
