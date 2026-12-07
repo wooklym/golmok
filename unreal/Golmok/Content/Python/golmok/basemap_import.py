@@ -329,6 +329,9 @@ def run(folder, area_name=None, level=None, spawn=None):
     if level and hasattr(unreal, "get_editor_subsystem") and hasattr(unreal, "SpotLight"):
         from . import night_light as _night_light  # street lamps need the terrain that was just imported
 
-        _night_light.ensure_streetlights()
+        try:
+            _night_light.ensure_streetlights()
+        except Exception as e:  # noqa: BLE001 - lamps are decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: street lamps failed: {e!r}")
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log(f"Basemap {area}: {len(imported)} actors placed. Attribution: {' / '.join(manifest['attribution'])}")

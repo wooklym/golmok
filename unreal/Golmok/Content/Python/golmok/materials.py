@@ -87,7 +87,7 @@ float bh = frac(sin(dot(float2(floor(bu), row), float2(12.9898, 78.233))) * 4375
 float3 brickCol = wall * lerp(0.92, 1.08, bh) * lerp(1.0, 0.72, joint);
 // Plaster: 0.5 m patches, +-5 %.
 float pn = frac(sin(dot(floor(float2(u, v) * 2.0), float2(39.346, 11.135))) * 24634.6345);
-float3 wallD = lerp(wall * lerp(0.95, 1.05, pn), brickCol, redWall);
+float3 wallD = lerp(wall * lerp(0.985, 1.015, pn), brickCol, redWall);
 // Grime: a dark band over the lowest 0.4 m and rain streaks under the sills.
 float groundBand = 1.0 - smoothstep(0.0, 0.4, v);
 float sn = frac(sin(floor(u / 0.1) * 91.7) * 4375.5);

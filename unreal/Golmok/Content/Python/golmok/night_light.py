@@ -105,8 +105,12 @@ def _ground_z(world, x, y):
         unreal.Vector(x, y, 50000.0),
         unreal.Vector(x, y, -50000.0),
         unreal.TraceTypeQuery.TRACE_TYPE_QUERY1,
+        True,
+        [],
+        unreal.DrawDebugTrace.NONE,
+        True,
     )
-    return hit.location.z if hit else None
+    return hit.to_tuple()[4].z if hit else None
 
 
 def ensure_streetlights():
@@ -122,8 +126,8 @@ def ensure_streetlights():
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     for old in eas.get_all_level_actors():
         if any(str(t) == LAMP_TAG for t in old.get_editor_property("tags")):
-            old.destroy_actor()
-    world = eas.get_editor_world()
+            eas.destroy_actor(old)
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     count = 0
     for i, spot in enumerate(lamp_positions()):
         x, y = float(spot["x"]), float(spot["y"])
@@ -141,12 +145,12 @@ def ensure_streetlights():
 
         comp = lamp.get_component_by_class(unreal.SpotLightComponent)
         comp.set_mobility(unreal.ComponentMobility.MOVABLE)
-        comp.set_light_units(unreal.LightUnits.CANDELAS)
+        comp.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
         comp.set_intensity(LAMP_CANDELA)
         comp.set_light_color(unreal.LinearColor(LAMP_COLOR[0], LAMP_COLOR[1], LAMP_COLOR[2], 1.0))
-        comp.set_attenuation_radius(LAMP_RADIUS_CM)
-        comp.set_outer_cone_angle(LAMP_CONE_DEG)
-        comp.set_inner_cone_angle(LAMP_CONE_DEG / 2.0)
+        comp.set_editor_property("attenuation_radius", LAMP_RADIUS_CM)
+        comp.set_editor_property("outer_cone_angle", LAMP_CONE_DEG)
+        comp.set_editor_property("inner_cone_angle", LAMP_CONE_DEG / 2.0)
         comp.set_editor_property("cast_shadows", False)  # ten extra shadow passes are not worth the look
         count += 1
     unreal.log(f"night_light: {count} street lamps in '{LAMP_FOLDER}'")
