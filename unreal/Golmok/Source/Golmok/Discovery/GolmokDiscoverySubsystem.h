@@ -82,6 +82,8 @@ private:
 	/** QA3-E: toast line 1 ("새 발견 · <이름>") and line 2 (desc). */
 	FString ToastLine1;
 	FString ToastLine2;
+	/** QA4-C: "다음 ↗ <이름> 42 m" for the first unfound spot; empty when all are found. */
+	FString GuideLine;
 	/** Spot/proximity check runs only every 0.25 s of accumulated tick time. */
 	float CheckAccum = 0.f;
 

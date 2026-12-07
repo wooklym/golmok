@@ -196,6 +196,23 @@ void UGolmokDiscoverySubsystem::Tick(float DeltaTime)
 			}
 		}
 	}
+
+	// QA4-C: guide line to the first unfound spot: an arrow relative to the view, its name and the distance.
+	GuideLine.Reset();
+	for (const FGolmokDiscoverySpot& Spot : Spots)
+	{
+		if (Spot.bFound)
+		{
+			continue;
+		}
+		const FVector2D To = Spot.Pos - PawnXY;
+		const float ToYaw = FMath::RadiansToDegrees(FMath::Atan2(To.Y, To.X));
+		const float Rel = FRotator::NormalizeAxis(ToYaw - PC->GetControlRotation().Yaw);
+		static const TCHAR* Arrows[8] = {TEXT("↑"), TEXT("↗"), TEXT("→"), TEXT("↘"), TEXT("↓"), TEXT("↙"), TEXT("←"), TEXT("↖")};
+		const int32 Index = (FMath::RoundToInt(Rel / 45.f) % 8 + 8) % 8;
+		GuideLine = FString::Printf(TEXT("다음 %s %s %d m"), Arrows[Index], *Spot.Name, FMath::RoundToInt(To.Size() / 100.f));
+		break;
+	}
 }
 
 TStatId UGolmokDiscoverySubsystem::GetStatId() const
@@ -363,9 +380,10 @@ void UGolmokDiscoverySubsystem::EnsureWidget()
 				{
 					return FText::GetEmpty();
 				}
-				return FText::FromString(FString::Printf(TEXT("발견 %d/%d"), Self->GetFoundCount(), Self->GetTotalCount()));
+				return FText::FromString(FString::Printf(TEXT("발견 %d/%d\n%s"), Self->GetFoundCount(), Self->GetTotalCount(), *Self->GuideLine));
 			})
 		.Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
+		.Justification(ETextJustify::Right)
 		.ColorAndOpacity(FLinearColor(1.f, 1.f, 1.f, 0.8f))
 		.ShadowOffset(FVector2D(1.f, 1.f))
 		.ShadowColorAndOpacity(FLinearColor::Black);
@@ -595,7 +613,7 @@ void UGolmokDiscoverySubsystem::SpawnMarkers()
 				{
 					LightComp->SetIntensityUnits(ELightUnits::Candelas);
 					LightComp->SetIntensity(MarkerLightCd);
-					LightComp->SetAttenuationRadius(500.f);
+					LightComp->SetAttenuationRadius(700.f);
 				}
 				Spot.MarkerLight = Light;
 			}
