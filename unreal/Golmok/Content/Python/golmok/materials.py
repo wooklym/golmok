@@ -10,7 +10,8 @@ M_BasemapFacade reads the vertex data written by golmok-basemap:
                 VertexColor node the bytes / 255 without decoding, so the shader converts sRGB to linear;
                 without it the walls came out pale (brick 150,72,58 showed as 202,145,131, greys near white).
 It draws window bays per floor, shop fronts on commercial ground floors and a concrete roof, so the
-LOD1 boxes read as buildings at a distance (D-004).
+LOD1 boxes read as buildings at a distance (D-004). At night a hash-picked share of the windows lights
+up (FACADE_EMISSIVE_HLSL -> Emissive Color, QA1-N) and the windows get frames and sills.
 """
 
 import unreal
@@ -50,10 +51,78 @@ float office = step(2.5, cat) * step(cat, 3.5);
 win = max(win, office * step(0.05, fu) * step(fu, 0.95) * step(0.15, fv) * step(fv, 0.92));
 float storeyVar = 0.92 + 0.08 * frac(sin(storey * 17.31 + u * 0.013) * 43758.5453);
 float3 wall = tintc * storeyVar;
+// window frame (QA1-N): 6 % inset band of the window rect is the frame, a 4 %-of-storey band right
+// below the window is the sill. The rect follows the category the same way the win steps above do.
+float lo = 0.22;
+float hi = 0.78;
+float vlo = 0.32;
+float vhi = 0.82;
+if (office > 0.5)
+{
+    lo = 0.05;
+    hi = 0.95;
+    vlo = 0.15;
+    vhi = 0.92;
+}
+if (commercial > 0.5 && storey < 0.5)
+{
+    lo = 0.06;
+    hi = 0.94;
+    vlo = 0.04;
+    vhi = 0.86;
+}
+float inWin = step(lo, fu) * step(fu, hi) * step(vlo, fv) * step(fv, vhi);
+float dU = min(fu - lo, hi - fu) / (hi - lo);
+float dV = min(fv - vlo, vhi - fv) / (vhi - vlo);
+float frame = inWin * max(step(dU, 0.06), step(dV, 0.06));
+float sill = step(lo, fu) * step(fu, hi) * step(vlo - 0.04, fv) * step(fv, vlo);
 float3 glass = float3(0.035, 0.045, 0.055);
 float3 color = lerp(wall, glass, win);
+color = lerp(color, wall * 1.15, sill);
+color = lerp(color, wall * 0.55, frame);
 float rough = lerp(0.85, 0.08, win);
+rough = lerp(rough, 0.6, frame);
 return float4(color, rough);
+"""
+
+WINDOW_EMISSIVE_NITS = 6.0  # base brightness of a lit window, baked into the shader text below
+
+FACADE_EMISSIVE_HLSL = r"""
+float cat = UV1.y;
+if (cat > 99.5)
+{
+    return float3(0, 0, 0);
+}
+float fh = max(UV1.x, 2.4);
+float u = UV0.x;
+float v = UV0.y;
+float storey = floor(v / fh);
+float fv = frac(v / fh);
+float bay = 2.8;
+float fu = frac(u / bay);
+float win = step(0.22, fu) * step(fu, 0.78) * step(0.32, fv) * step(fv, 0.82);
+float commercial = step(1.5, cat) * step(cat, 2.5);
+if (commercial > 0.5 && storey < 0.5)
+{
+    win = step(0.06, fu) * step(fu, 0.94) * step(0.04, fv) * step(fv, 0.86);
+}
+float office = step(2.5, cat) * step(cat, 3.5);
+win = max(win, office * step(0.05, fu) * step(fu, 0.95) * step(0.15, fv) * step(fv, 0.92));
+if (win < 0.5)
+{
+    return float3(0, 0, 0);
+}
+// Tint is only a hash seed here (per-building night-light pattern), never a colour.
+float shopG = commercial * step(storey, 0.5);
+float tintSeed = dot(Tint.rgb, float3(21.71, 13.17, 37.13));
+float2 wcell = float2(floor(u / bay), storey);
+float h1 = frac(sin(dot(wcell, float2(12.9898, 78.233)) + tintSeed) * 43758.5453);
+float h2 = frac(sin(dot(wcell, float2(39.346, 11.135)) + tintSeed) * 24634.6345);
+float h3 = frac(sin(dot(wcell, float2(73.126, 57.221)) + tintSeed) * 13285.1927);
+float litShare = lerp(0.35, 0.75, shopG);
+float nits = 6.0 * (0.5 + 0.5 * h3) * lerp(1.0, 2.0, shopG);  // 6.0 = WINDOW_EMISSIVE_NITS
+float3 lamp = lerp(float3(0.80, 0.90, 1.0), float3(1.0, 0.72, 0.42), step(h2, 0.7));
+return lamp * (step(h1, litShare) * nits);
 """
 
 
@@ -117,6 +186,16 @@ def build_facade_material(overwrite=False):
     mel.connect_material_expressions(custom, "", alpha, "")
     mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+    emissive = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -550, 320)
+    emissive.set_editor_property("code", FACADE_EMISSIVE_HLSL)
+    emissive.set_editor_property("description", "GolmokFacadeEmissive")
+    emissive.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    emissive.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint")])
+    mel.connect_material_expressions(uv0, "", emissive, "UV0")
+    mel.connect_material_expressions(uv1, "", emissive, "UV1")
+    mel.connect_material_expressions(tint, "", emissive, "Tint")
+    mel.connect_material_property(emissive, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     # Basemap buildings are Nanite; without the saved usage flag the material fails outside the editor.
     mat.set_editor_property("used_with_nanite", True)
 
