@@ -78,6 +78,11 @@ def test_emissive_window_has_gradient_and_curtain():
     assert "lerp(1.0, 0.35, curtain)" in code  # 40 % of lit windows: one half at 0.35x
 
 
+def test_shop_window_shade_is_pinned():
+    # QA2-A: display-window dimming (lower 35 %) and thin mullions, shop floors only.
+    assert "float shopShade =" in _const("FACADE_EMISSIVE_HLSL").value
+
+
 def test_terrain_hlsl_is_a_string_constant_with_folded_hashes():
     node = _const("TERRAIN_HLSL")
     assert isinstance(node, ast.Constant) and isinstance(node.value, str)

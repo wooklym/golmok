@@ -148,7 +148,7 @@ float h1 = frac(sin(dot(wcell, float2(12.9898, 78.233)) + tintSeed) * 43758.5453
 float h2 = frac(sin(dot(wcell, float2(39.346, 11.135)) + tintSeed) * 24634.6345);
 float h3 = frac(sin(dot(wcell, float2(73.126, 57.221)) + tintSeed) * 13285.1927);
 float litShare = lerp(0.35, 0.75, shopG);
-float nits = 0.02 * (0.5 + 0.5 * h3) * lerp(1.0, 2.0, shopG);  // 0.02 = WINDOW_EMISSIVE_NITS
+float nits = 0.02 * (0.5 + 0.5 * h3) * lerp(1.0, 1.2, shopG);  // 0.02 = WINDOW_EMISSIVE_NITS
 float3 lamp = lerp(float3(0.80, 0.90, 1.0), float3(1.0, 0.72, 0.42), step(h2, 0.7));
 // In-window variation (QA1-N2): vertical gradient over the window's own v-range (top 1.0, bottom 0.55),
 // and curtains - 40 % of lit windows have one half of the pane (picked by hash) at 0.35x brightness.
@@ -159,7 +159,10 @@ float fuN = (fu - lo) / (hi - lo);
 float leftHalf = step(h5, 0.5);
 float curtain = step(h4, 0.4) * (leftHalf * step(fuN, 0.5) + (1.0 - leftHalf) * step(0.5, fuN));
 float shade = grad * lerp(1.0, 0.35, curtain);
-return lamp * (step(h1, litShare) * nits * shade);
+// QA2-A: a shop window reads as a display window, not a flat lit box: the lower 35 % (counter, shelves) is dim,
+// and thin vertical mullions split the pane.
+float shopShade = lerp(1.0, lerp(1.0, 0.3, step((fv - vlo) / (vhi - vlo), 0.35)) * lerp(1.0, 0.15, step(frac(fuN * 4.0), 0.06)), shopG);
+return lamp * (step(h1, litShare) * nits * shade * shopShade);
 """
 
 TERRAIN_HLSL = r"""
