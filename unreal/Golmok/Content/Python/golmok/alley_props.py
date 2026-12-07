@@ -95,7 +95,7 @@ def _part(eas, mesh, label, location, rotation, scale, material):
     comp.set_static_mesh(mesh)
     comp.set_material(0, material)
     comp.set_mobility(unreal.ComponentMobility.STATIC)
-    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    comp.set_collision_profile_name("NoCollision")
     actor.set_actor_scale3d(scale)
     return actor
 
@@ -135,7 +135,8 @@ def ensure_props():
     zero = unreal.Rotator(0.0, 0.0, 0.0)
     count = 0
     pole_tops = []
-    for i, (x, y, dx, dy) in enumerate(walk_points(night_light.lamp_positions())):
+    positions = [(float(s["x"]), float(s["y"])) for s in night_light.lamp_positions()]
+    for i, (x, y, dx, dy) in enumerate(walk_points(positions)):
         ground = night_light._ground_z(world, x, y)
         if ground is None:
             continue

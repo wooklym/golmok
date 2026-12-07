@@ -128,7 +128,7 @@ def _lamp_part(eas, mesh_path, label, location, scale, tag):
     comp = actor.static_mesh_component
     comp.set_static_mesh(unreal.EditorAssetLibrary.load_asset(mesh_path))
     comp.set_mobility(unreal.ComponentMobility.STATIC)
-    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    comp.set_collision_profile_name("NoCollision")
     comp.set_editor_property("cast_shadow", False)
     actor.set_actor_scale3d(scale)
     return actor
