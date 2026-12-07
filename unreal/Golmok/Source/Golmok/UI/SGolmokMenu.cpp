@@ -121,13 +121,20 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	[
 		SNew(SBorder)
 			.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
-			.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.55f))
+			.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.35f))
 			[
 				SNew(SBox)
 					.HAlign(HAlign_Center)
 					.VAlign(VAlign_Center)
 					[
-						MenuBox
+						// QA4-D: an opaque-enough panel behind the menu, so the text never sits on the scene.
+						SNew(SBorder)
+							.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+							.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.86f))
+							.Padding(FMargin(72.f, 44.f))
+							[
+								MenuBox
+							]
 					]
 			]
 	];
