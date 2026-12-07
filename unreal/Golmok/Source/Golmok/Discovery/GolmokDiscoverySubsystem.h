@@ -5,6 +5,7 @@
 
 class SWidget;
 class UGameViewportClient;
+class AActor;
 
 /**
  * QA2-E: one walk-up "discovery spot" loaded from Config/Golmok/discoveries.json.
@@ -14,8 +15,14 @@ struct FGolmokDiscoverySpot
 {
 	FString Id;
 	FString Name;
+	/** QA3-E: one-line flavour text shown as the toast's second line. */
+	FString Desc;
 	FVector2D Pos = FVector2D::ZeroVector;
 	bool bFound = false;
+	/** QA3-E: floor marker disc (grey once found). */
+	TWeakObjectPtr<AActor> Marker;
+	/** QA3-E: warm point light above an unfound marker; destroyed on discovery. */
+	TWeakObjectPtr<AActor> MarkerLight;
 };
 
 /**
@@ -37,6 +44,9 @@ public:
 	virtual bool IsTickableWhenPaused() const override { return false; }
 	virtual TStatId GetStatId() const override;
 
+	/** QA3-E: strength (candelas) of the light above an unfound marker (marker_light_cd). */
+	float MarkerLightCd = 3.0f;
+
 	int32 GetFoundCount() const;
 	int32 GetTotalCount() const;
 	/** One-line console report: "discovery: 3/10 found: alley_gate first_bend ..." */
@@ -51,15 +61,27 @@ private:
 	void LoadSavedState();
 	/** Rewrite Saved/Golmok/discoveries_found.json as {"found": ["id", ...]} (never under automation). */
 	void SaveFoundState() const;
-	void ShowToast(const FString& SpotName);
+	void ShowToast(const FString& Line1, const FString& Line2, float Seconds);
 	/** Build the HUD widget once the viewport exists. No widget when Spots is empty. */
 	void EnsureWidget();
+	/**
+	 * QA3-E: place one floor disc per spot (line trace from Z=50000 down; a spot with no
+	 * floor hit is skipped) plus a warm point light above every unfound one. No-op under
+	 * automation. Called at world begin play and again after ResetFound.
+	 */
+	void SpawnMarkers();
+	/** QA3-E: destroy every spawned marker/light and clear the weak pointers. */
+	void DestroyMarkers();
 
 	TArray<FGolmokDiscoverySpot> Spots;
 	float RadiusCm = 700.f;
 	float ToastSeconds = 4.f;
 	float ToastRemaining = 0.f;
-	FString ToastName;
+	/** QA3-E: full toast duration, so the fade lambda can compute both ramps. */
+	float ToastTotal = 0.f;
+	/** QA3-E: toast line 1 ("새 발견 · <이름>") and line 2 (desc). */
+	FString ToastLine1;
+	FString ToastLine2;
 	/** Spot/proximity check runs only every 0.25 s of accumulated tick time. */
 	float CheckAccum = 0.f;
 

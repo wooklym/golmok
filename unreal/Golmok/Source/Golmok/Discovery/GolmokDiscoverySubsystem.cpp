@@ -1,21 +1,32 @@
 #include "Discovery/GolmokDiscoverySubsystem.h"
 
+#include "Discovery/GolmokDiscoverySubsystem.h"
+
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/PointLight.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Components/LightComponent.h"
+#include "Components/LocalLightComponent.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Photo/GolmokPhotoModeSubsystem.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Stats/Stats.h"
 #include "Styling/CoreStyle.h"
 #include "Styling/SlateTypes.h"
+#include "UI/GolmokMenuSubsystem.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SOverlay.h"
@@ -87,6 +98,7 @@ void UGolmokDiscoverySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	Super::OnWorldBeginPlay(InWorld);
 	LoadSpots();
 	LoadSavedState();
+	SpawnMarkers();
 }
 
 void UGolmokDiscoverySubsystem::Deinitialize()
@@ -98,6 +110,13 @@ void UGolmokDiscoverySubsystem::Deinitialize()
 	}
 	HudWidget.Reset();
 	ViewportWeak.Reset();
+
+	// QA3-E: the world tears its actors down itself — only drop our weak handles.
+	for (FGolmokDiscoverySpot& Spot : Spots)
+	{
+		Spot.Marker.Reset();
+		Spot.MarkerLight.Reset();
+	}
 
 	Super::Deinitialize();
 }
@@ -147,9 +166,34 @@ void UGolmokDiscoverySubsystem::Tick(float DeltaTime)
 		if (FVector2D::Distance(PawnXY, Spot.Pos) <= RadiusCm)
 		{
 			Spot.bFound = true;
-			ShowToast(Spot.Name);
+			ShowToast(FString::Printf(TEXT("새 발견 · %s"), *Spot.Name), Spot.Desc, ToastSeconds);
+
+			// QA3-E: put out the beacon and turn the marker disc grey.
+			if (AActor* Light = Spot.MarkerLight.Get())
+			{
+				Light->Destroy();
+			}
+			Spot.MarkerLight.Reset();
+			if (AStaticMeshActor* Marker = Cast<AStaticMeshActor>(Spot.Marker.Get()))
+			{
+				if (UStaticMeshComponent* Comp = Marker->GetStaticMeshComponent())
+				{
+					if (UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(Comp->GetMaterial(0)))
+					{
+						Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.25f, 0.25f, 0.25f));
+					}
+				}
+			}
+
 			SaveFoundState();
 			UE_LOG(LogTemp, Log, TEXT("discovery: found %s (%d/%d)"), *Spot.Id, GetFoundCount(), GetTotalCount());
+
+			// QA3-E: the last one in gets the completion toast instead of the spot toast.
+			if (GetTotalCount() > 0 && GetFoundCount() == GetTotalCount())
+			{
+				ShowToast(TEXT("연남동 골목을 모두 걸었다"),
+					FString::Printf(TEXT("발견 %d/%d"), GetFoundCount(), GetTotalCount()), 6.f);
+			}
 		}
 	}
 }
@@ -186,6 +230,11 @@ void UGolmokDiscoverySubsystem::LoadSpots()
 	{
 		ToastSeconds = static_cast<float>(Toast);
 	}
+	double MarkerCd = 0.0;
+	if (Root->TryGetNumberField(TEXT("marker_light_cd"), MarkerCd) && MarkerCd > 0.0)
+	{
+		MarkerLightCd = static_cast<float>(MarkerCd);
+	}
 
 	const TArray<TSharedPtr<FJsonValue>>* SpotArray = nullptr;
 	if (!Root->TryGetArrayField(TEXT("spots"), SpotArray))
@@ -203,6 +252,7 @@ void UGolmokDiscoverySubsystem::LoadSpots()
 		FGolmokDiscoverySpot Spot;
 		Obj->TryGetStringField(TEXT("id"), Spot.Id);
 		Obj->TryGetStringField(TEXT("name"), Spot.Name);
+		Obj->TryGetStringField(TEXT("desc"), Spot.Desc); // QA3-E: empty when the file has none.
 		double X = 0.0;
 		double Y = 0.0;
 		if (Obj->TryGetNumberField(TEXT("x"), X) && Obj->TryGetNumberField(TEXT("y"), Y))
@@ -283,10 +333,12 @@ void UGolmokDiscoverySubsystem::SaveFoundState() const
 	}
 }
 
-void UGolmokDiscoverySubsystem::ShowToast(const FString& SpotName)
+void UGolmokDiscoverySubsystem::ShowToast(const FString& Line1, const FString& Line2, float Seconds)
 {
-	ToastName = SpotName;
-	ToastRemaining = ToastSeconds;
+	ToastLine1 = Line1;
+	ToastLine2 = Line2;
+	ToastTotal = Seconds;
+	ToastRemaining = Seconds;
 }
 
 void UGolmokDiscoverySubsystem::EnsureWidget()
@@ -318,23 +370,94 @@ void UGolmokDiscoverySubsystem::EnsureWidget()
 		.ShadowOffset(FVector2D(1.f, 1.f))
 		.ShadowColorAndOpacity(FLinearColor::Black);
 
-	const TSharedRef<SWidget> Toast = SNew(STextBlock)
+	// QA3-E: fade alpha shared by both toast lines: 0→1 over the first 0.3 s,
+	// 1→0 over the last 0.8 s. SVerticalBox has no color attribute in 5.8, so the
+	// fade rides on each STextBlock's ColorAndOpacity instead.
+	const auto AlphaOf = [WeakThis]() -> float
+		{
+			const UGolmokDiscoverySubsystem* Self = WeakThis.Get();
+			float Alpha = 0.f;
+			if (Self && Self->ToastRemaining > 0.f)
+			{
+				const float FadeIn = FMath::Clamp((Self->ToastTotal - Self->ToastRemaining) / 0.3f, 0.f, 1.f);
+				const float FadeOut = FMath::Clamp(Self->ToastRemaining / 0.8f, 0.f, 1.f);
+				Alpha = FMath::Min(FadeIn, FadeOut);
+			}
+			return Alpha;
+		};
+
+	// QA3-E: two-line toast — "새 발견 · <이름>" then the spot's desc.
+	const TSharedRef<SWidget> ToastText1 = SNew(STextBlock)
 		.Text_Lambda([WeakThis]()
 			{
 				const UGolmokDiscoverySubsystem* Self = WeakThis.Get();
-				return FText::FromString(Self ? Self->ToastName : FString());
+				return FText::FromString(Self ? Self->ToastLine1 : FString());
 			})
+		.Font(FCoreStyle::GetDefaultFontStyle("Bold", 34))
+		.ColorAndOpacity_Lambda([AlphaOf]()
+			{
+				return FLinearColor(1.f, 1.f, 1.f, AlphaOf());
+			})
+		.ShadowOffset(FVector2D(1.f, 1.f))
+		.ShadowColorAndOpacity(FLinearColor::Black);
+
+	const TSharedRef<SWidget> ToastText2 = SNew(STextBlock)
+		.Text_Lambda([WeakThis]()
+			{
+				const UGolmokDiscoverySubsystem* Self = WeakThis.Get();
+				return FText::FromString(Self ? Self->ToastLine2 : FString());
+			})
+		.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
+		.ColorAndOpacity_Lambda([AlphaOf]()
+			{
+				return FLinearColor(1.f, 1.f, 1.f, AlphaOf() * 0.85f);
+			})
+		.ShadowOffset(FVector2D(1.f, 1.f))
+		.ShadowColorAndOpacity(FLinearColor::Black);
+
+	// QA3-E: the two-line block shows while the toast timer runs; the fade itself
+	// is on the text colors (AlphaOf above). Widget attributes precede slots.
+	const TSharedRef<SWidget> Toast = SNew(SVerticalBox)
 		.Visibility_Lambda([WeakThis]()
 			{
 				const UGolmokDiscoverySubsystem* Self = WeakThis.Get();
 				return (Self && Self->ToastRemaining > 0.f) ? EVisibility::Visible : EVisibility::Collapsed;
 			})
-		.Font(FCoreStyle::GetDefaultFontStyle("Bold", 34))
-		.ColorAndOpacity(FLinearColor::White)
-		.ShadowOffset(FVector2D(1.f, 1.f))
-		.ShadowColorAndOpacity(FLinearColor::Black);
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.HAlign(HAlign_Center)
+		[
+			ToastText1
+		]
+		+ SVerticalBox::Slot()
+		.AutoHeight()
+		.HAlign(HAlign_Center)
+		[
+			ToastText2
+		];
 
+	// QA3-E: hide the whole HUD while the menu or photo mode is up (a null
+	// subsystem means neither can be open — stay visible). Attribute precedes slots.
 	const TSharedRef<SOverlay> RootWidget = SNew(SOverlay)
+		.Visibility_Lambda([WeakThis]()
+			{
+				const UGolmokDiscoverySubsystem* Self = WeakThis.Get();
+				UWorld* World = Self ? Self->GetWorld() : nullptr;
+				if (IsValid(World))
+				{
+					const UGolmokMenuSubsystem* Menu = World->GetSubsystem<UGolmokMenuSubsystem>();
+					if (Menu && Menu->IsMenuOpen())
+					{
+						return EVisibility::Collapsed;
+					}
+					const UGolmokPhotoModeSubsystem* Photo = World->GetSubsystem<UGolmokPhotoModeSubsystem>();
+					if (Photo && Photo->IsActive())
+					{
+						return EVisibility::Collapsed;
+					}
+				}
+				return EVisibility::HitTestInvisible;
+			})
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Right)
 		.VAlign(VAlign_Top)
@@ -350,7 +473,6 @@ void UGolmokDiscoverySubsystem::EnsureWidget()
 			Toast
 		];
 
-	RootWidget->SetVisibility(EVisibility::HitTestInvisible);
 	Viewport->AddViewportWidgetContent(RootWidget, 500); // Below the menu (1000).
 	HudWidget = RootWidget;
 	ViewportWeak = Viewport;
@@ -396,6 +518,108 @@ FString UGolmokDiscoverySubsystem::Describe() const
 	return Out;
 }
 
+void UGolmokDiscoverySubsystem::SpawnMarkers()
+{
+	if (GIsAutomationTesting)
+	{
+		return; // Headless tests: no actors.
+	}
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+
+	UStaticMesh* Cylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (!Cylinder)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("discovery: cannot load /Engine/BasicShapes/Cylinder — no markers this run."));
+		return;
+	}
+	UMaterialInterface* BaseMaterial =
+		LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+
+	for (FGolmokDiscoverySpot& Spot : Spots)
+	{
+		// Find the floor under the spot; a spot over nothing gets no marker.
+		FHitResult Hit;
+		const FVector TraceStart(Spot.Pos.X, Spot.Pos.Y, 50000.f);
+		const FVector TraceEnd(Spot.Pos.X, Spot.Pos.Y, -50000.f);
+		FCollisionQueryParams QueryParams(TEXT("GolmokDiscoveryMarkerTrace"));
+		if (!World->LineTraceSingleByChannel(Hit, TraceStart, TraceEnd, ECC_Visibility, QueryParams))
+		{
+			continue;
+		}
+		const FVector MarkerLoc(Spot.Pos.X, Spot.Pos.Y, Hit.Location.Z + 2.f);
+
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+		AStaticMeshActor* Marker = World->SpawnActor<AStaticMeshActor>(
+			AStaticMeshActor::StaticClass(), MarkerLoc, FRotator::ZeroRotator, SpawnParams);
+		if (!Marker)
+		{
+			continue;
+		}
+		if (UStaticMeshComponent* Comp = Marker->GetStaticMeshComponent())
+		{
+			Comp->SetStaticMesh(Cylinder);
+			Comp->SetWorldScale3D(FVector(0.9f, 0.9f, 0.03f)); // Flat disc.
+			Comp->SetMobility(EComponentMobility::Movable);
+			Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Comp->SetCastShadow(false);
+			if (BaseMaterial)
+			{
+				UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(BaseMaterial, Marker);
+				Mid->SetVectorParameterValue(TEXT("Color"), Spot.bFound
+						? FLinearColor(0.25f, 0.25f, 0.25f)
+						: FLinearColor(1.0f, 0.72f, 0.25f));
+				Comp->SetMaterial(0, Mid);
+			}
+		}
+		Spot.Marker = Marker;
+
+		if (!Spot.bFound)
+		{
+			// Warm beacon 120 cm above an unfound marker; put out on discovery.
+			const FVector LightLoc = MarkerLoc + FVector(0.f, 0.f, 120.f);
+			APointLight* Light = World->SpawnActor<APointLight>(
+				APointLight::StaticClass(), LightLoc, FRotator::ZeroRotator, SpawnParams);
+			if (Light)
+			{
+				Light->SetLightColor(FLinearColor(1.0f, 0.75f, 0.4f));
+				Light->SetCastShadows(false);
+				// UE 5.8: SetIntensityUnits/SetAttenuationRadius are on
+				// ULocalLightComponent, not ULightComponent.
+				if (ULocalLightComponent* LightComp = Cast<ULocalLightComponent>(Light->GetLightComponent()))
+				{
+					LightComp->SetIntensityUnits(ELightUnits::Candelas);
+					LightComp->SetIntensity(MarkerLightCd);
+					LightComp->SetAttenuationRadius(500.f);
+				}
+				Spot.MarkerLight = Light;
+			}
+		}
+	}
+}
+
+void UGolmokDiscoverySubsystem::DestroyMarkers()
+{
+	for (FGolmokDiscoverySpot& Spot : Spots)
+	{
+		if (AActor* Light = Spot.MarkerLight.Get())
+		{
+			Light->Destroy();
+		}
+		if (AActor* Marker = Spot.Marker.Get())
+		{
+			Marker->Destroy();
+		}
+		Spot.Marker.Reset();
+		Spot.MarkerLight.Reset();
+	}
+}
+
 void UGolmokDiscoverySubsystem::ResetFound()
 {
 	for (FGolmokDiscoverySpot& Spot : Spots)
@@ -404,4 +628,8 @@ void UGolmokDiscoverySubsystem::ResetFound()
 	}
 	ToastRemaining = 0.f;
 	SaveFoundState();
+
+	// QA3-E: rebuild the markers so every disc is amber and every beacon lit again.
+	DestroyMarkers();
+	SpawnMarkers();
 }
