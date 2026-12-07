@@ -1,5 +1,6 @@
 #include "Sky/GolmokSkySubsystem.h"
 
+#include "Components/SkyAtmosphereComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -9,7 +10,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Stats/Stats.h"
 
-// QA6-D. Named namespace: this file is part of the unity build.
+// QA6-D, QA7-B. Named namespace: this file is part of the unity build.
 namespace GolmokSkyDetail
 {
 	constexpr float ClearCoverage = -0.2f;
@@ -17,6 +18,12 @@ namespace GolmokSkyDetail
 	constexpr float OvercastCoverage = 0.25f;
 	constexpr float RainCoverage = 0.3f;
 	constexpr float CoveragePerSecond = 0.25f;
+	constexpr float RainGreyness = 1.f;
+	constexpr float OvercastGreyness = 0.75f;
+	constexpr float OvercastPresetGreyness = 0.5f;
+	constexpr float GreyRayleigh = 0.004f;
+	constexpr float GreyMie = 0.03f;
+	constexpr float GreynessPerSecond = 0.5f;
 } // namespace GolmokSkyDetail
 
 bool UGolmokSkySubsystem::ShouldCreateSubsystem(UObject* Outer) const
@@ -42,6 +49,30 @@ float UGolmokSkySubsystem::TargetCoverage(EGolmokWeather Weather, float RainInte
 		return OvercastCoverage;
 	}
 	return bOvercastPreset ? OvercastPresetCoverage : ClearCoverage;
+}
+
+float UGolmokSkySubsystem::TargetGreyness(EGolmokWeather Weather, float RainIntensity, bool bOvercastPreset)
+{
+	using namespace GolmokSkyDetail;
+	if (Weather == EGolmokWeather::Rain || RainIntensity > 0.01f)
+	{
+		return RainGreyness;
+	}
+	if (Weather == EGolmokWeather::Overcast)
+	{
+		return OvercastGreyness;
+	}
+	return bOvercastPreset ? OvercastPresetGreyness : 0.f;
+}
+
+float UGolmokSkySubsystem::RayleighFor(const float BaseScale, const float InGreyness)
+{
+	return FMath::Lerp(BaseScale, FMath::Min(BaseScale, GolmokSkyDetail::GreyRayleigh), FMath::Clamp(InGreyness, 0.f, 1.f));
+}
+
+float UGolmokSkySubsystem::MieFor(const float BaseScale, const float InGreyness)
+{
+	return FMath::Lerp(BaseScale, FMath::Max(BaseScale, GolmokSkyDetail::GreyMie), FMath::Clamp(InGreyness, 0.f, 1.f));
 }
 
 void UGolmokSkySubsystem::Tick(float DeltaTime)
@@ -73,6 +104,16 @@ void UGolmokSkySubsystem::Tick(float DeltaTime)
 				UE_LOG(LogGolmok, Log, TEXT("GolmokSky: cloud coverage now follows the weather (%s)"), *Base->GetName());
 			}
 		}
+		TActorIterator<ASkyAtmosphere> AtmoIt(World);
+		if (CloudMid && AtmoIt)
+		{
+			Atmosphere = AtmoIt->FindComponentByClass<USkyAtmosphereComponent>();
+			if (Atmosphere)
+			{
+				BaseRayleigh = Atmosphere->RayleighScatteringScale;
+				BaseMie = Atmosphere->MieScatteringScale;
+			}
+		}
 		if (!CloudMid)
 		{
 			return;
@@ -89,6 +130,18 @@ void UGolmokSkySubsystem::Tick(float DeltaTime)
 	if (bFirstValue || !FMath::IsNearlyEqual(Before, Coverage, 0.0005f))
 	{
 		CloudMid->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), Coverage);
+	}
+	if (Atmosphere)
+	{
+		const float GreyTarget = Weather ? TargetGreyness(Weather->GetTargetWeather(), Weather->GetRainIntensity(), bOvercastPreset)
+										 : TargetGreyness(EGolmokWeather::Clear, 0.f, bOvercastPreset);
+		const float GreyBefore = Greyness;
+		Greyness = bFirstValue ? GreyTarget : FMath::FInterpConstantTo(Greyness, GreyTarget, DeltaTime, GreynessPerSecond);
+		if (bFirstValue || !FMath::IsNearlyEqual(GreyBefore, Greyness, 0.0005f))
+		{
+			Atmosphere->SetRayleighScatteringScale(RayleighFor(BaseRayleigh, Greyness));
+			Atmosphere->SetMieScatteringScale(MieFor(BaseMie, Greyness));
+		}
 	}
 	bFirstValue = false;
 }

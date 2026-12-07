@@ -21,6 +21,13 @@ bool FGolmokSkyCoverageTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("overcast weather closes it further"), Overcast > ClearOvercastPreset);
 	TestTrue(TEXT("rain has the most cloud"), Rain >= Overcast);
 	TestEqual(TEXT("rain still falling keeps the rain sky"), RainEnding, Rain);
+	// QA7-B: the atmosphere greys with the same weather.
+	TestEqual(TEXT("clear day keeps the level's blue sky"), UGolmokSkySubsystem::TargetGreyness(EGolmokWeather::Clear, 0.f, false), 0.f);
+	TestEqual(TEXT("rain is fully grey"), UGolmokSkySubsystem::TargetGreyness(EGolmokWeather::Rain, 1.f, false), 1.f);
+	TestTrue(TEXT("overcast is between"), UGolmokSkySubsystem::TargetGreyness(EGolmokWeather::Overcast, 0.f, false) > UGolmokSkySubsystem::TargetGreyness(EGolmokWeather::Clear, 0.f, true));
+	TestEqual(TEXT("greyness 0 keeps the Rayleigh scale"), UGolmokSkySubsystem::RayleighFor(0.0331f, 0.f), 0.0331f);
+	TestTrue(TEXT("rain cuts Rayleigh (less blue)"), UGolmokSkySubsystem::RayleighFor(0.0331f, 1.f) < 0.006f);
+	TestTrue(TEXT("rain raises Mie (haze)"), UGolmokSkySubsystem::MieFor(0.003996f, 1.f) > 0.02f);
 	return true;
 }
 
