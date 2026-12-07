@@ -134,6 +134,11 @@ void UGolmokFootstepComponent::TriggerFootstep(bool bLanding)
 		Set = ResolveSurfaceSet(Config, Surface,
 			Hit.GetActor() && Hit.GetActor()->ActorHasTag(TEXT("Course/Stairs")), &Diagnostic);
 	}
+	// QA7-E: the corner shop's floor (tag GolmokShopFloor, golmok/corner_shop.py) sounds like an indoor floor.
+	if (Hit.GetActor() && Hit.GetActor()->ActorHasTag(TEXT("GolmokShopFloor")))
+	{
+		Set = TEXT("tile");
+	}
 	Audio->PlayFootstep(Set, bLanding);
 }
 
