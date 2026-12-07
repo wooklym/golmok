@@ -265,9 +265,13 @@ def run(folder, area_name=None, level=None, spawn=None):
     if level:
         _open_level(level)
         from . import night_light  # late import, like _open_level does with setup_dev_level
+        from . import rain_screen  # late import, like night_light above
 
         if hasattr(unreal, "get_editor_subsystem"):  # headless test stubs have no editor subsystems
             night_light.ensure_moon()
+
+        if hasattr(unreal, "get_editor_subsystem"):  # headless test stubs have no editor subsystems
+            rain_screen.ensure_rain_screen()
     _remove_area_actors(area)
     facade = materials.build_facade_material(overwrite=True)  # always the current FACADE_HLSL
     try:

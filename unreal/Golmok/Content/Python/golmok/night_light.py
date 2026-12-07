@@ -51,6 +51,13 @@ def ensure_moon():
     comp.set_editor_property("atmosphere_sun_light", True)
     # Second atmosphere light: the sky keeps its own sun index for the day sun.
     comp.set_editor_property("atmosphere_sun_light_index", 1)
+    # QA2-B: the day sun wins forward shading (translucency, water); without a priority UE prints
+    # "multiple directional lights are competing" on screen.
+    comp.set_editor_property("forward_shading_priority", 0)
+    for other in eas.get_all_level_actors():
+        if isinstance(other, unreal.DirectionalLight) and other is not moon:
+            other_comp = other.get_component_by_class(unreal.DirectionalLightComponent)
+            other_comp.set_editor_property("forward_shading_priority", 1)
     moon.set_actor_rotation(unreal.Rotator(0.0, MOON_PITCH, MOON_YAW), False)
 
     # Never tagged: a GolmokLighting tag would make the time-of-day code drive it as the sun.
