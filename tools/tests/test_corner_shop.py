@@ -78,3 +78,10 @@ def test_discovery_spot_stands_in_front_of_the_shop():
     shop = next(s for s in spots if s["id"] == "corner_shop")
     assert ns["SHOP_X0"] < shop["x"] < ns["SHOP_X0"] + ns["WIDTH"]
     assert ns["SHOP_Y0"] - 400.0 < shop["y"] < ns["SHOP_Y0"]  # outside, in front of the south wall
+
+
+def test_floor_carries_the_tag_the_game_looks_for():
+    src = SHOP.read_text(encoding="utf-8")
+    cpp = (REPO / "unreal/Golmok/Source/Golmok/Shop/GolmokShopSubsystem.cpp").read_text(encoding="utf-8")
+    assert 'FLOOR_TAG = "GolmokShopFloor"' in src
+    assert 'TEXT("GolmokShopFloor")' in cpp

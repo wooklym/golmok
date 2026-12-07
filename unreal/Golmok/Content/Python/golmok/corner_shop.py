@@ -14,6 +14,7 @@ from . import night_light
 
 SHOP_TAG = "GolmokShop"
 SHOP_FOLDER = "Props/Shop"
+FLOOR_TAG = "GolmokShopFloor"  # UGolmokShopSubsystem finds the room by this tag
 SHOP_X0 = -7000.0  # south-west corner of the shop in level cm (the lot was probed: open, flat terrain)
 SHOP_Y0 = 11500.0
 WIDTH = 900.0  # along +x
@@ -21,7 +22,7 @@ DEPTH = 700.0  # along +y
 HEIGHT = 300.0
 WALL = 15.0
 SEED = 20261209
-LIGHT_CANDELA = 22.0
+LIGHT_CANDELA = 8.0
 LIGHT_RADIUS_CM = 900.0
 LIGHT_COLOR = (1.0, 0.80, 0.58)
 CUBE = "/Engine/BasicShapes/Cube.Cube"
@@ -171,7 +172,7 @@ def ensure_shop():
         )
         actor.set_actor_label(f"Shop_{p['label']}")
         actor.set_folder_path(SHOP_FOLDER)
-        actor.set_editor_property("tags", tags)
+        actor.set_editor_property("tags", tags + [unreal.Name(FLOOR_TAG)] if p["label"] == "Floor" else tags)
         comp = actor.static_mesh_component
         comp.set_static_mesh(meshes[p["shape"]])
         comp.set_material(0, mats[p["color"]])
