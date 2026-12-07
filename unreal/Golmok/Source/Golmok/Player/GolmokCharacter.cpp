@@ -17,6 +17,8 @@
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+// [QA3-B hook]
+#include "Camera/PlayerCameraManager.h"
 
 AGolmokCharacter::AGolmokCharacter()
 {
@@ -62,6 +64,12 @@ AGolmokCharacter::AGolmokCharacter()
 	FollowCamera->SetFieldOfView(80.f);
 
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -92.f), FRotator(0.f, -90.f, 0.f));
+	// [QA3-B hook] walking-game feel: the camera eases into turns, the character eases into and out of a walk.
+	CameraBoom->bEnableCameraRotationLag = true;
+	CameraBoom->CameraRotationLagSpeed = 16.f;
+	GetCharacterMovement()->MaxAcceleration = 1200.f;
+	GetCharacterMovement()->BrakingDecelerationWalking = 1400.f;
+	// [/QA3-B hook]
 }
 
 void AGolmokCharacter::PostInitializeComponents()
@@ -168,6 +176,30 @@ void AGolmokCharacter::EnsureInputAssets()
 
 	Context->MapKey(RunAction, EKeys::LeftShift);
 	Context->MapKey(RunAction, EKeys::Gamepad_LeftThumbstick);
+	// [QA3-B hook] gamepad feel: radial dead zones on both sticks; the look stick is degrees per second
+	// (scaled by frame time), so the turn speed no longer depends on the frame rate.
+	for (int32 Index = 0; Index < Context->GetMappings().Num(); ++Index)
+	{
+		FEnhancedActionKeyMapping& Mapping = Context->GetMapping(Index);
+		const bool bLookStick = Mapping.Key == EKeys::Gamepad_Right2D;
+		if (!bLookStick && Mapping.Key != EKeys::Gamepad_Left2D)
+		{
+			continue;
+		}
+		UInputModifierDeadZone* DeadZone = NewObject<UInputModifierDeadZone>(Context);
+		DeadZone->LowerThreshold = 0.18f;
+		DeadZone->UpperThreshold = 0.95f;
+		DeadZone->Type = EDeadZoneType::Radial;
+		Mapping.Modifiers.Insert(DeadZone, 0);
+		if (bLookStick)
+		{
+			UInputModifierScalar* Speed = NewObject<UInputModifierScalar>(Context);
+			Speed->Scalar = FVector(150.0, 100.0, 1.0); // yaw, pitch in degrees per second at full tilt
+			Mapping.Modifiers.Add(Speed);
+			Mapping.Modifiers.Add(NewObject<UInputModifierScaleByDeltaTime>(Context));
+		}
+	}
+	// [/QA3-B hook]
 }
 
 void AGolmokCharacter::AddMappingContext() const
@@ -177,6 +209,13 @@ void AGolmokCharacter::AddMappingContext() const
 	{
 		return;
 	}
+	// [QA3-B hook] keep the view off the ground and out of the sky
+	if (PC->PlayerCameraManager)
+	{
+		PC->PlayerCameraManager->ViewPitchMin = -60.f;
+		PC->PlayerCameraManager->ViewPitchMax = 35.f;
+	}
+	// [/QA3-B hook]
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem =
 			ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
 	{
