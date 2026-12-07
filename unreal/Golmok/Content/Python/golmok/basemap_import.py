@@ -326,5 +326,9 @@ def run(folder, area_name=None, level=None, spawn=None):
     _set_geo_origin(manifest["origin"])
     if level:
         _place_player_start(area, spawn, spawn_cm)
+    if level and hasattr(unreal, "get_editor_subsystem") and hasattr(unreal, "SpotLight"):
+        from . import night_light as _night_light  # street lamps need the terrain that was just imported
+
+        _night_light.ensure_streetlights()
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log(f"Basemap {area}: {len(imported)} actors placed. Attribution: {' / '.join(manifest['attribution'])}")

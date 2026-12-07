@@ -41,3 +41,15 @@ def test_basemap_import_calls_ensure_moon_and_overwrites_terrain():
     src = BASEMAP.read_text(encoding="utf-8")
     assert "night_light.ensure_moon()" in src
     assert "build_terrain_material(overwrite=True)" in src
+
+
+def test_lamp_candela_above_moon_but_small():
+    # 가로등은 달보다 밝아야 밤에 보이지만, 프로젝트의 저조도 스케일 때문에 값은 작다(칸델라 6.0).
+    consts = _consts()
+    assert consts["LAMP_CANDELA"] == 6.0
+    assert consts["LAMP_CANDELA"] > consts["MOON_INTENSITY"]
+
+
+def test_basemap_import_calls_ensure_streetlights():
+    # 가로등은 방금 불러온 지형을 향해 쏘므로 임포트 끝(레벨 저장 직전)에 부른다.
+    assert "ensure_streetlights()" in BASEMAP.read_text(encoding="utf-8")
