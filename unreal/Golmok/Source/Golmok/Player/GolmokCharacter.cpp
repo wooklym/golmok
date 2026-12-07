@@ -264,8 +264,10 @@ void AGolmokCharacter::Move(const FInputActionValue& Value)
 void AGolmokCharacter::Look(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	AddControllerYawInput(Axis.X);
-	AddControllerPitchInput(Axis.Y);
+	// [QA7-D hook]
+	AddControllerYawInput(Axis.X * LookSensitivity);
+	AddControllerPitchInput(Axis.Y * LookSensitivity);
+	// [/QA7-D hook]
 }
 
 void AGolmokCharacter::StartRun()

@@ -88,4 +88,7 @@ private:
 public:
 	void SetMovementSpeeds(float InWalkSpeed, float InRunSpeed);
 	// [/WP-18 hook]
+	// [QA7-D hook] 메뉴 설정의 시점 감도(1 = 조정한 그대로). UGolmokMenuSubsystem 이 쓴다.
+	float LookSensitivity = 1.f;
+	// [/QA7-D hook]
 };
