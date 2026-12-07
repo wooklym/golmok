@@ -111,8 +111,9 @@ signCol = lerp(signCol, float3(0.08, 0.32, 0.14), step(0.67, sh));
 signCol = lerp(signCol, float3(0.80, 0.35, 0.05), step(0.84, sh));
 float sv = (fv - 0.86) / 0.14;
 // QA6-C: the letters are one row of the sign atlas (SignTex, SIGN_ROWS shop names), picked per bay.
-float nh = frac(sin(floor(u / bay) * 91.17 + 7.7) * 43758.5453);
-float srow = min(floor(nh * 16.0), 15.0);
+// QA7-C: neighbouring bays never share a name (7 is coprime with 16); the building's tint shifts the start.
+float nseed = floor(frac(dot(floor(Tint.rgb * 255.0 + 0.5), float3(0.2171, 0.1317, 0.3713))) * 16.0);
+float srow = fmod(abs(floor(u / bay)) * 7.0 + nseed, 16.0);
 float tu = (fu - 0.25) / 0.5;
 float tv = (sv - 0.08) / 0.84;
 float inText = step(0.0, tu) * step(tu, 1.0) * step(0.0, tv) * step(tv, 1.0);
@@ -123,7 +124,7 @@ float3 glass = float3(0.035, 0.045, 0.055);
 float3 color = lerp(wallD, glass, win);
 color = lerp(color, wall * 1.15, sill);
 color = lerp(color, wall * 0.55, frame);
-float rough = lerp(0.85, 0.08, win);
+float rough = lerp(0.85, 0.16, win);
 rough = lerp(rough, 0.6, frame);
 color = lerp(color, lerp(signCol, letterCol, letters), signBand);
 rough = lerp(rough, 0.35, signBand);
@@ -176,6 +177,27 @@ if (commercial > 0.5 && storey < 0.5)
     hi = 0.94;
     vlo = 0.04;
     vhi = 0.86;
+}
+// QA7-C: the sign band glows a little so shop names read at night (same band, colours and atlas row as FACADE_HLSL).
+float signBand = commercial * step(storey, 0.5) * step(0.86, fv) * step(0.03, fu) * step(fu, 0.97);
+if (signBand > 0.5)
+{
+    float sh = frac(sin(floor(u / bay) * 57.13 + 3.1) * 43758.5453);
+    float3 signCol = float3(0.55, 0.08, 0.06);
+    signCol = lerp(signCol, float3(0.06, 0.10, 0.35), step(0.17, sh));
+    signCol = lerp(signCol, float3(0.75, 0.60, 0.08), step(0.34, sh));
+    signCol = lerp(signCol, float3(0.85, 0.85, 0.82), step(0.50, sh));
+    signCol = lerp(signCol, float3(0.08, 0.32, 0.14), step(0.67, sh));
+    signCol = lerp(signCol, float3(0.80, 0.35, 0.05), step(0.84, sh));
+    float sv = (fv - 0.86) / 0.14;
+    float nseed = floor(frac(dot(floor(Tint.rgb * 255.0 + 0.5), float3(0.2171, 0.1317, 0.3713))) * 16.0);
+    float srow = fmod(abs(floor(u / bay)) * 7.0 + nseed, 16.0);
+    float tu = (fu - 0.25) / 0.5;
+    float tv = (sv - 0.08) / 0.84;
+    float inText = step(0.0, tu) * step(tu, 1.0) * step(0.0, tv) * step(tv, 1.0);
+    float letters = inText * Texture2DSampleLevel(SignTex, SignTexSampler, float2(tu, (srow + 1.0 - tv) / 16.0), 0).r;
+    float3 letterCol = lerp(float3(0.95, 0.95, 0.92), float3(0.08, 0.08, 0.08), step(0.45, dot(signCol, float3(0.333, 0.333, 0.333))));
+    return lerp(signCol, letterCol, letters) * 0.012;  // SIGN_EMISSIVE_NITS
 }
 if (win < 0.5)
 {
@@ -376,7 +398,8 @@ def build_facade_material(overwrite=False):
     emissive.set_editor_property("code", FACADE_EMISSIVE_HLSL)
     emissive.set_editor_property("description", "GolmokFacadeEmissive")
     emissive.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    emissive.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint")])
+    emissive.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint", "SignTex")])
+    mel.connect_material_expressions(sign, "", emissive, "SignTex")
     mel.connect_material_expressions(uv0, "", emissive, "UV0")
     mel.connect_material_expressions(uv1, "", emissive, "UV1")
     mel.connect_material_expressions(tint, "", emissive, "Tint")
