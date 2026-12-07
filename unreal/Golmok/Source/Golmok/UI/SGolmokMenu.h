@@ -11,6 +11,9 @@
  */
 enum class EGolmokMenuMode : uint8 { Title, Pause };
 
+/** QA7-D: a settings value that is a step, not a slider (quality level, fullscreen on/off). */
+DECLARE_DELEGATE_OneParam(FGolmokMenuStepChanged, int32);
+
 class SGolmokMenu : public SCompoundWidget
 {
 public:
@@ -22,9 +25,22 @@ public:
 		/** QA2-G: settings row — master volume (0..1). */
 		SLATE_ARGUMENT(float, InitialVolume)
 		SLATE_EVENT(FOnFloatValueChanged, OnVolumeChanged)
+		/** QA7-D: look sensitivity (0.3..2), picture quality (0..3), fullscreen (0/1), pause-only "back to title". */
+		SLATE_ARGUMENT(float, InitialSensitivity)
+		SLATE_EVENT(FOnFloatValueChanged, OnSensitivityChanged)
+		SLATE_ARGUMENT(int32, InitialQuality)
+		SLATE_EVENT(FGolmokMenuStepChanged, OnQualityChanged)
+		SLATE_ARGUMENT(bool, InitialFullscreen)
+		SLATE_EVENT(FGolmokMenuStepChanged, OnFullscreenChanged)
+		SLATE_EVENT(FSimpleDelegate, OnTitle)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
+
+	/** Pure: the label of a quality level 0..3 (out of range clamps). */
+	static FString QualityLabel(int32 Level);
+	/** Pure: the level after Level, wrapping 3 -> 0. */
+	static int32 NextQuality(int32 Level);
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
@@ -37,4 +53,11 @@ private:
 	FSimpleDelegate OnQuit;
 	// QA2-G
 	FOnFloatValueChanged OnVolumeChanged;
+	// QA7-D
+	FOnFloatValueChanged OnSensitivityChanged;
+	FGolmokMenuStepChanged OnQualityChanged;
+	FGolmokMenuStepChanged OnFullscreenChanged;
+	FSimpleDelegate OnTitle;
+	int32 Quality = 3;
+	bool bFullscreen = true;
 };

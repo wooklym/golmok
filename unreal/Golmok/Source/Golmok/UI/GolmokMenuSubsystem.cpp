@@ -7,13 +7,16 @@
 #include "Engine/EngineBaseTypes.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
+#include "Misc/ConfigCacheIni.h"
 #include "Misc/PackageName.h"
+#include "Player/GolmokCharacter.h"
 #include "Save/GolmokSaveSubsystem.h"
 #include "Stats/Stats.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
@@ -96,6 +99,12 @@ void UGolmokMenuSubsystem::ApplySettings()
 	if (FAudioDeviceHandle Device = World->GetAudioDevice())
 	{
 		Device->SetTransientPrimaryVolume(FMath::Clamp(MasterVolume, 0.0f, 1.0f));
+	}
+	// QA7-D
+	const APlayerController* PC = World->GetFirstPlayerController();
+	if (AGolmokCharacter* Character = PC ? Cast<AGolmokCharacter>(PC->GetPawn()) : nullptr)
+	{
+		Character->LookSensitivity = FMath::Clamp(LookSensitivity, 0.3f, 2.0f);
 	}
 }
 
@@ -211,6 +220,9 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 	TSharedRef<SGolmokMenu> Widget = SNew(SGolmokMenu)
 		.Mode(Mode)
 		.InitialVolume(MasterVolume)
+		.InitialSensitivity(LookSensitivity)
+		.InitialQuality(GEngine && GEngine->GetGameUserSettings() ? FMath::Clamp(GEngine->GetGameUserSettings()->GetOverallScalabilityLevel(), 0, 3) : 3)
+		.InitialFullscreen(GEngine && GEngine->GetGameUserSettings() ? GEngine->GetGameUserSettings()->GetFullscreenMode() != EWindowMode::Windowed : true)
 		.OnStart(FSimpleDelegate::CreateWeakLambda(this, [this]() { StartGame(); }))
 		.OnResume(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
 		.OnQuit(FSimpleDelegate::CreateWeakLambda(this, [this]()
@@ -223,7 +235,33 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 			{
 				MasterVolume = V;
 				ApplySettings();
-			}));
+			}))
+		.OnSensitivityChanged(FOnFloatValueChanged::CreateWeakLambda(this, [this](float V)
+			{
+				LookSensitivity = V;
+				ApplySettings();
+			}))
+		.OnQualityChanged(FGolmokMenuStepChanged::CreateWeakLambda(this, [](int32 Level)
+			{
+				if (UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+				{
+					Settings->SetOverallScalabilityLevel(FMath::Clamp(Level, 0, 3));
+					Settings->ApplyNonResolutionSettings();
+					Settings->SaveSettings();
+					UE_LOG(LogTemp, Log, TEXT("menu: quality -> %d"), Level);
+				}
+			}))
+		.OnFullscreenChanged(FGolmokMenuStepChanged::CreateWeakLambda(this, [](int32 bOn)
+			{
+				if (UGameUserSettings* Settings = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+				{
+					Settings->SetFullscreenMode(bOn ? EWindowMode::WindowedFullscreen : EWindowMode::Windowed);
+					Settings->ApplyResolutionSettings(false);
+					Settings->SaveSettings();
+					UE_LOG(LogTemp, Log, TEXT("menu: fullscreen -> %d"), bOn);
+				}
+			}))
+		.OnTitle(Mode == EGolmokMenuMode::Pause ? FSimpleDelegate::CreateWeakLambda(this, [this]() { BackToTitle(); }) : FSimpleDelegate());
 
 	Viewport->AddViewportWidgetContent(Widget, 1000);
 	MenuWidget = Widget;
@@ -264,6 +302,22 @@ void UGolmokMenuSubsystem::StartGame()
 	UGameplayStatics::OpenLevel(World, FName(*StartMap));
 }
 
+void UGolmokMenuSubsystem::BackToTitle()
+{
+	CloseMenu();
+	UWorld* World = GetWorld();
+	FString DefaultMap;
+	GConfig->GetString(TEXT("/Script/EngineSettings.GameMapsSettings"), TEXT("GameDefaultMap"), DefaultMap, GEngineIni);
+	DefaultMap = FPackageName::ObjectPathToPackageName(DefaultMap);
+	if (!IsValid(World) || DefaultMap.IsEmpty() || World->WorldType == EWorldType::PIE)
+	{
+		return; // PIE has no title level to go back to
+	}
+	GolmokMenuDetail::bTitleShownThisRun = false;
+	UE_LOG(LogTemp, Log, TEXT("menu: back to title -> %s"), *DefaultMap);
+	UGameplayStatics::OpenLevel(World, FName(*DefaultMap));
+}
+
 void UGolmokMenuSubsystem::CloseMenu()
 {
 	if (!bOpen)
@@ -284,6 +338,7 @@ void UGolmokMenuSubsystem::CloseMenu()
 	}
 	MenuWidget.Reset();
 	bOpen = false;
+	ApplySettings(); // QA7-D: the pawn may not have existed when the world began
 
 	UWorld* World = GetWorld();
 	if (!IsValid(World))

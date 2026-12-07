@@ -26,6 +26,10 @@ public:
 	UPROPERTY(Config)
 	float MasterVolume = 1.0f;
 
+	/** QA7-D: look sensitivity (0.3..2, 1 = as tuned) for the menu settings row. Saved with SaveConfig(). */
+	UPROPERTY(Config)
+	float LookSensitivity = 1.0f;
+
 	/** QA3-C: the level "시작" travels to when the game booted somewhere else; empty = stay. */
 	UPROPERTY(Config)
 	FString StartMap = TEXT("/Game/Golmok/Maps/L_Basemap_Yeonnam");
@@ -45,11 +49,14 @@ public:
 	void CloseMenu();
 
 private:
-	/** QA2-G: push MasterVolume onto the audio device. */
+	/** QA2-G, QA7-D: push MasterVolume onto the audio device and LookSensitivity onto the player's character. */
 	void ApplySettings();
 
 	/** QA3-C: "시작" — close the menu and travel to StartMap unless we are already there. */
 	void StartGame();
+
+	/** QA7-D: pause menu "처음 화면으로" — back to the game's default map and its title screen. */
+	void BackToTitle();
 
 	bool bOpen = false;
 	bool bPausedByMenu = false;

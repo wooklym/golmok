@@ -10,25 +10,90 @@
 #include "Styling/CoreStyle.h"
 #include "InputCoreTypes.h"
 
-// QA1-U. Named namespace: this file is part of the unity build.
+// QA1-U, QA7-D. Named namespace: this file is part of the unity build.
 namespace GolmokMenuUi
 {
-	static TSharedRef<SWidget> MakeMenuButton(const TCHAR* Label, const FSimpleDelegate& Action)
+	constexpr float ButtonWidth = 320.f;
+	constexpr float LabelWidth = 96.f;
+	constexpr float SliderWidth = 224.f;
+
+	/** One look for every button: same width, dark face, lighter on hover, text centred. */
+	static TSharedRef<SWidget> MakeMenuButton(const TAttribute<FText>& Label, const FSimpleDelegate& Action, const int32 FontSize = 24)
 	{
 		const FSimpleDelegate Bound = Action;
-		return SNew(SButton)
-			.HAlign(HAlign_Center)
-			.OnClicked_Lambda([Bound]()
-				{
-					Bound.ExecuteIfBound();
-					return FReply::Handled();
-				})
+		return SNew(SBox)
+			.WidthOverride(ButtonWidth)
 			[
-				SNew(STextBlock)
-					.Text(FText::FromString(FString(Label)))
-					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 24))
+				SNew(SButton)
+					.HAlign(HAlign_Center)
+					.VAlign(VAlign_Center)
+					.ContentPadding(FMargin(12.f, 8.f))
+					.ButtonColorAndOpacity(FLinearColor(0.16f, 0.17f, 0.2f, 1.f))
+					.OnClicked_Lambda([Bound]()
+						{
+							Bound.ExecuteIfBound();
+							return FReply::Handled();
+						})
+					[
+						SNew(STextBlock)
+							.Text(Label)
+							.ColorAndOpacity(FLinearColor(0.95f, 0.95f, 0.92f, 1.f))
+							.Font(FCoreStyle::GetDefaultFontStyle("Regular", FontSize))
+					]
 			];
 	}
+
+	static TSharedRef<SWidget> MakeMenuButton(const TCHAR* Label, const FSimpleDelegate& Action)
+	{
+		return MakeMenuButton(TAttribute<FText>(FText::FromString(FString(Label))), Action);
+	}
+
+	/** A settings row: label on the left, slider on the right, as wide as a button. */
+	static TSharedRef<SWidget> MakeSliderRow(const TCHAR* Label, const float Min, const float Max, const float Value, const FOnFloatValueChanged& Changed)
+	{
+		return SNew(SBox)
+			.WidthOverride(ButtonWidth)
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					[
+						SNew(SBox)
+							.WidthOverride(LabelWidth)
+							[
+								SNew(STextBlock)
+									.Text(FText::FromString(FString(Label)))
+									.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+							]
+					]
+				+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					[
+						SNew(SBox)
+							.WidthOverride(SliderWidth)
+							[
+								SNew(SSlider)
+									.MinValue(Min)
+									.MaxValue(Max)
+									.Value(FMath::Clamp(Value, Min, Max))
+									.OnValueChanged(Changed)
+							]
+					]
+			];
+	}
+}
+
+FString SGolmokMenu::QualityLabel(const int32 Level)
+{
+	static const TCHAR* Names[] = {TEXT("낮음"), TEXT("보통"), TEXT("높음"), TEXT("최고")};
+	return Names[FMath::Clamp(Level, 0, 3)];
+}
+
+int32 SGolmokMenu::NextQuality(const int32 Level)
+{
+	return (FMath::Clamp(Level, 0, 3) + 1) % 4;
 }
 
 void SGolmokMenu::Construct(const FArguments& InArgs)
@@ -38,6 +103,12 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	OnResume = InArgs._OnResume;
 	OnQuit = InArgs._OnQuit;
 	OnVolumeChanged = InArgs._OnVolumeChanged;
+	OnSensitivityChanged = InArgs._OnSensitivityChanged;
+	OnQualityChanged = InArgs._OnQualityChanged;
+	OnFullscreenChanged = InArgs._OnFullscreenChanged;
+	OnTitle = InArgs._OnTitle;
+	Quality = FMath::Clamp(InArgs._InitialQuality, 0, 3);
+	bFullscreen = InArgs._InitialFullscreen;
 	const float InitialVolume = InArgs._InitialVolume;
 
 	TSharedRef<SVerticalBox> MenuBox = SNew(SVerticalBox)
@@ -73,41 +144,55 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 			GolmokMenuUi::MakeMenuButton(TEXT("계속"), OnResume)
 		];
 	}
+	if (Mode == EGolmokMenuMode::Pause && OnTitle.IsBound())
+	{
+		MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
+		[
+			GolmokMenuUi::MakeMenuButton(TEXT("처음 화면으로"), OnTitle)
+		];
+	}
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
 	[
 		GolmokMenuUi::MakeMenuButton(TEXT("끝내기"), OnQuit)
 	];
 
-	// QA2-G: settings row — master volume slider (0..1).
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 16.f, 0.f, 0.f)
+	// QA2-G, QA7-D: settings — volume, look sensitivity, picture quality, fullscreen.
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 20.f, 0.f, 4.f)
 	[
-		SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot()
-			.AutoWidth()
-			.VAlign(VAlign_Center)
-			.Padding(0.f, 0.f, 8.f, 0.f)
-			[
-				SNew(STextBlock)
-					.Text(FText::FromString(TEXT("음량")))
-					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
-			]
-		+ SHorizontalBox::Slot()
-			.AutoWidth()
-			.VAlign(VAlign_Center)
-			[
-				SNew(SBox)
-					.WidthOverride(260.f)
-					[
-						SNew(SSlider)
-							.MinValue(0.f)
-							.MaxValue(1.f)
-							.Value(InitialVolume)
-							.OnValueChanged_Lambda([this](float NewValue)
-								{
-									OnVolumeChanged.ExecuteIfBound(NewValue);
-								})
-					]
-			]
+		SNew(STextBlock)
+			.Text(FText::FromString(TEXT("설정")))
+			.ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.68f, 1.f))
+			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
+	];
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	[
+		GolmokMenuUi::MakeSliderRow(TEXT("음량"), 0.f, 1.f, InitialVolume, OnVolumeChanged)
+	];
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	[
+		GolmokMenuUi::MakeSliderRow(TEXT("시점 감도"), 0.3f, 2.f, InArgs._InitialSensitivity, OnSensitivityChanged)
+	];
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
+	[
+		GolmokMenuUi::MakeMenuButton(
+			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(FString::Printf(TEXT("화질: %s"), *QualityLabel(Quality))); }),
+			FSimpleDelegate::CreateLambda([this]()
+				{
+					Quality = NextQuality(Quality);
+					OnQualityChanged.ExecuteIfBound(Quality);
+				}),
+			16)
+	];
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	[
+		GolmokMenuUi::MakeMenuButton(
+			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(bFullscreen ? TEXT("화면: 전체 화면") : TEXT("화면: 창")); }),
+			FSimpleDelegate::CreateLambda([this]()
+				{
+					bFullscreen = !bFullscreen;
+					OnFullscreenChanged.ExecuteIfBound(bFullscreen ? 1 : 0);
+				}),
+			16)
 	];
 
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 24.f, 0.f, 0.f)
