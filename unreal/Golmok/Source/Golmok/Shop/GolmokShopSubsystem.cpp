@@ -1,8 +1,12 @@
 #include "Shop/GolmokShopSubsystem.h"
 
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -10,12 +14,16 @@
 #include "Lighting/GolmokTimeOfDay.h"
 #include "Stats/Stats.h"
 
-// QA6-A. Named namespace: this file is part of the unity build.
+// QA6-A, QA7-A. Named namespace: this file is part of the unity build.
 namespace GolmokShopDetail
 {
 	constexpr float WallInsetCm = 25.f;
 	constexpr float RoomHeightCm = 320.f;
-	constexpr float InsideArmCm = 170.f;
+	constexpr float InsideArmCm = 230.f;
+	constexpr float InsideFov = 88.f;
+	constexpr float HideBodyCm = 85.f;
+	constexpr float ShowBodyCm = 110.f;
+	const FVector InsideSocketOffset(0.0, 28.0, 32.0);
 	constexpr float ArmInterpSpeed = 5.f;
 	constexpr float CheckSeconds = 0.1f;
 } // namespace GolmokShopDetail
@@ -41,6 +49,17 @@ FBox UGolmokShopSubsystem::RoomFromFloor(const FBox& Floor)
 bool UGolmokShopSubsystem::IsInsideRoom(const FBox& InRoom, const FVector& Point)
 {
 	return InRoom.IsValid && InRoom.IsInsideOrOn(Point);
+}
+
+float UGolmokShopSubsystem::InsideArmLength(const float Outside)
+{
+	return FMath::Min(GolmokShopDetail::InsideArmCm, Outside);
+}
+
+bool UGolmokShopSubsystem::ShouldHideBody(const float CameraDistanceCm, const bool bCurrentlyHidden)
+{
+	using namespace GolmokShopDetail;
+	return CameraDistanceCm < (bCurrentlyHidden ? ShowBodyCm : HideBodyCm);
 }
 
 void UGolmokShopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -75,6 +94,7 @@ void UGolmokShopSubsystem::Tick(float DeltaTime)
 		return;
 	}
 	USpringArmComponent* Boom = Pawn->FindComponentByClass<USpringArmComponent>();
+	UCameraComponent* Camera = Pawn->FindComponentByClass<UCameraComponent>();
 
 	CheckAccum += DeltaTime;
 	if (CheckAccum >= CheckSeconds)
@@ -99,20 +119,51 @@ void UGolmokShopSubsystem::Tick(float DeltaTime)
 			if (bInside && Boom && OutsideArmLength <= 0.f)
 			{
 				OutsideArmLength = Boom->TargetArmLength;
+				OutsideSocketOffset = Boom->SocketOffset;
+				OutsideFov = Camera ? Camera->FieldOfView : 0.f;
 			}
 			UE_LOG(LogGolmok, Log, TEXT("GolmokShop: player %s"), bInside ? TEXT("inside") : TEXT("outside"));
 		}
 	}
 
+	UpdateBody(PC, Pawn);
 	if (Boom && OutsideArmLength > 0.f)
 	{
-		const float Target = bInside ? FMath::Min(InsideArmCm, OutsideArmLength) : OutsideArmLength;
+		const float Target = bInside ? InsideArmLength(OutsideArmLength) : OutsideArmLength;
 		Boom->TargetArmLength = FMath::FInterpTo(Boom->TargetArmLength, Target, DeltaTime, ArmInterpSpeed);
+		Boom->SocketOffset = FMath::VInterpTo(Boom->SocketOffset, bInside ? InsideSocketOffset : OutsideSocketOffset, DeltaTime, ArmInterpSpeed);
+		if (Camera && OutsideFov > 0.f)
+		{
+			Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, bInside ? InsideFov : OutsideFov, DeltaTime, ArmInterpSpeed));
+		}
 		if (!bInside && FMath::IsNearlyEqual(Boom->TargetArmLength, Target, 1.f))
 		{
 			Boom->TargetArmLength = Target;
+			Boom->SocketOffset = OutsideSocketOffset;
+			if (Camera && OutsideFov > 0.f)
+			{
+				Camera->SetFieldOfView(OutsideFov);
+			}
 			OutsideArmLength = 0.f; // back outside at full length: the boom is the character's again
 		}
+	}
+}
+
+void UGolmokShopSubsystem::UpdateBody(APlayerController* PC, APawn* Pawn)
+{
+	// A wall right behind the player pushes the camera into the body: hide the body then, only indoors.
+	const ACharacter* Character = Cast<ACharacter>(Pawn);
+	USkeletalMeshComponent* Mesh = Character ? Character->GetMesh() : nullptr;
+	if (!Mesh || !PC->PlayerCameraManager)
+	{
+		return;
+	}
+	const float Distance = FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), Pawn->GetActorLocation() + FVector(0.0, 0.0, 40.0));
+	const bool bHide = bInside && ShouldHideBody(Distance, bBodyHidden);
+	if (bHide != bBodyHidden)
+	{
+		bBodyHidden = bHide;
+		Mesh->SetVisibility(!bHide, true);
 	}
 }
 

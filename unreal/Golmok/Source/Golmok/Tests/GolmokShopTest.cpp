@@ -20,6 +20,13 @@ bool FGolmokShopRoomTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("in front of the shop is outside"), UGolmokShopSubsystem::IsInsideRoom(Room, FVector(-6805.0, 11400.0, 106.0)));
 	TestFalse(TEXT("on the roof is outside"), UGolmokShopSubsystem::IsInsideRoom(Room, FVector(-6550.0, 11850.0, 420.0)));
 	TestFalse(TEXT("an empty box holds nothing"), UGolmokShopSubsystem::IsInsideRoom(FBox(ForceInit), FVector::ZeroVector));
+	// QA7-A: the indoor camera.
+	TestEqual(TEXT("indoor boom is 230 cm for the 320 cm outdoor boom"), UGolmokShopSubsystem::InsideArmLength(320.f), 230.f);
+	TestEqual(TEXT("a boom already shorter stays as it is"), UGolmokShopSubsystem::InsideArmLength(150.f), 150.f);
+	TestTrue(TEXT("camera 60 cm from the chest hides the body"), UGolmokShopSubsystem::ShouldHideBody(60.f, false));
+	TestFalse(TEXT("camera 100 cm away leaves a visible body visible"), UGolmokShopSubsystem::ShouldHideBody(100.f, false));
+	TestTrue(TEXT("and keeps a hidden body hidden (hysteresis)"), UGolmokShopSubsystem::ShouldHideBody(100.f, true));
+	TestFalse(TEXT("camera 120 cm away shows it again"), UGolmokShopSubsystem::ShouldHideBody(120.f, true));
 	return true;
 }
 
