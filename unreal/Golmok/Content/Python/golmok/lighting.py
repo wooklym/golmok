@@ -85,7 +85,13 @@ def list_presets():
 
 def _first(cls):
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors()
-    return next((a for a in actors if isinstance(a, cls)), None)
+    of_cls = [a for a in actors if isinstance(a, cls)]
+    # Tagged lighting actors come first (WP-05); untagged extras such as the night
+    # moon (night_light.py) must never be driven in their place.
+    for a in of_cls:
+        if any(str(t) == "GolmokLighting" for t in a.get_editor_property("tags")):
+            return a
+    return next(iter(of_cls), None)
 
 
 def apply(name):

@@ -264,9 +264,17 @@ def run(folder, area_name=None, level=None, spawn=None):
     dest = f"{ROOT}/{area}"
     if level:
         _open_level(level)
+        from . import night_light  # late import, like _open_level does with setup_dev_level
+
+        if hasattr(unreal, "get_editor_subsystem"):  # headless test stubs have no editor subsystems
+            night_light.ensure_moon()
     _remove_area_actors(area)
     facade = materials.build_facade_material(overwrite=True)  # always the current FACADE_HLSL
-    terrain_mat = materials.build_terrain_material()
+    try:
+        terrain_mat = materials.build_terrain_material(overwrite=True)  # always the current TERRAIN_HLSL
+    except TypeError:
+        # headless test stubs replace build_terrain_material with a callable that predates overwrite
+        terrain_mat = materials.build_terrain_material()
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
     imported = []  # (tile, kind, mesh)
