@@ -77,12 +77,45 @@ float dU = min(fu - lo, hi - fu) / (hi - lo);
 float dV = min(fv - vlo, vhi - fv) / (vhi - vlo);
 float frame = inWin * max(step(dU, 0.06), step(dV, 0.06));
 float sill = step(lo, fu) * step(fu, hi) * step(vlo - 0.04, fv) * step(fv, vlo);
+// QA2-D wall detail. u and v are metres along and up the wall.
+// Brick: reddish walls get a running bond (7.5 cm courses, 21 cm bricks, half offset, darker joints).
+float redWall = step(wall.g * 1.4, wall.r) * step(wall.b * 1.6, wall.r);
+float row = floor(v / 0.075);
+float bu = u / 0.21 + 0.5 * fmod(row, 2.0);
+float joint = max(step(frac(v / 0.075), 0.13), step(frac(bu), 0.05));
+float bh = frac(sin(dot(float2(floor(bu), row), float2(12.9898, 78.233))) * 43758.5453);
+float3 brickCol = wall * lerp(0.92, 1.08, bh) * lerp(1.0, 0.72, joint);
+// Plaster: 0.5 m patches, +-5 %.
+float pn = frac(sin(dot(floor(float2(u, v) * 2.0), float2(39.346, 11.135))) * 24634.6345);
+float3 wallD = lerp(wall * lerp(0.95, 1.05, pn), brickCol, redWall);
+// Grime: a dark band over the lowest 0.4 m and rain streaks under the sills.
+float groundBand = 1.0 - smoothstep(0.0, 0.4, v);
+float sn = frac(sin(floor(u / 0.1) * 91.7) * 4375.5);
+float streak = step(lo, fu) * step(fu, hi) * step(fv, vlo - 0.04) * step(0.7, sn) * smoothstep(0.0, vlo, fv);
+wallD *= lerp(1.0, 0.8, groundBand) * lerp(1.0, 0.88, streak);
+// Shop sign: the top 14 % of a ground-floor shop bay is a sign board, one of six colours per bay,
+// with a row of block "letters" in a contrasting colour.
+float signBand = commercial * step(storey, 0.5) * step(0.86, fv) * step(0.03, fu) * step(fu, 0.97);
+float sh = frac(sin(floor(u / bay) * 57.13 + 3.1) * 43758.5453);
+float3 signCol = float3(0.55, 0.08, 0.06);
+signCol = lerp(signCol, float3(0.06, 0.10, 0.35), step(0.17, sh));
+signCol = lerp(signCol, float3(0.75, 0.60, 0.08), step(0.34, sh));
+signCol = lerp(signCol, float3(0.85, 0.85, 0.82), step(0.50, sh));
+signCol = lerp(signCol, float3(0.08, 0.32, 0.14), step(0.67, sh));
+signCol = lerp(signCol, float3(0.80, 0.35, 0.05), step(0.84, sh));
+float sv = (fv - 0.86) / 0.14;
+float lcell = floor(fu * 9.0);
+float lh = frac(sin(lcell * 12.9898 + sh * 78.233) * 43758.5453);
+float letters = step(0.25, sv) * step(sv, 0.75) * step(0.2, fu) * step(fu, 0.8) * step(0.18, frac(fu * 9.0)) * step(0.25, lh);
+float3 letterCol = lerp(float3(0.95, 0.95, 0.92), float3(0.08, 0.08, 0.08), step(0.45, dot(signCol, float3(0.333, 0.333, 0.333))));
 float3 glass = float3(0.035, 0.045, 0.055);
-float3 color = lerp(wall, glass, win);
+float3 color = lerp(wallD, glass, win);
 color = lerp(color, wall * 1.15, sill);
 color = lerp(color, wall * 0.55, frame);
 float rough = lerp(0.85, 0.08, win);
 rough = lerp(rough, 0.6, frame);
+color = lerp(color, lerp(signCol, letterCol, letters), signBand);
+rough = lerp(rough, 0.35, signBand);
 // Weather (QA1-W): MPC_GolmokWeather Wetness darkens and glosses the walls, sills and frames; the
 // glass (win) keeps its own values, and the roof branched off above handles Wet on its own.
 color *= lerp(1.0, 0.82, Wet * (1.0 - win));
