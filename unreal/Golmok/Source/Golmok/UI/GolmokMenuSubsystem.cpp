@@ -1,0 +1,208 @@
+#include "UI/GolmokMenuSubsystem.h"
+
+#include "UI/SGolmokMenu.h"
+
+#include "Engine/Engine.h"
+#include "Engine/EngineBaseTypes.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "InputCoreTypes.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/App.h"
+#include "Stats/Stats.h"
+#include "Widgets/DeclarativeSyntaxSupport.h"
+#include "Widgets/SWidget.h"
+
+// QA1-U. Named namespace: this file is part of the unity build.
+namespace GolmokMenuDetail
+{
+	static UWorld* ResolveWorld(UWorld* FromCommand)
+	{
+		if (IsValid(FromCommand))
+		{
+			return FromCommand;
+		}
+		return GEngine ? GEngine->GetCurrentPlayWorld() : nullptr;
+	}
+
+	static void ExecMenuCommand(const TArray<FString>& Args, UWorld* World)
+	{
+		UWorld* TargetWorld = ResolveWorld(World);
+		if (!IsValid(TargetWorld))
+		{
+			UE_LOG(LogTemp, Warning, TEXT("golmok.menu: no game world (headless?) — ignored."));
+			return;
+		}
+		UGolmokMenuSubsystem* Menu = TargetWorld->GetSubsystem<UGolmokMenuSubsystem>();
+		if (!Menu)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("golmok.menu: no UGolmokMenuSubsystem — ignored."));
+			return;
+		}
+
+		const FString Name = Args.Num() > 0 ? Args[0].ToLower() : FString(TEXT("pause"));
+		if (Name == TEXT("close"))
+		{
+			Menu->CloseMenu();
+		}
+		else if (Name == TEXT("title"))
+		{
+			Menu->ShowMenu(EGolmokMenuMode::Title);
+		}
+		else if (Name == TEXT("pause"))
+		{
+			Menu->ShowMenu(EGolmokMenuMode::Pause);
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("golmok.menu: unknown arg '%s' (use title|pause|close)"), *Name);
+		}
+	}
+
+	static FAutoConsoleCommandWithWorldAndArgs GMMenuCommand(
+		TEXT("golmok.menu"),
+		TEXT("QA1-U: open or close the game menu. Usage: golmok.menu title|pause|close"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&GolmokMenuDetail::ExecMenuCommand));
+}
+
+bool UGolmokMenuSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+	const UWorld* World = Cast<UWorld>(Outer);
+	return IsValid(World) && (World->WorldType == EWorldType::Game || World->WorldType == EWorldType::PIE);
+}
+
+bool UGolmokMenuSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
+{
+	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
+}
+
+void UGolmokMenuSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+
+	if (!bShowTitleAtStart)
+	{
+		return;
+	}
+	if (GIsAutomationTesting || FApp::IsUnattended() || IsRunningDedicatedServer())
+	{
+		return;
+	}
+	// Next tick: GameViewport may not be ready yet inside BeginPlay.
+	bTitleQueued = true;
+}
+
+void UGolmokMenuSubsystem::Deinitialize()
+{
+	if (MenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+	}
+	MenuWidget.Reset();
+	bOpen = false;
+	bTitleQueued = false;
+
+	Super::Deinitialize();
+}
+
+void UGolmokMenuSubsystem::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (bTitleQueued)
+	{
+		bTitleQueued = false;
+		ShowMenu(EGolmokMenuMode::Title);
+	}
+
+	if (bOpen)
+	{
+		return;
+	}
+
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+	APlayerController* PC = World->GetFirstPlayerController();
+	if (!IsValid(PC))
+	{
+		return;
+	}
+	if (PC->WasInputKeyJustPressed(EKeys::Escape)
+		|| PC->WasInputKeyJustPressed(EKeys::Tab)
+		|| PC->WasInputKeyJustPressed(EKeys::Gamepad_Special_Right))
+	{
+		ShowMenu(EGolmokMenuMode::Pause);
+	}
+}
+
+TStatId UGolmokMenuSubsystem::GetStatId() const
+{
+	RETURN_QUICK_DECLARE_CYCLE_STAT(UGolmokMenuSubsystem, STATGROUP_Tickables);
+}
+
+void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
+{
+	if (bOpen)
+	{
+		return;
+	}
+	UWorld* World = GetWorld();
+	if (!IsValid(World) || !GEngine || !GEngine->GameViewport)
+	{
+		// Headless / commandlet: no viewport to draw the menu into.
+		return;
+	}
+
+	TSharedRef<SGolmokMenu> Widget = SNew(SGolmokMenu)
+		.Mode(Mode)
+		.OnStart(FSimpleDelegate::CreateLambda([this]() { CloseMenu(); }))
+		.OnResume(FSimpleDelegate::CreateLambda([this]() { CloseMenu(); }))
+		.OnQuit(FSimpleDelegate::CreateLambda([this]()
+			{
+				UWorld* OuterWorld = GetWorld();
+				APlayerController* QuitPC = OuterWorld ? OuterWorld->GetFirstPlayerController() : nullptr;
+				UKismetSystemLibrary::QuitGame(OuterWorld, QuitPC, EQuitPreference::Quit, false);
+			}));
+
+	GEngine->GameViewport->AddViewportWidgetContent(Widget, 1000);
+	MenuWidget = Widget;
+	bOpen = true;
+
+	if (APlayerController* PC = World->GetFirstPlayerController())
+	{
+		PC->SetPause(true);
+		PC->bShowMouseCursor = true;
+
+		FInputModeUIOnly InputMode;
+		InputMode.SetWidgetToFocus(Widget);
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		PC->SetInputMode(InputMode);
+	}
+}
+
+void UGolmokMenuSubsystem::CloseMenu()
+{
+	if (MenuWidget.IsValid() && GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->RemoveViewportWidgetContent(MenuWidget.ToSharedRef());
+	}
+	MenuWidget.Reset();
+	bOpen = false;
+
+	UWorld* World = GetWorld();
+	if (!IsValid(World))
+	{
+		return;
+	}
+	if (APlayerController* PC = World->GetFirstPlayerController())
+	{
+		PC->SetPause(false);
+		PC->bShowMouseCursor = false;
+		PC->SetInputMode(FInputModeGameOnly());
+	}
+}

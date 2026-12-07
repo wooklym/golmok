@@ -34,6 +34,10 @@ public class Golmok : ModuleRules
 		PrivateDependencyModuleNames.Add("Niagara");
 		// [/WP-16 hook]
 
+		// [QA1-U hook] Slate menu (UI/SGolmokMenu, UI/GolmokMenuSubsystem).
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore" });
+		// [/QA1-U hook]
+
 		// Editor-only automation tests (Tests/) start PIE through UnrealEd.
 		if (Target.bBuildEditor)
 		{
