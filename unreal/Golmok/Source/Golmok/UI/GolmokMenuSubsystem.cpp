@@ -14,6 +14,7 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
+#include "Save/GolmokSaveSubsystem.h"
 #include "Stats/Stats.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/SWidget.h"
@@ -195,6 +196,16 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 	{
 		// QA3-C: remember that the title screen has been shown for this run.
 		GolmokMenuDetail::bTitleShownThisRun = true;
+
+		// [QA6-B] A title screen on another level than the start map must not write its position into the slot.
+		const FString TitleLevel = UWorld::RemovePIEPrefix(World->GetOutermost()->GetName());
+		if (!StartMap.IsEmpty() && TitleLevel != StartMap)
+		{
+			if (UGolmokSaveSubsystem* Save = UGolmokSaveSubsystem::Get(World))
+			{
+				Save->SetTitleLevel(true);
+			}
+		}
 	}
 
 	TSharedRef<SGolmokMenu> Widget = SNew(SGolmokMenu)

@@ -273,6 +273,7 @@ void UGolmokSaveSubsystem::HandleWorldBeginPlay(UWorld& InWorld)
 		HandleWorldEnd(ActiveWorld.Get());
 	}
 	ActiveWorld = &InWorld;
+	bTitleLevel = false; // QA6-B: the old world's end (above) still saw the flag
 	Snapshot = FSnapshot();
 	RestoreAttempts = 0;
 	bBaselineSet = false;
@@ -387,7 +388,7 @@ void UGolmokSaveSubsystem::HandleWorldEnd(UWorld* InWorld)
 	// asked to close (PIE stop / exit, window closed: before the engine destroys the local player's controller) or at
 	// OnWorldBeginTearDown (-game quit / map change: actors still valid; TakeSnapshot keeps it once bIsTearingDown is set or
 	// the pawn is gone), or is taken now when the world is not tearing down.
-	if (bAutomatic && Snapshot.bValid && !bSuppressWrites)
+	if (bAutomatic && Snapshot.bValid && !bSuppressWrites && !bTitleLevel)
 	{
 		SaveNow(/*bSync*/ true, TEXT("world end"));
 	}
@@ -416,7 +417,7 @@ void UGolmokSaveSubsystem::HandleWorldEnd(UWorld* InWorld)
 
 void UGolmokSaveSubsystem::OnPreExit()
 {
-	if (bAutomatic && Snapshot.bValid && !bSuppressWrites)
+	if (bAutomatic && Snapshot.bValid && !bSuppressWrites && !bTitleLevel)
 	{
 		SaveNow(/*bSync*/ true, TEXT("pre-exit"));
 	}
@@ -854,7 +855,7 @@ void UGolmokSaveSubsystem::OnVisitPoll()
 	{
 		NoteVisit(Zone.Key, Zone.Value, TEXT("entered"));
 	}
-	if (!bAutomatic || bSuppressWrites)
+	if (!bAutomatic || bSuppressWrites || bTitleLevel)
 	{
 		return;
 	}

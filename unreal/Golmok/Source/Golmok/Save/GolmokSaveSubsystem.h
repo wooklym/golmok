@@ -133,6 +133,9 @@ public:
 	void SetAutomaticEnabled(bool bEnabled) { bAutomatic = bEnabled; }
 	bool IsAutomaticEnabled() const { return bAutomatic; }
 
+	/** QA6-B: set by the menu while the title screen runs on a level that is not the start map: no automatic write there. */
+	void SetTitleLevel(bool bTitle) { bTitleLevel = bTitle; }
+
 	/** Test hook (Golmok.Save.RoundTrip): run one first-visit / periodic-autosave poll now instead of waiting for the timer. */
 	void PollVisitsNow() { OnVisitPoll(); }
 	/** Zones the player stood in at the last golmok.save reset and has not left yet (no first visit for them). */
@@ -219,6 +222,7 @@ private:
 	bool bHoldAnchorSet = false;
 	bool bRestorePending = false; // restore scheduled, not run yet: no visit saves / autosaves before it
 	bool bSuppressWrites = false; // after golmok.save reset: no automatic write until a new visit / photo / travel or golmok.save
+	bool bTitleLevel = false; // QA6-B: title screen on a non-start level; reset at the next world begin play
 	TSet<FString> ResetPresentZoneIds; // zones the player stood in at golmok.save reset: no first visit until left (transient)
 	bool bSyncAfterAsync = false; // a sync write happened while an async one was in flight: rewrite once it completes
 	/** An explicit id whose restore was refused in this world (R91-1 follow-up V1), kept until a new explicit pick: while the
