@@ -64,11 +64,9 @@ AGolmokCharacter::AGolmokCharacter()
 	FollowCamera->SetFieldOfView(80.f);
 
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -92.f), FRotator(0.f, -90.f, 0.f));
-	// [QA3-B hook] walking-game feel: the camera eases into turns, the character eases into and out of a walk.
+	// [QA3-B hook] walking-game feel: the camera eases into turns.
 	CameraBoom->bEnableCameraRotationLag = true;
 	CameraBoom->CameraRotationLagSpeed = 16.f;
-	GetCharacterMovement()->MaxAcceleration = 1200.f;
-	GetCharacterMovement()->BrakingDecelerationWalking = 1400.f;
 	// [/QA3-B hook]
 }
 
