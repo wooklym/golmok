@@ -346,5 +346,11 @@ def run(folder, area_name=None, level=None, spawn=None):
             _alley_props.ensure_props()
         except Exception as e:  # noqa: BLE001 - props are decoration; the level must still be saved
             unreal.log_warning(f"basemap_import: alley props failed: {e!r}")
+        try:
+            from . import corner_shop as _corner_shop  # the shop stands on the terrain that was just imported
+
+            _corner_shop.ensure_shop()
+        except Exception as e:  # noqa: BLE001 - the shop is decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: corner shop failed: {e!r}")
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log(f"Basemap {area}: {len(imported)} actors placed. Attribution: {' / '.join(manifest['attribution'])}")

@@ -1,0 +1,80 @@
+"""QA5-A: corner_shop의 순수 함수(shop_parts, light_points)를 unreal 없이 시험한다.
+모듈을 가져오지 않고(import unreal 때문) 파일 글에서 ast로 필요한 마디만 뽑아 exec한다."""
+
+import ast
+import json
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+SHOP = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok" / "corner_shop.py"
+BASEMAP = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok" / "basemap_import.py"
+DISCOVERIES = REPO / "unreal" / "Golmok" / "Config" / "Golmok" / "discoveries.json"
+PURE = ("shop_parts", "light_points")
+
+
+def _load_pure():
+    tree = ast.parse(SHOP.read_text(encoding="utf-8"))
+    wanted = []
+    for node in tree.body:
+        if isinstance(node, ast.Import) and any(a.name == "random" for a in node.names):
+            wanted.append(node)
+        elif isinstance(node, ast.FunctionDef) and node.name in PURE:
+            wanted.append(node)
+        elif isinstance(node, ast.Assign) and all(
+            isinstance(t, ast.Name) and t.id.isupper() for t in node.targets
+        ):
+            wanted.append(node)
+    ns = {}
+    exec(compile(ast.fix_missing_locations(ast.Module(body=wanted, type_ignores=[])), str(SHOP), "exec"), ns)
+    return ns
+
+
+def test_parts_are_inside_the_lot_and_use_known_colors():
+    ns = _load_pure()
+    parts = ns["shop_parts"](0.0, 0.0, 0.0)
+    assert len(parts) > 100
+    labels = [p["label"] for p in parts]
+    assert len(labels) == len(set(labels))
+    for p in parts:
+        assert p["color"] == "glow" or p["color"] in ns["COLORS"], p
+        assert p["shape"] in ("cube", "cyl")
+        assert -120.0 <= p["x"] <= ns["WIDTH"] + 30.0 and -120.0 <= p["y"] <= ns["DEPTH"] + 40.0, p
+        assert min(p["sx"], p["sy"], p["sz"]) > 0.0
+
+
+def test_door_and_window_openings_are_free():
+    ns = _load_pure()
+    floor_top = 10.0
+    for p in ns["shop_parts"](0.0, 0.0, 0.0):
+        if not p["collide"] or p["label"] in ("Floor", "Roof", "Step"):
+            continue
+        x_lo, x_hi = p["x"] - p["sx"] / 2.0, p["x"] + p["sx"] / 2.0
+        y_lo, y_hi = p["y"] - p["sy"] / 2.0, p["y"] + p["sy"] / 2.0
+        z_lo = p["z"] - p["sz"] / 2.0
+        in_door = x_lo < 265.0 and x_hi > 125.0 and y_lo < 120.0 and y_hi > -60.0 and z_lo < floor_top + 220.0
+        assert not in_door, f"문 앞을 막는다: {p['label']}"
+
+
+def test_same_seed_same_shop_and_ground_moves_everything():
+    ns = _load_pure()
+    a = ns["shop_parts"](0.0, 0.0, 0.0)
+    b = ns["shop_parts"](0.0, 0.0, 0.0)
+    assert a == b
+    c = ns["shop_parts"](100.0, 200.0, 50.0)
+    assert c[0]["x"] == a[0]["x"] + 100.0 and c[0]["y"] == a[0]["y"] + 200.0 and c[0]["z"] == a[0]["z"] + 50.0
+    assert ns["light_points"](0.0, 0.0, 0.0)[0][2] < 10.0 + ns["HEIGHT"]
+
+
+def test_import_builds_the_shop_and_survives_its_failure():
+    src = BASEMAP.read_text(encoding="utf-8")
+    at = src.index("_corner_shop.ensure_shop()")
+    assert "except Exception" in src[at : at + 200]
+    assert at < src.index("save_current_level()")
+
+
+def test_discovery_spot_stands_in_front_of_the_shop():
+    ns = _load_pure()
+    spots = json.loads(DISCOVERIES.read_text(encoding="utf-8"))["spots"]
+    shop = next(s for s in spots if s["id"] == "corner_shop")
+    assert ns["SHOP_X0"] < shop["x"] < ns["SHOP_X0"] + ns["WIDTH"]
+    assert ns["SHOP_Y0"] - 400.0 < shop["y"] < ns["SHOP_Y0"]  # outside, in front of the south wall

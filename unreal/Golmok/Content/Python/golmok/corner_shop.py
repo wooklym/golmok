@@ -1,0 +1,196 @@
+"""Corner shop (QA5-A): a small shop the player can walk into, on the empty lot west of the start.
+
+MVP goal 3 is "one shop interior entered through a door".  Until a scanned interior exists, this
+module builds one from engine basic shapes: four walls with a door and a window opening, a roof,
+shelves with goods, a counter, a fridge, a table with stools and two warm ceiling lights.
+Everything is tagged GolmokShop and rebuilt from scratch on every call (same seed, same result).
+"""
+
+import random
+
+import unreal
+
+from . import night_light
+
+SHOP_TAG = "GolmokShop"
+SHOP_FOLDER = "Props/Shop"
+SHOP_X0 = -7000.0  # south-west corner of the shop in level cm (the lot was probed: open, flat terrain)
+SHOP_Y0 = 11500.0
+WIDTH = 900.0  # along +x
+DEPTH = 700.0  # along +y
+HEIGHT = 300.0
+WALL = 15.0
+SEED = 20261209
+LIGHT_CANDELA = 22.0
+LIGHT_RADIUS_CM = 900.0
+LIGHT_COLOR = (1.0, 0.80, 0.58)
+CUBE = "/Engine/BasicShapes/Cube.Cube"
+CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"
+BASIC_MATERIAL = "/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"
+COLORS = {
+    "floor": (0.42, 0.30, 0.20),
+    "wall": (0.82, 0.78, 0.68),
+    "roof": (0.20, 0.21, 0.23),
+    "sign": (0.07, 0.25, 0.17),
+    "cream": (0.90, 0.86, 0.72),
+    "awning": (0.62, 0.14, 0.10),
+    "wood": (0.33, 0.21, 0.12),
+    "white": (0.88, 0.89, 0.90),
+    "dark": (0.08, 0.08, 0.09),
+    "mat": (0.25, 0.10, 0.08),
+    "red": (0.70, 0.12, 0.10),
+    "yellow": (0.85, 0.66, 0.10),
+    "green": (0.16, 0.45, 0.20),
+    "blue": (0.12, 0.28, 0.62),
+    "orange": (0.85, 0.40, 0.08),
+}
+GOODS = ("red", "yellow", "green", "blue", "orange", "cream")
+
+
+def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
+    """Every solid of the shop as a dict: label, shape ("cube" or "cyl"), x, y, z (centre, level cm),
+    sx, sy, sz (size in cm), roll (degrees), color (key of COLORS, or "glow"), collide.  Pure (no unreal)."""
+    f = ground + 10.0  # top of the floor slab
+    parts = []
+
+    def box(label, lx, ly, cz, sx, sy, sz, color, collide=True, roll=0.0, shape="cube"):
+        parts.append({"label": label, "shape": shape, "x": x0 + lx, "y": y0 + ly, "z": cz,
+                      "sx": sx, "sy": sy, "sz": sz, "roll": roll, "color": color, "collide": collide})
+
+    # shell
+    box("Floor", 450.0, 350.0, ground + 5.0, WIDTH, DEPTH, 10.0, "floor")
+    box("Roof", 450.0, 350.0, f + HEIGHT + 6.0, WIDTH + 40.0, DEPTH + 60.0, 12.0, "roof")
+    box("WallN", 450.0, DEPTH - WALL / 2.0, f + 150.0, WIDTH, WALL, HEIGHT, "wall")
+    box("WallW", WALL / 2.0, 350.0, f + 150.0, WALL, DEPTH, HEIGHT, "wall")
+    box("WallE", WIDTH - WALL / 2.0, 350.0, f + 150.0, WALL, DEPTH, HEIGHT, "wall")
+    # south wall: door opening 120..270 (225 high), window opening 380..780 (90..230)
+    box("WallS_A", 60.0, WALL / 2.0, f + 150.0, 120.0, WALL, HEIGHT, "wall")
+    box("WallS_Lintel", 195.0, WALL / 2.0, f + 262.5, 150.0, WALL, 75.0, "wall")
+    box("WallS_B", 325.0, WALL / 2.0, f + 150.0, 110.0, WALL, HEIGHT, "wall")
+    box("WallS_Sill", 580.0, WALL / 2.0, f + 45.0, 400.0, WALL, 90.0, "wall")
+    box("WallS_Head", 580.0, WALL / 2.0, f + 265.0, 400.0, WALL, 70.0, "wall")
+    box("WallS_C", 840.0, WALL / 2.0, f + 150.0, 120.0, WALL, HEIGHT, "wall")
+    # outside: doorstep, sign board with a stripe, awning over the window
+    box("Step", 195.0, -45.0, f - 10.0, 200.0, 90.0, 10.0, "roof")
+    box("Sign", 450.0, -5.0, f + 272.0, 720.0, 6.0, 48.0, "sign", collide=False)
+    box("SignStripe", 450.0, -9.0, f + 272.0, 520.0, 2.0, 12.0, "cream", collide=False)
+    box("Awning", 580.0, -55.0, f + 236.0, 430.0, 115.0, 5.0, "awning", collide=False, roll=-18.0)
+    box("Mat", 195.0, 70.0, f + 0.5, 120.0, 70.0, 1.0, "mat", collide=False)
+    # counter by the east wall, with a till
+    box("Counter", 770.0, 430.0, f + 47.5, 60.0, 220.0, 95.0, "wood")
+    box("CounterTop", 770.0, 430.0, f + 97.0, 70.0, 230.0, 4.0, "cream", collide=False)
+    box("Till", 770.0, 380.0, f + 110.0, 30.0, 36.0, 22.0, "dark", collide=False)
+    # fridge in the north-west corner with a lit front
+    box("Fridge", 55.0, 600.0, f + 95.0, 70.0, 80.0, 190.0, "white")
+    box("FridgeGlow", 91.0, 600.0, f + 105.0, 2.0, 66.0, 150.0, "glow", collide=False)
+    # table and two stools by the window
+    box("TableTop", 580.0, 110.0, f + 72.0, 110.0, 60.0, 4.0, "wood", collide=False)
+    box("TableLeg", 580.0, 110.0, f + 35.0, 8.0, 8.0, 70.0, "dark", shape="cyl")
+    box("Stool_0", 525.0, 180.0, f + 22.0, 30.0, 30.0, 44.0, "awning", shape="cyl")
+    box("Stool_1", 635.0, 180.0, f + 22.0, 30.0, 30.0, 44.0, "awning", shape="cyl")
+    # ceiling lamps (lit panels; the lights themselves are spawned by ensure_shop)
+    box("Lamp_0", 300.0, 350.0, f + HEIGHT - 3.0, 60.0, 60.0, 4.0, "glow", collide=False)
+    box("Lamp_1", 620.0, 350.0, f + HEIGHT - 3.0, 60.0, 60.0, 4.0, "glow", collide=False)
+
+    rng = random.Random(SEED)
+
+    def goods(prefix, lx, ly, z_top, length, along_x=True):
+        n = int(length // 30.0)
+        for k in range(n):
+            w, h = rng.uniform(14.0, 24.0), rng.uniform(14.0, 30.0)
+            off = -length / 2.0 + 15.0 + 30.0 * k
+            gx, gy = (lx + off, ly) if along_x else (lx, ly + off)
+            box(f"{prefix}_{k}", gx, gy, z_top + h / 2.0, w, w, h, rng.choice(GOODS), collide=False)
+
+    # three shelf units along the north wall, four boards each
+    for u, lx in enumerate((230.0, 430.0, 630.0)):
+        box(f"ShelfBack_{u}", lx, DEPTH - WALL - 4.0, f + 100.0, 180.0, 6.0, 200.0, "wood")
+        for b, h in enumerate((20.0, 70.0, 120.0, 170.0)):
+            box(f"ShelfBoard_{u}_{b}", lx, DEPTH - WALL - 25.0, f + h, 180.0, 38.0, 4.0, "wood")
+            goods(f"Goods_{u}_{b}", lx, DEPTH - WALL - 25.0, f + h + 2.0, 170.0)
+    # a low stand in the middle of the room
+    box("Stand", 350.0, 330.0, f + 45.0, 240.0, 55.0, 90.0, "wood")
+    goods("StandGoods", 350.0, 330.0, f + 90.0, 230.0)
+    return parts
+
+
+def light_points(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
+    """Level positions (x, y, z) of the two ceiling lights.  Pure."""
+    z = ground + 10.0 + HEIGHT - 35.0
+    return [(x0 + 300.0, y0 + 350.0, z), (x0 + 620.0, y0 + 350.0, z)]
+
+
+def _materials():
+    """One material instance per colour under /Game/Golmok/Materials/Props (created once), plus the lamp glow."""
+    base = unreal.EditorAssetLibrary.load_asset(BASIC_MATERIAL)
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    out = {"glow": night_light._glow_material()}
+    for name, rgb in COLORS.items():
+        path = f"/Game/Golmok/Materials/Props/MI_Shop_{name}"
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            mi = unreal.EditorAssetLibrary.load_asset(path)
+        else:
+            mi = tools.create_asset(
+                f"MI_Shop_{name}",
+                "/Game/Golmok/Materials/Props",
+                unreal.MaterialInstanceConstant,
+                unreal.MaterialInstanceConstantFactoryNew(),
+            )
+            unreal.MaterialEditingLibrary.set_material_instance_parent(mi, base)
+        unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(
+            mi, "Color", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0)
+        )
+        unreal.EditorAssetLibrary.save_loaded_asset(mi)
+        out[name] = mi
+    return out
+
+
+def ensure_shop():
+    """Remove every actor tagged GolmokShop and build the shop again.  Returns the number of actors."""
+    if not hasattr(unreal, "get_editor_subsystem"):  # headless test stubs have no editor subsystems
+        return 0
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    for actor in eas.get_all_level_actors():
+        if any(str(t) == SHOP_TAG for t in actor.get_editor_property("tags")):
+            eas.destroy_actor(actor)
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    corners = [(SHOP_X0, SHOP_Y0), (SHOP_X0 + WIDTH, SHOP_Y0), (SHOP_X0, SHOP_Y0 + DEPTH),
+               (SHOP_X0 + WIDTH, SHOP_Y0 + DEPTH), (SHOP_X0 + WIDTH / 2.0, SHOP_Y0 + DEPTH / 2.0)]
+    heights = [night_light._ground_z(world, x, y) for x, y in corners]
+    if any(h is None for h in heights):
+        unreal.log_warning("corner_shop: no ground under the shop lot - skipped")
+        return 0
+    ground = max(heights)
+    meshes = {"cube": unreal.EditorAssetLibrary.load_asset(CUBE), "cyl": unreal.EditorAssetLibrary.load_asset(CYLINDER)}
+    mats = _materials()
+    tags = [unreal.Name(SHOP_TAG)]
+    count = 0
+    for p in shop_parts(SHOP_X0, SHOP_Y0, ground):
+        actor = eas.spawn_actor_from_class(
+            unreal.StaticMeshActor, unreal.Vector(p["x"], p["y"], p["z"]), unreal.Rotator(p["roll"], 0.0, 0.0)
+        )
+        actor.set_actor_label(f"Shop_{p['label']}")
+        actor.set_folder_path(SHOP_FOLDER)
+        actor.set_editor_property("tags", tags)
+        comp = actor.static_mesh_component
+        comp.set_static_mesh(meshes[p["shape"]])
+        comp.set_material(0, mats[p["color"]])
+        comp.set_mobility(unreal.ComponentMobility.STATIC)
+        comp.set_collision_profile_name("BlockAll" if p["collide"] else "NoCollision")
+        actor.set_actor_scale3d(unreal.Vector(p["sx"] / 100.0, p["sy"] / 100.0, p["sz"] / 100.0))
+        count += 1
+    for i, (x, y, z) in enumerate(light_points(SHOP_X0, SHOP_Y0, ground)):
+        light = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(x, y, z), unreal.Rotator(0.0, 0.0, 0.0))
+        light.set_actor_label(f"Shop_Light_{i}")
+        light.set_folder_path(SHOP_FOLDER)
+        light.set_editor_property("tags", tags)
+        comp = light.get_component_by_class(unreal.PointLightComponent)
+        comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+        comp.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+        comp.set_intensity(LIGHT_CANDELA)
+        comp.set_light_color(unreal.LinearColor(LIGHT_COLOR[0], LIGHT_COLOR[1], LIGHT_COLOR[2], 1.0))
+        comp.set_editor_property("attenuation_radius", LIGHT_RADIUS_CM)
+        comp.set_editor_property("cast_shadows", True)  # without shadows the light leaks through the walls
+        count += 1
+    unreal.log(f"corner_shop: {count} shop actors at ground {ground:.1f}")
+    return count
