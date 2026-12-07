@@ -90,15 +90,13 @@ void UGolmokMenuSubsystem::ApplySettings()
 	{
 		Device->SetTransientPrimaryVolume(FMath::Clamp(MasterVolume, 0.0f, 1.0f));
 	}
-	// QA2-G: bInvertLookY stays as saved config only — AGolmokCharacter::bInvertLookY is
-	// private (verified by the compiler) and the character file is out of scope for this WP.
 }
 
 void UGolmokMenuSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 
-	// QA2-G: apply saved settings early; Tick re-applies once when the pawn spawns.
+	// QA2-G: apply saved settings early.
 	ApplySettings();
 
 	if (!bShowTitleAtStart)
@@ -139,18 +137,6 @@ void UGolmokMenuSubsystem::Tick(float DeltaTime)
 	{
 		bTitleQueued = false;
 		ShowMenu(EGolmokMenuMode::Title);
-	}
-
-	// QA2-G: the pawn may not have existed at BeginPlay — re-apply settings once when it does.
-	if (!bSettingsApplied)
-	{
-		UWorld* SettingsWorld = GetWorld();
-		const APlayerController* SettingsPC = IsValid(SettingsWorld) ? SettingsWorld->GetFirstPlayerController() : nullptr;
-		if (SettingsPC && SettingsPC->GetPawn())
-		{
-			bSettingsApplied = true;
-			ApplySettings();
-		}
 	}
 
 	if (bOpen)
@@ -198,7 +184,6 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 	TSharedRef<SGolmokMenu> Widget = SNew(SGolmokMenu)
 		.Mode(Mode)
 		.InitialVolume(MasterVolume)
-		.bInitialInvertY(bInvertLookY)
 		.OnStart(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
 		.OnResume(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
 		.OnQuit(FSimpleDelegate::CreateWeakLambda(this, [this]()
@@ -210,11 +195,6 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		.OnVolumeChanged(FOnFloatValueChanged::CreateWeakLambda(this, [this](float V)
 			{
 				MasterVolume = V;
-				ApplySettings();
-			}))
-		.OnInvertYChanged(FOnCheckStateChanged::CreateWeakLambda(this, [this](ECheckBoxState S)
-			{
-				bInvertLookY = (S == ECheckBoxState::Checked);
 				ApplySettings();
 			}));
 
