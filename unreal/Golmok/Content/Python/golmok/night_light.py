@@ -78,11 +78,16 @@ LAMP_TAG = "GolmokStreetLight"
 LAMP_FOLDER = "Lighting/StreetLights"
 LAMP_HEIGHT_CM = 480.0  # lamp height above the traced ground (cm)
 # This project runs on a deliberately low light scale (the sun is 10 lux), so a lamp's candela stays
-# small too: 6.0 lit the alley in the editor pass without washing out the night exposure.
-LAMP_CANDELA = 6.0
+# small too: 14.0 puts about 0.6 lux on the ground 4.8 m below the lamp without washing out the
+# night exposure.
+LAMP_CANDELA = 14.0
 LAMP_COLOR = (1.0, 0.78, 0.52)  # sodium warm
 LAMP_RADIUS_CM = 1400.0  # attenuation radius: the pools of light of neighbouring lamps meet
-LAMP_CONE_DEG = 62.0  # outer cone angle; the inner cone is half of it
+LAMP_CONE_DEG = 70.0  # outer cone angle; the inner cone is half of it
+LAMP_OFFSET_CM = 180.0  # the pole stands this far to the side of the walk line, the arm reaches back over it
+POLE_COLOR = (0.05, 0.055, 0.06)
+CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"
+CUBE = "/Engine/BasicShapes/Cube.Cube"
 
 
 def lamp_positions():
@@ -111,6 +116,22 @@ def _ground_z(world, x, y):
         True,
     )
     return hit.to_tuple()[4].z if hit else None
+
+
+def _lamp_part(eas, mesh_path, label, location, scale, tag):
+    """One static-mesh piece of a lamp (engine basic shape, 100 cm units), tagged like the light."""
+    actor = eas.spawn_actor_from_class(unreal.StaticMeshActor, location, unreal.Rotator(0.0, 0.0, 0.0))
+    actor.set_actor_label(label)
+    actor.set_folder_path(LAMP_FOLDER)
+    part_tags = [unreal.Name(tag)]
+    actor.set_editor_property("tags", part_tags)
+    comp = actor.static_mesh_component
+    comp.set_static_mesh(unreal.EditorAssetLibrary.load_asset(mesh_path))
+    comp.set_mobility(unreal.ComponentMobility.STATIC)
+    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    comp.set_editor_property("cast_shadow", False)
+    actor.set_actor_scale3d(scale)
+    return actor
 
 
 def ensure_streetlights():
@@ -152,6 +173,32 @@ def ensure_streetlights():
         comp.set_editor_property("outer_cone_angle", LAMP_CONE_DEG)
         comp.set_editor_property("inner_cone_angle", LAMP_CONE_DEG / 2.0)
         comp.set_editor_property("cast_shadows", False)  # ten extra shadow passes are not worth the look
+
+        px, py = x, y + LAMP_OFFSET_CM
+        _lamp_part(
+            eas,
+            CYLINDER,
+            f"StreetLightPole_{i:02d}",
+            unreal.Vector(px, py, ground + LAMP_HEIGHT_CM / 2.0),
+            unreal.Vector(0.12, 0.12, LAMP_HEIGHT_CM / 100.0),
+            LAMP_TAG,
+        )
+        _lamp_part(
+            eas,
+            CUBE,
+            f"StreetLightArm_{i:02d}",
+            unreal.Vector(x, y + LAMP_OFFSET_CM / 2.0, ground + LAMP_HEIGHT_CM + 6.0),
+            unreal.Vector(0.06, LAMP_OFFSET_CM / 100.0, 0.06),
+            LAMP_TAG,
+        )
+        _lamp_part(
+            eas,
+            CUBE,
+            f"StreetLightHead_{i:02d}",
+            unreal.Vector(x, y, ground + LAMP_HEIGHT_CM + 12.0),
+            unreal.Vector(0.45, 0.22, 0.10),
+            LAMP_TAG,
+        )
         count += 1
     unreal.log(f"night_light: {count} street lamps in '{LAMP_FOLDER}'")
     return count

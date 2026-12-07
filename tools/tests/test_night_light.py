@@ -44,10 +44,17 @@ def test_basemap_import_calls_ensure_moon_and_overwrites_terrain():
 
 
 def test_lamp_candela_above_moon_but_small():
-    # 가로등은 달보다 밝아야 밤에 보이지만, 프로젝트의 저조도 스케일 때문에 값은 작다(칸델라 6.0).
+    # 가로등은 달보다 밝아야 밤에 보이지만, 프로젝트의 저조도 스케일 때문에 값은 작다(칸델라 14.0).
     consts = _consts()
-    assert consts["LAMP_CANDELA"] == 6.0
+    assert consts["LAMP_CANDELA"] == 14.0
     assert consts["LAMP_CANDELA"] > consts["MOON_INTENSITY"]
+
+
+def test_lamp_body_parts_are_spawned():
+    # 빛만 있던 QA2 골목에 몸체(기둥·팔·등갓)가 추가되었는지 글자로 확인한다.
+    src = NIGHT.read_text(encoding="utf-8")
+    for needle in ("StreetLightPole_", "StreetLightHead_", "/Engine/BasicShapes/Cylinder.Cylinder"):
+        assert needle in src
 
 
 def test_basemap_import_calls_ensure_streetlights():
