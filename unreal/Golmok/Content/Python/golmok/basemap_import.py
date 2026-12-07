@@ -333,5 +333,11 @@ def run(folder, area_name=None, level=None, spawn=None):
             _night_light.ensure_streetlights()
         except Exception as e:  # noqa: BLE001 - lamps are decoration; the level must still be saved
             unreal.log_warning(f"basemap_import: street lamps failed: {e!r}")
+        try:
+            from . import alley_props as _alley_props  # props trace against the walls that were just imported
+
+            _alley_props.ensure_props()
+        except Exception as e:  # noqa: BLE001 - props are decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: alley props failed: {e!r}")
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log(f"Basemap {area}: {len(imported)} actors placed. Attribution: {' / '.join(manifest['attribution'])}")
