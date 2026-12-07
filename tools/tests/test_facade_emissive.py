@@ -44,9 +44,25 @@ def test_window_equation_copied_verbatim_into_both():
     assert WIN_EXPR in _const("FACADE_EMISSIVE_HLSL").value
 
 
-def test_nits_constant_is_one_and_a_half():
+def test_nits_constant_is_point_zero_two():
+    # QA1-W: 1.5 washed the lit windows out to white in daytime; night exposure makes 0.02 visible.
     node = _const("WINDOW_EMISSIVE_NITS")
-    assert isinstance(node, ast.Constant) and node.value == 1.5
+    assert isinstance(node, ast.Constant) and node.value == 0.02
+
+
+def test_hlsl_read_the_wetness_input():
+    assert "Wet" in _const("FACADE_HLSL").value
+    terrain = _const("TERRAIN_HLSL").value
+    assert "Wet" in terrain
+    assert "Puddle" in terrain
+
+
+def test_weather_collection_parameter_is_wired():
+    # QA1-W: the materials read Wetness/PuddleAmount from MPC_GolmokWeather.
+    src = MATERIALS.read_text(encoding="utf-8")
+    assert "MaterialExpressionCollectionParameter" in src
+    assert '"PuddleAmount"' in src
+    assert '"Wetness"' in src
 
 
 def test_emissive_seed_is_byte_rounded():

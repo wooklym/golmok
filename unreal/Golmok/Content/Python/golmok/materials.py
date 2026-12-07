@@ -22,6 +22,7 @@ TERRAIN_NAME = "M_BasemapTerrain"
 ZONE_SCAN_NAME = "M_ZoneScan"  # WP-06 zone scans (virtual-texture sampler)
 ZONE_SCAN_NOVT_NAME = "M_ZoneScan_NoVT"  # fallback parent for textures that could not be made VT
 DEFAULT_TEXTURE = "/Engine/EngineResources/DefaultTexture.DefaultTexture"
+WEATHER_MPC = "/Game/Golmok/Weather/MPC_GolmokWeather"  # scalars RainIntensity, Wetness, PuddleAmount (golmok.weather_setup)
 
 FACADE_HLSL = r"""
 float cat = UV1.y;
@@ -33,7 +34,7 @@ if (cat > 99.5)
     float2 cell = floor(UV0 * 0.5);
     float n = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
     float3 roof = lerp(float3(0.30, 0.30, 0.29), float3(0.40, 0.39, 0.37), n);
-    return float4(roof, 0.9);
+    return float4(roof * lerp(1.0, 0.6, Wet), lerp(0.9, 0.25, Wet));
 }
 float u = UV0.x;
 float v = UV0.y;
@@ -82,10 +83,14 @@ color = lerp(color, wall * 1.15, sill);
 color = lerp(color, wall * 0.55, frame);
 float rough = lerp(0.85, 0.08, win);
 rough = lerp(rough, 0.6, frame);
+// Weather (QA1-W): MPC_GolmokWeather Wetness darkens and glosses the walls, sills and frames; the
+// glass (win) keeps its own values, and the roof branched off above handles Wet on its own.
+color *= lerp(1.0, 0.82, Wet * (1.0 - win));
+rough = lerp(rough, min(rough, 0.45), Wet * (1.0 - win));
 return float4(color, rough);
 """
 
-WINDOW_EMISSIVE_NITS = 1.5  # base brightness of a lit window, baked into the shader text below
+WINDOW_EMISSIVE_NITS = 0.02  # base brightness of a lit window, baked into the shader text below
 
 FACADE_EMISSIVE_HLSL = r"""
 float cat = UV1.y;
@@ -143,7 +148,7 @@ float h1 = frac(sin(dot(wcell, float2(12.9898, 78.233)) + tintSeed) * 43758.5453
 float h2 = frac(sin(dot(wcell, float2(39.346, 11.135)) + tintSeed) * 24634.6345);
 float h3 = frac(sin(dot(wcell, float2(73.126, 57.221)) + tintSeed) * 13285.1927);
 float litShare = lerp(0.35, 0.75, shopG);
-float nits = 1.5 * (0.5 + 0.5 * h3) * lerp(1.0, 2.0, shopG);  // 1.5 = WINDOW_EMISSIVE_NITS
+float nits = 0.02 * (0.5 + 0.5 * h3) * lerp(1.0, 2.0, shopG);  // 0.02 = WINDOW_EMISSIVE_NITS
 float3 lamp = lerp(float3(0.80, 0.90, 1.0), float3(1.0, 0.72, 0.42), step(h2, 0.7));
 // In-window variation (QA1-N2): vertical gradient over the window's own v-range (top 1.0, bottom 0.55),
 // and curtains - 40 % of lit windows have one half of the pane (picked by hash) at 0.35x brightness.
@@ -184,6 +189,24 @@ float n11 = frac(sin(dot(fmod(cell + float2(1.0, 1.0), 4096.0), float2(12.9898, 
 float nz = lerp(lerp(n00, n10, sx), lerp(n01, n11, sx), sy);
 col *= 0.9 + 0.2 * nz;  // +-10 % light/dark patches
 float rough = lerp(0.78, 0.95, nz);
+// Weather (QA1-W): MPC_GolmokWeather Wetness / PuddleAmount. Wet ground darkens and turns glossy.
+col *= lerp(1.0, 0.55, Wet);
+rough = lerp(rough, 0.30, Wet);
+// Puddles: 250 cm value-noise cells, same corner-hash/smoothstep method as the 80 cm patches above,
+// different hash constant (41.31, 17.77) so the two patterns do not line up. Puddle 0 -> no puddles.
+float2 pcell = floor(WP.xy / 250.0);
+pcell = fmod(pcell, 4096.0);
+float2 pfr = frac(WP.xy / 250.0);
+float psx = smoothstep(0.0, 1.0, pfr.x);
+float psy = smoothstep(0.0, 1.0, pfr.y);
+float p00 = frac(sin(dot(pcell, float2(41.31, 17.77))) * 43758.5453);
+float p10 = frac(sin(dot(fmod(pcell + float2(1.0, 0.0), 4096.0), float2(41.31, 17.77))) * 43758.5453);
+float p01 = frac(sin(dot(fmod(pcell + float2(0.0, 1.0), 4096.0), float2(41.31, 17.77))) * 43758.5453);
+float p11 = frac(sin(dot(fmod(pcell + float2(1.0, 1.0), 4096.0), float2(41.31, 17.77))) * 43758.5453);
+float pz = lerp(lerp(p00, p10, psx), lerp(p01, p11, psx), psy);
+float pud = smoothstep(1.0 - 0.6 * Puddle, 1.05 - 0.6 * Puddle, pz) * step(0.01, Puddle);
+col = lerp(col, col * 0.6, pud);
+rough = lerp(rough, 0.04, pud);
 return float4(col, rough);
 """
 
@@ -197,6 +220,29 @@ def _custom_input(name):
     ci = unreal.CustomInput()
     ci.set_editor_property("input_name", name)
     return ci
+
+
+def _weather_param(mat, name, x, y):
+    """Scalar `name` of MPC_GolmokWeather as a collection-parameter node (0.0 when the collection
+    is missing, so the materials still build before golmok.weather_setup has run)."""
+    mel = _mel()
+    mpc = (
+        unreal.EditorAssetLibrary.load_asset(WEATHER_MPC)
+        if unreal.EditorAssetLibrary.does_asset_exist(WEATHER_MPC)
+        else None
+    )
+    if mpc is not None:
+        node = mel.create_material_expression(mat, unreal.MaterialExpressionCollectionParameter, x, y)
+        node.set_editor_property("collection", mpc)
+        node.set_editor_property("parameter_name", name)
+        return node
+    unreal.log_warning(
+        f"materials: weather collection {WEATHER_MPC} missing - {name} kept at 0; "
+        "run golmok.weather_setup first"
+    )
+    zero = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, x, y)
+    zero.set_editor_property("r", 0.0)
+    return zero
 
 
 def _new_material(name, overwrite):
@@ -233,10 +279,13 @@ def build_facade_material(overwrite=False):
     custom.set_editor_property("code", FACADE_HLSL)
     custom.set_editor_property("description", "GolmokFacade")
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-    custom.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint")])
+    custom.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint", "Wet")])
     mel.connect_material_expressions(uv0, "", custom, "UV0")
     mel.connect_material_expressions(uv1, "", custom, "UV1")
     mel.connect_material_expressions(tint, "", custom, "Tint")
+    # Weather (QA1-W): the facade reads Wetness from MPC_GolmokWeather (the emissive node keeps 3 inputs).
+    wet = _weather_param(mat, "Wetness", -900, 350)
+    mel.connect_material_expressions(wet, "", custom, "Wet")
 
     rgb = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -250, -60)
     for ch, on in (("r", True), ("g", True), ("b", True), ("a", False)):
@@ -294,9 +343,14 @@ def build_terrain_material(overwrite=False):
     custom.set_editor_property("code", TERRAIN_HLSL)
     custom.set_editor_property("description", "GolmokTerrain")
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-    custom.set_editor_property("inputs", [_custom_input(n) for n in ("Base", "WP")])
+    custom.set_editor_property("inputs", [_custom_input(n) for n in ("Base", "WP", "Wet", "Puddle")])
     mel.connect_material_expressions(tex, "RGB", custom, "Base")
     mel.connect_material_expressions(wp, "", custom, "WP")
+    # Weather (QA1-W): the ground reads Wetness and PuddleAmount from MPC_GolmokWeather.
+    wet = _weather_param(mat, "Wetness", -500, 350)
+    puddle = _weather_param(mat, "PuddleAmount", -500, 450)
+    mel.connect_material_expressions(wet, "", custom, "Wet")
+    mel.connect_material_expressions(puddle, "", custom, "Puddle")
 
     rgb = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -100, -60)
     for ch, on in (("r", True), ("g", True), ("b", True), ("a", False)):
