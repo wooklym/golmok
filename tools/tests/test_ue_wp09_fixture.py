@@ -99,6 +99,7 @@ CONSOLE_COMMANDS = {
     "golmok.anim",  # [WP-19 hook]
     "golmok.weather",  # [WP-16 hook]
     "golmok.menu",  # [QA1-U hook] 시작·일시정지 메뉴
+    "golmok.discover",  # [QA2-E hook] 발견 지점
 }
 
 # Golmok.Build.cs as WP-05 left it (PC fix e446504): no new module for WP-09 (StreamableManager is in Engine).

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "radius_cm": 700,
+  "toast_seconds": 4.0,
+  "spots": [
+    {"id": "alley_gate", "name": "골목 어귀", "x": -5600, "y": 11000},
+    {"id": "first_bend", "name": "첫 굽이", "x": -3900, "y": 11080},
+    {"id": "quiet_wall", "name": "조용한 담장", "x": -2200, "y": 11150},
+    {"id": "mid_alley", "name": "골목 한가운데", "x": -400, "y": 11230},
+    {"id": "noon_corner", "name": "볕 드는 모퉁이", "x": 1300, "y": 11300},
+    {"id": "narrow_pass", "name": "좁은 샛길", "x": 2700, "y": 12100},
+    {"id": "slope_top", "name": "언덕마루", "x": 4100, "y": 12900},
+    {"id": "shop_row", "name": "가게 늘어선 길", "x": 5450, "y": 13700},
+    {"id": "crossroads", "name": "네거리", "x": 6770, "y": 14550},
+    {"id": "east_end", "name": "동쪽 끝", "x": 9000, "y": 15500}
+  ]
+}
