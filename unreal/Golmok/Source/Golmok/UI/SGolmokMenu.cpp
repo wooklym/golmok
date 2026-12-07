@@ -2,6 +2,8 @@
 
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/Input/SButton.h"
+#include "Widgets/Input/SCheckBox.h"
+#include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SBoxPanel.h"
@@ -36,6 +38,10 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	OnStart = InArgs._OnStart;
 	OnResume = InArgs._OnResume;
 	OnQuit = InArgs._OnQuit;
+	OnVolumeChanged = InArgs._OnVolumeChanged;
+	OnInvertYChanged = InArgs._OnInvertYChanged;
+	const float InitialVolume = InArgs._InitialVolume;
+	const bool bInitialInvertY = InArgs._bInitialInvertY;
 
 	TSharedRef<SVerticalBox> MenuBox = SNew(SVerticalBox)
 		+ SVerticalBox::Slot()
@@ -75,10 +81,68 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 		GolmokMenuUi::MakeMenuButton(TEXT("끝내기"), OnQuit)
 	];
 
+	// QA2-G: settings row 1 — master volume slider (0..1).
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 16.f, 0.f, 0.f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			.Padding(0.f, 0.f, 8.f, 0.f)
+			[
+				SNew(STextBlock)
+					.Text(FText::FromString(TEXT("음량")))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+			]
+		+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			[
+				SNew(SBox)
+					.WidthOverride(260.f)
+					[
+						SNew(SSlider)
+							.MinValue(0.f)
+							.MaxValue(1.f)
+							.Value(InitialVolume)
+							.OnValueChanged_Lambda([this](float NewValue)
+								{
+									OnVolumeChanged.ExecuteIfBound(NewValue);
+								})
+					]
+			]
+	];
+
+	// QA2-G: settings row 2 — invert vertical look.
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f, 0.f, 0.f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			[
+				SNew(SCheckBox)
+					.IsChecked(bInitialInvertY ? ECheckBoxState::Checked : ECheckBoxState::Unchecked)
+					.OnCheckStateChanged_Lambda([this](ECheckBoxState NewState)
+						{
+							OnInvertYChanged.ExecuteIfBound(NewState);
+						})
+			]
+		+ SHorizontalBox::Slot()
+			.AutoWidth()
+			.VAlign(VAlign_Center)
+			.Padding(8.f, 0.f, 0.f, 0.f)
+			[
+				SNew(STextBlock)
+					.Text(FText::FromString(TEXT("시점 위아래 반전")))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+			]
+	];
+
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 24.f, 0.f, 0.f)
 	[
 		SNew(STextBlock)
-			.Text(FText::FromString(TEXT("이동 WASD / 왼쪽 스틱    시점 마우스 / 오른쪽 스틱\n달리기 Shift    점프 Space\n사진 모드 P    시간대 1 2 3 4    메뉴 Esc 또는 Tab")))
+			.Text(FText::FromString(TEXT("이동 WASD / 왼쪽 스틱    시점 마우스 / 오른쪽 스틱\n달리기 Shift    점프 Space\n사진 모드 P    메뉴 Esc 또는 Tab")))
 			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
 	];
 

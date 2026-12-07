@@ -1,6 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Widgets/SCompoundWidget.h"
+// QA2-G: delegate types for the settings row (FOnFloatValueChanged, FOnCheckStateChanged).
+#include "Widgets/Input/SSlider.h"
+#include "Widgets/Input/SCheckBox.h"
 
 /**
  * QA1-U: title / pause menu widget (Slate).
@@ -17,6 +20,11 @@ public:
 		SLATE_EVENT(FSimpleDelegate, OnStart)
 		SLATE_EVENT(FSimpleDelegate, OnResume)
 		SLATE_EVENT(FSimpleDelegate, OnQuit)
+		/** QA2-G: settings row — master volume (0..1) and vertical-look inversion. */
+		SLATE_ARGUMENT(float, InitialVolume)
+		SLATE_ARGUMENT(bool, bInitialInvertY)
+		SLATE_EVENT(FOnFloatValueChanged, OnVolumeChanged)
+		SLATE_EVENT(FOnCheckStateChanged, OnInvertYChanged)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);
@@ -30,4 +38,7 @@ private:
 	FSimpleDelegate OnStart;
 	FSimpleDelegate OnResume;
 	FSimpleDelegate OnQuit;
+	// QA2-G
+	FOnFloatValueChanged OnVolumeChanged;
+	FOnCheckStateChanged OnInvertYChanged;
 };

@@ -22,6 +22,14 @@ public:
 	UPROPERTY(Config)
 	bool bShowTitleInPIE = false;
 
+	/** QA2-G: master volume (0..1) for the menu settings row. Saved with SaveConfig(). */
+	UPROPERTY(Config)
+	float MasterVolume = 1.0f;
+
+	/** QA2-G: invert vertical look, copied onto the player pawn by ApplySettings(). */
+	UPROPERTY(Config)
+	bool bInvertLookY = false;
+
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
@@ -37,10 +45,15 @@ public:
 	void CloseMenu();
 
 private:
+	/** QA2-G: push MasterVolume / bInvertLookY onto the audio device and the player pawn. */
+	void ApplySettings();
+
 	bool bOpen = false;
 	bool bPausedByMenu = false;
 	bool bCursorBefore = false;
 	/** Title display is deferred one tick so the viewport exists when we add the widget. */
 	bool bTitleQueued = false;
+	/** QA2-G: re-applied once from Tick when the player pawn finally exists. */
+	bool bSettingsApplied = false;
 	TSharedPtr<SWidget> MenuWidget;
 };
