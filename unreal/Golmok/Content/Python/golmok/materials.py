@@ -14,6 +14,8 @@ LOD1 boxes read as buildings at a distance (D-004). At night a hash-picked share
 up (FACADE_EMISSIVE_HLSL -> Emissive Color, QA1-N) and the windows get frames and sills.
 """
 
+import os
+
 import unreal
 
 MATERIAL_DIR = "/Game/Golmok/Materials"
@@ -23,6 +25,10 @@ ZONE_SCAN_NAME = "M_ZoneScan"  # WP-06 zone scans (virtual-texture sampler)
 ZONE_SCAN_NOVT_NAME = "M_ZoneScan_NoVT"  # fallback parent for textures that could not be made VT
 DEFAULT_TEXTURE = "/Engine/EngineResources/DefaultTexture.DefaultTexture"
 WEATHER_MPC = "/Game/Golmok/Weather/MPC_GolmokWeather"  # scalars RainIntensity, Wetness, PuddleAmount (golmok.weather_setup)
+SIGN_ATLAS_PNG = "Golmok/Signs/sign_atlas.png"  # under Content; written by tools/scripts/make_sign_atlas.py
+SIGN_ATLAS_NAME = "T_SignAtlas"
+SIGN_ROWS = 16
+BLACK_TEXTURE = "/Engine/EngineResources/Black.Black"
 
 FACADE_HLSL = r"""
 float cat = UV1.y;
@@ -94,7 +100,7 @@ float sn = frac(sin(floor(u / 0.1) * 91.7) * 4375.5);
 float streak = step(lo, fu) * step(fu, hi) * step(fv, vlo - 0.04) * step(0.7, sn) * smoothstep(0.0, vlo, fv);
 wallD *= lerp(1.0, 0.8, groundBand) * lerp(1.0, 0.88, streak);
 // Shop sign: the top 14 % of a ground-floor shop bay is a sign board, one of six colours per bay,
-// with a row of block "letters" in a contrasting colour.
+// with the shop name in a contrasting colour.
 float signBand = commercial * step(storey, 0.5) * step(0.86, fv) * step(0.03, fu) * step(fu, 0.97);
 float sh = frac(sin(floor(u / bay) * 57.13 + 3.1) * 43758.5453);
 float3 signCol = float3(0.55, 0.08, 0.06);
@@ -104,9 +110,14 @@ signCol = lerp(signCol, float3(0.85, 0.85, 0.82), step(0.50, sh));
 signCol = lerp(signCol, float3(0.08, 0.32, 0.14), step(0.67, sh));
 signCol = lerp(signCol, float3(0.80, 0.35, 0.05), step(0.84, sh));
 float sv = (fv - 0.86) / 0.14;
-float lcell = floor(fu * 9.0);
-float lh = frac(sin(lcell * 12.9898 + sh * 78.233) * 43758.5453);
-float letters = step(0.25, sv) * step(sv, 0.75) * step(0.2, fu) * step(fu, 0.8) * step(0.18, frac(fu * 9.0)) * step(0.25, lh);
+// QA6-C: the letters are one row of the sign atlas (SignTex, SIGN_ROWS shop names), picked per bay.
+float nh = frac(sin(floor(u / bay) * 91.17 + 7.7) * 43758.5453);
+float srow = min(floor(nh * 16.0), 15.0);
+float tu = (fu - 0.25) / 0.5;
+float tv = (sv - 0.08) / 0.84;
+float inText = step(0.0, tu) * step(tu, 1.0) * step(0.0, tv) * step(tv, 1.0);
+float2 suv = float2(tu, (srow + 1.0 - tv) / 16.0);
+float letters = inText * Texture2DSampleLevel(SignTex, SignTexSampler, suv, 0).r;
 float3 letterCol = lerp(float3(0.95, 0.95, 0.92), float3(0.08, 0.08, 0.08), step(0.45, dot(signCol, float3(0.333, 0.333, 0.333))));
 float3 glass = float3(0.035, 0.045, 0.055);
 float3 color = lerp(wallD, glass, win);
@@ -258,6 +269,28 @@ def _custom_input(name):
     return ci
 
 
+def _sign_atlas():
+    """The sign-name atlas as a Texture2D, imported again from Content/Golmok/Signs/sign_atlas.png on every call.
+    The engine's black texture when the PNG is missing or the import fails: the sign bands then have no letters."""
+    png = os.path.join(unreal.Paths.project_content_dir(), SIGN_ATLAS_PNG)
+    if not os.path.isfile(png):
+        unreal.log_warning(f"materials: {png} missing - signs without letters")
+        return unreal.EditorAssetLibrary.load_asset(BLACK_TEXTURE)
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", png)
+    task.set_editor_property("destination_path", MATERIAL_DIR)
+    task.set_editor_property("destination_name", SIGN_ATLAS_NAME)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    tex = unreal.EditorAssetLibrary.load_asset(f"{MATERIAL_DIR}/{SIGN_ATLAS_NAME}")
+    if tex is None:
+        unreal.log_warning(f"materials: import of {png} failed - signs without letters")
+        return unreal.EditorAssetLibrary.load_asset(BLACK_TEXTURE)
+    return tex
+
+
 def _weather_param(mat, name, x, y):
     """Scalar `name` of MPC_GolmokWeather as a collection-parameter node (0.0 when the collection
     is missing, so the materials still build before golmok.weather_setup has run)."""
@@ -315,13 +348,18 @@ def build_facade_material(overwrite=False):
     custom.set_editor_property("code", FACADE_HLSL)
     custom.set_editor_property("description", "GolmokFacade")
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-    custom.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint", "Wet")])
+    custom.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint", "Wet", "SignTex")])
     mel.connect_material_expressions(uv0, "", custom, "UV0")
     mel.connect_material_expressions(uv1, "", custom, "UV1")
     mel.connect_material_expressions(tint, "", custom, "Tint")
     # Weather (QA1-W): the facade reads Wetness from MPC_GolmokWeather (the emissive node keeps 3 inputs).
     wet = _weather_param(mat, "Wetness", -900, 350)
     mel.connect_material_expressions(wet, "", custom, "Wet")
+    # QA6-C: shop names on the sign bands come from the atlas texture.
+    sign = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -900, 480)
+    sign.set_editor_property("texture", _sign_atlas())
+    sign.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    mel.connect_material_expressions(sign, "", custom, "SignTex")
 
     rgb = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -250, -60)
     for ch, on in (("r", True), ("g", True), ("b", True), ("a", False)):

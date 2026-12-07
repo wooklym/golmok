@@ -1923,6 +1923,7 @@ MATERIAL_EXPRESSIONS = (
     "MaterialExpressionComponentMask", "MaterialExpressionScalarParameter",
     "MaterialExpressionVectorParameter", "MaterialExpressionMultiply",
     "MaterialExpressionWorldPosition", "MaterialExpressionCollectionParameter",
+    "MaterialExpressionTextureObject",
 )  # fmt: skip
 COMPONENT_CLASSES = ("PointLightComponent", "StaticMeshComponent", "DirectionalLightComponent",
                      "SkyLightComponent", "ExponentialHeightFogComponent")  # fmt: skip

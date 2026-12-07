@@ -49,6 +49,7 @@ unreal/Golmok/Content/Golmok/Materials/Props/
 unreal/Golmok/Content/Golmok/Materials/M_GolmokRainScreen*
 unreal/Golmok/Content/Golmok/Materials/M_GolmokLampGlow*
 unreal/Golmok/Content/Golmok/Materials/MI_GolmokClouds*
+unreal/Golmok/Content/Golmok/Materials/T_SignAtlas*
 
 # V-03: assets the editor Python (golmok.synthetic_zone) regenerates; never committed (L_ZoneTest map, synthetic zone meshes and the interior sublevel)
 unreal/Golmok/Content/Golmok/Maps/L_ZoneTest.umap
