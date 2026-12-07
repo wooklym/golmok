@@ -272,6 +272,13 @@ def run(folder, area_name=None, level=None, spawn=None):
 
         if hasattr(unreal, "get_editor_subsystem"):  # headless test stubs have no editor subsystems
             rain_screen.ensure_rain_screen()
+
+        try:
+            from . import sky_clouds  # late import, like rain_screen above
+
+            sky_clouds.ensure_clouds()
+        except Exception as err:  # noqa: BLE001  a missing cloud must not stop the import
+            unreal.log_warning(f"basemap_import: clouds failed: {err!r}")
     _remove_area_actors(area)
     facade = materials.build_facade_material(overwrite=True)  # always the current FACADE_HLSL
     terrain_mat = materials.build_terrain_material(overwrite=True)  # always the current TERRAIN_HLSL
