@@ -85,7 +85,7 @@ rough = lerp(rough, 0.6, frame);
 return float4(color, rough);
 """
 
-WINDOW_EMISSIVE_NITS = 6.0  # base brightness of a lit window, baked into the shader text below
+WINDOW_EMISSIVE_NITS = 1.5  # base brightness of a lit window, baked into the shader text below
 
 FACADE_EMISSIVE_HLSL = r"""
 float cat = UV1.y;
@@ -108,21 +108,83 @@ if (commercial > 0.5 && storey < 0.5)
 }
 float office = step(2.5, cat) * step(cat, 3.5);
 win = max(win, office * step(0.05, fu) * step(fu, 0.95) * step(0.15, fv) * step(fv, 0.92));
+// The window rect used for this pixel's category (same values as the FACADE_HLSL frame block),
+// needed below for the in-window gradient and curtain (QA1-N2).
+float lo = 0.22;
+float hi = 0.78;
+float vlo = 0.32;
+float vhi = 0.82;
+if (office > 0.5)
+{
+    lo = 0.05;
+    hi = 0.95;
+    vlo = 0.15;
+    vhi = 0.92;
+}
+if (commercial > 0.5 && storey < 0.5)
+{
+    lo = 0.06;
+    hi = 0.94;
+    vlo = 0.04;
+    vhi = 0.86;
+}
 if (win < 0.5)
 {
     return float3(0, 0, 0);
 }
 // Tint is only a hash seed here (per-building night-light pattern), never a colour.
+// Rounded to bytes first (QA1-N2): the sRGB decode leaves sub-byte noise per pixel, which shook the
+// seed and made whole windows flicker like sand at grazing angles.
+float3 tq = floor(Tint.rgb * 255.0 + 0.5);
+float tintSeed = dot(tq, float3(0.2171, 0.1317, 0.3713));
 float shopG = commercial * step(storey, 0.5);
-float tintSeed = dot(Tint.rgb, float3(21.71, 13.17, 37.13));
 float2 wcell = float2(floor(u / bay), storey);
 float h1 = frac(sin(dot(wcell, float2(12.9898, 78.233)) + tintSeed) * 43758.5453);
 float h2 = frac(sin(dot(wcell, float2(39.346, 11.135)) + tintSeed) * 24634.6345);
 float h3 = frac(sin(dot(wcell, float2(73.126, 57.221)) + tintSeed) * 13285.1927);
 float litShare = lerp(0.35, 0.75, shopG);
-float nits = 6.0 * (0.5 + 0.5 * h3) * lerp(1.0, 2.0, shopG);  // 6.0 = WINDOW_EMISSIVE_NITS
+float nits = 1.5 * (0.5 + 0.5 * h3) * lerp(1.0, 2.0, shopG);  // 1.5 = WINDOW_EMISSIVE_NITS
 float3 lamp = lerp(float3(0.80, 0.90, 1.0), float3(1.0, 0.72, 0.42), step(h2, 0.7));
-return lamp * (step(h1, litShare) * nits);
+// In-window variation (QA1-N2): vertical gradient over the window's own v-range (top 1.0, bottom 0.55),
+// and curtains - 40 % of lit windows have one half of the pane (picked by hash) at 0.35x brightness.
+float grad = lerp(0.55, 1.0, (fv - vlo) / (vhi - vlo));
+float h4 = frac(sin(dot(wcell, float2(27.613, 91.735)) + tintSeed) * 39247.1653);
+float h5 = frac(sin(dot(wcell, float2(61.437, 83.129)) + tintSeed) * 17585.3543);
+float fuN = (fu - lo) / (hi - lo);
+float leftHalf = step(h5, 0.5);
+float curtain = step(h4, 0.4) * (leftHalf * step(fuN, 0.5) + (1.0 - leftHalf) * step(0.5, fuN));
+float shade = grad * lerp(1.0, 0.35, curtain);
+return lamp * (step(h1, litShare) * nits * shade);
+"""
+
+TERRAIN_HLSL = r"""
+// Ground close-up detail (QA1-N2): the raw orthophoto reads as smeared blobs up close, so mute it
+// toward asphalt and add grain (1.2 cm / 3.5 cm hash) plus 80 cm value-noise patches. WP is world
+// position in cm; cell ids are folded with fmod before hashing so float32 precision survives far from 0.
+float lum = dot(Base, float3(0.3, 0.59, 0.11));
+float3 muted = lerp(float3(lum, lum, lum), Base, 0.5);
+float3 asphalt = float3(0.16, 0.16, 0.17) * (0.6 + 0.8 * lum);
+float3 col = lerp(muted, asphalt, 0.55);
+float2 q1 = floor(WP.xy / 1.2);
+q1 = fmod(q1, 4096.0);
+float g1 = frac(sin(dot(q1, float2(12.9898, 78.233))) * 43758.5453);
+float2 q2 = floor(WP.xy / 3.5);
+q2 = fmod(q2, 4096.0);
+float g2 = frac(sin(dot(q2, float2(12.9898, 78.233))) * 43758.5453);
+col *= (0.88 + 0.24 * g1) * (0.94 + 0.12 * g2);  // +-12 % and +-6 %
+float2 cell = floor(WP.xy / 80.0);
+cell = fmod(cell, 4096.0);
+float2 fr = frac(WP.xy / 80.0);
+float sx = smoothstep(0.0, 1.0, fr.x);
+float sy = smoothstep(0.0, 1.0, fr.y);
+float n00 = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
+float n10 = frac(sin(dot(fmod(cell + float2(1.0, 0.0), 4096.0), float2(12.9898, 78.233))) * 43758.5453);
+float n01 = frac(sin(dot(fmod(cell + float2(0.0, 1.0), 4096.0), float2(12.9898, 78.233))) * 43758.5453);
+float n11 = frac(sin(dot(fmod(cell + float2(1.0, 1.0), 4096.0), float2(12.9898, 78.233))) * 43758.5453);
+float nz = lerp(lerp(n00, n10, sx), lerp(n01, n11, sx), sy);
+col *= 0.9 + 0.2 * nz;  // +-10 % light/dark patches
+float rough = lerp(0.78, 0.95, nz);
+return float4(col, rough);
 """
 
 
@@ -206,28 +268,54 @@ def build_facade_material(overwrite=False):
 
 
 def build_terrain_material(overwrite=False):
-    """M_BasemapTerrain: orthophoto texture parameter "BaseColor", matte, Nanite-ready.
+    """M_BasemapTerrain: orthophoto parameter "BaseColor" through TERRAIN_HLSL (close-up grain and
+    patches, QA1-N2), matte, Nanite-ready. overwrite=True rebuilds the graph in place.
 
     Replaces the glTF importer's per-tile instances of the plugin's MI_Default_Opaque, whose parent
-    lacks the Nanite usage flag (it cannot be saved from here and would break in packaged builds)."""
-    mat, created = _new_material(TERRAIN_NAME, overwrite)
-    if not created:
-        return mat
+    lacks the Nanite usage flag (it cannot be saved from here and would break in packaged builds).
+    In place, not delete-and-recreate (like build_facade_material), so the per-tile material
+    instances keep a valid parent."""
+    path = f"{MATERIAL_DIR}/{TERRAIN_NAME}"
     mel = _mel()
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        mat = unreal.EditorAssetLibrary.load_asset(path)
+        if not overwrite:
+            return mat
+        mel.delete_all_material_expressions(mat)
+    else:
+        mat, _ = _new_material(TERRAIN_NAME, False)
+
     tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, -500, 0)
     tex.set_editor_property("parameter_name", "BaseColor")
     tex.set_editor_property("texture", unreal.EditorAssetLibrary.load_asset(DEFAULT_TEXTURE))
-    rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -300, 200)
-    rough.set_editor_property("r", 0.9)
+    wp = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -500, 200)
+
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -300, 0)
+    custom.set_editor_property("code", TERRAIN_HLSL)
+    custom.set_editor_property("description", "GolmokTerrain")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    custom.set_editor_property("inputs", [_custom_input(n) for n in ("Base", "WP")])
+    mel.connect_material_expressions(tex, "RGB", custom, "Base")
+    mel.connect_material_expressions(wp, "", custom, "WP")
+
+    rgb = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -100, -60)
+    for ch, on in (("r", True), ("g", True), ("b", True), ("a", False)):
+        rgb.set_editor_property(ch, on)
+    alpha = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -100, 80)
+    for ch, on in (("r", False), ("g", False), ("b", False), ("a", True)):
+        alpha.set_editor_property(ch, on)
+    mel.connect_material_expressions(custom, "", rgb, "")
+    mel.connect_material_expressions(custom, "", alpha, "")
+    mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
     spec = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -300, 300)
     spec.set_editor_property("r", 0.3)
-    mel.connect_material_property(tex, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
-    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(spec, "", unreal.MaterialProperty.MP_SPECULAR)
     mat.set_editor_property("used_with_nanite", True)
     mel.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
-    unreal.log(f"Created {MATERIAL_DIR}/{TERRAIN_NAME}")
+    unreal.log(f"Built {path}")
     return mat
 
 

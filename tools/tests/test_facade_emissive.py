@@ -27,7 +27,7 @@ def _const(name):
 
 
 def test_hlsl_constants_are_plain_string_literals():
-    for name in ("FACADE_HLSL", "FACADE_EMISSIVE_HLSL"):
+    for name in ("FACADE_HLSL", "FACADE_EMISSIVE_HLSL", "TERRAIN_HLSL"):
         node = _const(name)
         assert isinstance(node, ast.Constant) and isinstance(node.value, str), name
 
@@ -44,9 +44,36 @@ def test_window_equation_copied_verbatim_into_both():
     assert WIN_EXPR in _const("FACADE_EMISSIVE_HLSL").value
 
 
-def test_nits_constant_is_six():
+def test_nits_constant_is_one_and_a_half():
     node = _const("WINDOW_EMISSIVE_NITS")
-    assert isinstance(node, ast.Constant) and node.value == 6.0
+    assert isinstance(node, ast.Constant) and node.value == 1.5
+
+
+def test_emissive_seed_is_byte_rounded():
+    # QA1-N2: sub-byte noise in the decoded Tint shook the seed and made windows flicker like sand.
+    code = _const("FACADE_EMISSIVE_HLSL").value
+    assert "floor(Tint.rgb * 255.0 + 0.5)" in code
+    assert "float tintSeed = dot(tq," in code
+
+
+def test_emissive_window_has_gradient_and_curtain():
+    code = _const("FACADE_EMISSIVE_HLSL").value
+    assert "lerp(0.55, 1.0" in code  # vertical gradient: top 1.0, bottom 0.55
+    assert "lerp(1.0, 0.35, curtain)" in code  # 40 % of lit windows: one half at 0.35x
+
+
+def test_terrain_hlsl_is_a_string_constant_with_folded_hashes():
+    node = _const("TERRAIN_HLSL")
+    assert isinstance(node, ast.Constant) and isinstance(node.value, str)
+    code = node.value
+    assert "fmod(" in code  # cell ids folded before hashing (float32 precision far from 0)
+    assert "return float4(" in code
+
+
+def test_terrain_graph_uses_the_custom_node():
+    src = MATERIALS.read_text(encoding="utf-8")
+    assert "GolmokTerrain" in src
+    assert "MaterialExpressionWorldPosition" in src
 
 
 def test_builder_wires_the_emissive_node():
