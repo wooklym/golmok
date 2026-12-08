@@ -36,6 +36,8 @@ SOURCE_MESH = "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple"
 SOURCE_ANIM_BP = "/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed"
 BONE_PREFIX = "Bip01"
 LIMB_SOLVER = "/Script/IKRig.IKRigLimbSolver"
+# QA13-F: after the automatic alignment the arms still hang away from the body; lower each upper arm this much more
+ARM_LOWER_DEG = 9.0
 
 
 def source_url(name):
@@ -120,6 +122,10 @@ def _retargeter(source_rig, target_rig, source_mesh, target_mesh):
     ctrl.assign_ik_rig_to_all_ops(target, target_rig)
     ctrl.auto_map_chains(unreal.AutoMapChainType.EXACT, True)
     ctrl.auto_align_all_bones(target)
+    for part, sign in (("L UpperArm", -1.0), ("R UpperArm", 1.0)):
+        aligned = ctrl.get_rotation_offset_for_retarget_pose_bone(bone(part), target)
+        lower = unreal.Rotator(pitch=sign * ARM_LOWER_DEG, yaw=0.0, roll=0.0).quaternion()
+        ctrl.set_rotation_offset_for_retarget_pose_bone(bone(part), aligned * lower, target)
     unreal.EditorAssetLibrary.save_loaded_asset(rtg)
     return rtg
 
