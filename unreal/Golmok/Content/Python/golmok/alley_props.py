@@ -12,7 +12,7 @@ import random
 
 import unreal
 
-from . import cc0_textures, night_light
+from . import cc0_textures, night_light, ph_models
 
 PROP_TAG = "GolmokProp"
 PROP_FOLDER = "Props/Alley"
@@ -118,6 +118,20 @@ def _part(eas, mesh, label, location, rotation, scale, material, collide=False):
     return actor
 
 
+def _blocker(eas, cube, label, x, y, ground, yaw, width, depth, height, material):
+    """QA10-B: an invisible box that makes the player walk around a model that has no collision of its own."""
+    actor = _part(eas, cube, label, unreal.Vector(x, y, ground + height / 2.0), unreal.Rotator(0.0, 0.0, yaw),
+                  unreal.Vector(width / 100.0, depth / 100.0, height / 100.0), material, collide=True)
+    actor.static_mesh_component.set_visibility(False)
+    actor.set_actor_hidden_in_game(True)
+    return actor
+
+
+def _model(eas, name, label, x, y, ground, yaw, scale=1.0):
+    """QA10-B: a Poly Haven model standing on the ground; the number of actors it made (0 = not available)."""
+    return len(ph_models.spawn(eas, name, label, unreal.Vector(x, y, ground), yaw, PROP_FOLDER, PROP_TAG, scale))
+
+
 def bush_blobs(rng):
     """Three to five leaf blobs of a pot plant: [(dx, dy, dz, diameter cm), ...] around the top of the pot.  Pure."""
     out = [(0.0, 0.0, 22.0, rng.uniform(34.0, 42.0))]
@@ -196,6 +210,10 @@ def ensure_props():
                       unreal.Vector(1.6, 0.08, 0.08), mats["pole"])
                 pole_tops.append((px, py, ground + POLE_HEIGHT_CM - 55.0))
                 count += 2
+                # QA10-B: a utility box at the foot of every other pole, its back to the wall
+                if (i // POLE_EVERY) % 2 == 0:
+                    count += _model(eas, "utility_box_01", f"Prop_UtilityBox_{i:03d}", wx - sx * 26.0 + dx * 70.0,
+                                    wy - sy * 26.0 + dy * 70.0, ground, yaw + 90.0)
                 continue
             if roll < 0.45:  # air-conditioner outdoor unit on a bracket, first-floor height
                 _part(eas, cube, f"Prop_AC_{i:03d}_{int(side)}",
@@ -209,6 +227,19 @@ def ensure_props():
                 count += 1
             elif roll < 0.90:  # plant pot by the wall
                 bx, by = wx - sx * 35.0, wy - sy * 35.0
+                # QA10-B: real pot plants (Poly Haven CC0) with a smaller thing beside them; shapes only as a fallback
+                plant = rng.choice(("potted_plant_01", "potted_plant_02", "potted_plant_02"))
+                made = _model(eas, plant, f"Prop_Pot_{i:03d}_{int(side)}", bx, by, ground, rng.uniform(0.0, 360.0),
+                              rng.uniform(0.85, 1.1))
+                if made:
+                    count += made
+                    _blocker(eas, cube, f"Prop_PotBlock_{i:03d}_{int(side)}", bx, by, ground, yaw, 40.0, 40.0, 60.0, mats["pot"])
+                    extra = rng.choice(("potted_plant_04", "watering_can_metal_01", "planter_box_01", "potted_plant_02", ""))
+                    if extra:
+                        ex, ey = bx + dx * 75.0, by + dy * 75.0
+                        turn = yaw + 90.0 if extra == "planter_box_01" else rng.uniform(0.0, 360.0)
+                        count += _model(eas, extra, f"Prop_PotExtra_{i:03d}_{int(side)}", ex, ey, ground, turn)
+                    continue
                 _part(eas, cyl, f"Prop_Pot_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 14.0), zero,
                       unreal.Vector(0.30, 0.30, 0.28), mats["pot"], collide=True)
                 for k, (ox, oy, oz, dia) in enumerate(bush_blobs(rng)):  # QA7-G: a bush of leaf blobs, not a cylinder
@@ -218,6 +249,21 @@ def ensure_props():
                 count += 1
             else:  # QA7-G: two stacked plastic crates and a rubbish bag by the wall
                 bx, by = wx - sx * 38.0, wy - sy * 38.0
+                # QA10-B: stacked plastic crates, a box or a wooden crate, now and then a plastic chair (Poly Haven CC0)
+                made = _model(eas, "plastic_crate_01", f"Prop_Crate_{i:03d}_{int(side)}_0", bx, by, ground, yaw + 90.0)
+                if made:
+                    count += made
+                    count += _model(eas, "plastic_crate_01", f"Prop_Crate_{i:03d}_{int(side)}_1", bx, by, ground + 26.0,
+                                    yaw + 90.0 + rng.uniform(-12.0, 12.0))
+                    _blocker(eas, cube, f"Prop_CrateBlock_{i:03d}_{int(side)}", bx, by, ground, yaw, 34.0, 45.0, 52.0, mats["pot"])
+                    second = rng.choice(("cardboard_box_01", "wooden_crate_01", "plastic_monobloc_chair_01"))
+                    turn = yaw + 180.0 if second == "plastic_monobloc_chair_01" else yaw + 90.0
+                    count += _model(eas, second, f"Prop_CrateExtra_{i:03d}_{int(side)}", bx + dx * 80.0 - sx * 6.0,
+                                    by + dy * 80.0 - sy * 6.0, ground, turn + rng.uniform(-10.0, 10.0))
+                    _part(eas, sphere, f"Prop_Bag_{i:03d}_{int(side)}", unreal.Vector(bx - dx * 55.0, by - dy * 55.0, ground + 17.0),
+                          zero, unreal.Vector(0.42, 0.38, 0.34), mats["bag"])
+                    count += 1
+                    continue
                 for k, color in enumerate(("crate_r", "crate_b")):
                     _part(eas, cube, f"Prop_Crate_{i:03d}_{int(side)}_{k}", unreal.Vector(bx, by, ground + 15.0 + 31.0 * k),
                           unreal.Rotator(0.0, 0.0, yaw + 8.0 * k), unreal.Vector(0.36, 0.52, 0.30), mats[color], collide=True)
