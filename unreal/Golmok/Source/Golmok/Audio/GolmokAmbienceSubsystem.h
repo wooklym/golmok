@@ -36,6 +36,8 @@ public:
 	void SetMuted(bool bValue) { bMuted = bValue; }
 	bool IsMuted() const;
 	void PlayFootstep(const FString& Set, bool bLanding);
+	/** QA9-A: one 2D shot of an audio.json asset id (the shop door). Silent when muted or the id is unknown. */
+	void PlayOneShot(const FString& AssetId);
 	void RefreshBindings();
 #if WITH_DEV_AUTOMATION_TESTS
 	void UpdateRainForTest(const UGolmokWeatherSubsystem* Weather, double Dt) { UpdateRain(Weather, Dt); }

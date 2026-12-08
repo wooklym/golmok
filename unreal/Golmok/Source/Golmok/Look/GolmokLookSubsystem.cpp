@@ -9,10 +9,12 @@
 #include "InputCoreTypes.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Photo/GolmokPhotoModeSubsystem.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Stats/Stats.h"
 #include "Styling/CoreStyle.h"
+#include "UI/GolmokMenuSubsystem.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/SBoxPanel.h"
@@ -149,7 +151,7 @@ bool UGolmokLookSubsystem::LookAtNearest()
 	}
 	FGolmokLookPoint& Point = Points[Near];
 	Point.bSeen = true;
-	CardTitle = Point.Name;
+	CardTitle = FString::Printf(TEXT("%s  (%d/%d)"), *Point.Name, GetSeenCount(), Points.Num());
 	CardBody = FString::Join(Point.Lines, TEXT("\n"));
 	CardRemaining = CardSeconds;
 	UE_LOG(LogGolmok, Log, TEXT("GolmokLook: looked at %s (%d/%d)"), *Point.Id, GetSeenCount(), Points.Num());
@@ -266,9 +268,17 @@ void UGolmokLookSubsystem::Tick(float DeltaTime)
 		}
 	}
 	Hint = (Points.IsValidIndex(Near) && CardRemaining <= 0.f)
-		? FString::Printf(TEXT("E  살펴보기 · %s%s"), *Points[Near].Name, Points[Near].bSeen ? TEXT("") : TEXT("  ●"))
+		? FString::Printf(TEXT("E / 패드 X  살펴보기 · %s%s  (%d/%d)"), *Points[Near].Name,
+			Points[Near].bSeen ? TEXT("") : TEXT("  ●"), GetSeenCount(), Points.Num())
 		: FString();
-	if (Points.IsValidIndex(Near) && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left)))
+	// QA9-A: photo mode and the menu use the same keys; no hint, no card and no look while either is up.
+	const UGolmokMenuSubsystem* Menu = World->GetSubsystem<UGolmokMenuSubsystem>();
+	if (UGolmokPhotoModeSubsystem::IsActiveIn(World) || (Menu && Menu->IsMenuOpen()))
+	{
+		Hint.Reset();
+		CardRemaining = 0.f;
+	}
+	else if (Points.IsValidIndex(Near) && (PC->WasInputKeyJustPressed(EKeys::E) || PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Left)))
 	{
 		LookAtNearest();
 	}

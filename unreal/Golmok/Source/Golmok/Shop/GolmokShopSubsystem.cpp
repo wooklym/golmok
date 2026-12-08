@@ -1,5 +1,6 @@
 #include "Shop/GolmokShopSubsystem.h"
 
+#include "Audio/GolmokAmbienceSubsystem.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -95,6 +96,10 @@ void UGolmokShopSubsystem::UpdateDoor(const APawn* Pawn, const float DeltaTime)
 		if ((Before <= 0.01f) != (DoorAngle <= 0.01f))
 		{
 			UE_LOG(LogGolmok, Log, TEXT("GolmokShop: door %s"), Before <= 0.01f ? TEXT("opening") : TEXT("closed"));
+			if (UGolmokAmbienceSubsystem* Ambience = GetWorld()->GetSubsystem<UGolmokAmbienceSubsystem>())
+			{
+				Ambience->PlayOneShot(Before <= 0.01f ? TEXT("door_open") : TEXT("door_close"));
+			}
 		}
 	}
 }

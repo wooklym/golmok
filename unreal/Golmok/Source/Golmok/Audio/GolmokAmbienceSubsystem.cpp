@@ -283,6 +283,17 @@ void UGolmokAmbienceSubsystem::PlayFootstep(const FString& Set, bool bLanding)
 	}
 }
 
+void UGolmokAmbienceSubsystem::PlayOneShot(const FString& AssetId)
+{
+	if (!bReady || IsMuted()) return;
+	if (USoundWave* Sound = Sounds.FindRef(AssetId))
+	{
+		UAudioComponent* Shot = UGameplayStatics::SpawnSound2D(this, Sound,
+			static_cast<float>(Config.MasterVolume * PhotoGain.Value), 1.f, 0.f, nullptr, false, true);
+		if (Shot) OneShots.Add(Shot);
+	}
+}
+
 void UGolmokAmbienceSubsystem::SetSurfaceDiagnostic(int32 Surface, const FString& Message)
 {
 	SurfaceError = Message;
