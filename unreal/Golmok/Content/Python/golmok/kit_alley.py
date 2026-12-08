@@ -12,7 +12,6 @@ The pure functions (simplify, offset, chunks, in_opening) are tested without the
 tools/tests/test_kit_alley.py.
 """
 
-import hashlib
 import math
 import os
 import random
@@ -244,17 +243,91 @@ def material(name, world_uv=False, mname=None):
             unreal.MaterialEditingLibrary.connect_material_property(em, "", MP.MP_EMISSIVE_COLOR)
             unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.9, -300, 500), "", MP.MP_ROUGHNESS)
         else:
-            if orm:
-                o = sample(mat, texture(orm), -600, 500, S.SAMPLERTYPE_MASKS, uv)
+            o = sample(mat, texture(orm), -600, 500, S.SAMPLERTYPE_MASKS, uv) if orm else None
+            if o is not None:
                 unreal.MaterialEditingLibrary.connect_material_property(o, "R", MP.MP_AMBIENT_OCCLUSION)
-                unreal.MaterialEditingLibrary.connect_material_property(o, "G", MP.MP_ROUGHNESS)
                 unreal.MaterialEditingLibrary.connect_material_property(o, "B", MP.MP_METALLIC)
-            if normal:
-                n = sample(mat, texture(normal), -600, 800, S.SAMPLERTYPE_NORMAL, uv)
-                unreal.MaterialEditingLibrary.connect_material_property(n, "RGB", MP.MP_NORMAL)
+            n = sample(mat, texture(normal), -600, 800, S.SAMPLERTYPE_NORMAL, uv) if normal else None
+            weather(mat, mul, o, n, ground=world_uv)
+    mat.set_editor_property("used_with_nanite", True)
     unreal.MaterialEditingLibrary.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
     return mat
+
+
+WEATHER_HLSL = """
+// QA16: MPC_GolmokWeather. Wet surfaces darken and turn glossy; on the ground PuddleAmount opens puddles
+// where a slow noise is high, and a second, slower noise breaks the repeat of the texture.
+float3 c = Base * lerp(0.84, 1.08, Macro);
+c *= lerp(1.0, 0.55, Wet);
+float r = lerp(Rough, WetRough, Wet * 0.85);
+float edge = 1.0 - 0.45 * Puddle;
+float p = smoothstep(edge - 0.07, edge, Noise) * saturate(Puddle * 4.0);
+c = lerp(c, c * 0.45, p);
+r = lerp(r, 0.03, p);
+return float4(c, r);
+"""
+PUDDLE_NORMAL_HLSL = """
+float edge = 1.0 - 0.45 * Puddle;
+float p = smoothstep(edge - 0.07, edge, Noise) * saturate(Puddle * 4.0);
+return normalize(lerp(Nrm, float3(0.0, 0.0, 1.0), p));
+"""
+
+
+def custom(mat, code, inputs, out_type, x, y):
+    """A Custom HLSL node; inputs is a list of (name, node, output name)."""
+    from golmok import materials as gm
+
+    node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionCustom, x, y)
+    node.set_editor_property("code", code)
+    node.set_editor_property("output_type", out_type)
+    node.set_editor_property("inputs", [gm._custom_input(name) for name, _, _ in inputs])
+    for name, src, out in inputs:
+        unreal.MaterialEditingLibrary.connect_material_expressions(src, out, node, name)
+    return node
+
+
+def noise(mat, scale, x, y):
+    node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionNoise, x, y)
+    node.set_editor_property("scale", scale)
+    node.set_editor_property("levels", 3)
+    node.set_editor_property("output_min", 0.0)
+    node.set_editor_property("output_max", 1.0)
+    return node
+
+
+def weather(mat, base, orm, normal, ground):
+    """Base colour and roughness of a pbr kit material with the rain of MPC_GolmokWeather in it (QA16).
+    Walls only get wet; the ground (world UVs) also gets puddles and a slow change of tone."""
+    from golmok import materials as gm
+
+    mel = unreal.MaterialEditingLibrary
+    MP = unreal.MaterialProperty
+    wet = gm._weather_param(mat, "Wetness", -900, 1100)
+    puddle = gm._weather_param(mat, "PuddleAmount", -900, 1200) if ground else const1(mat, 0.0, -900, 1200)
+    slow = noise(mat, 0.0035, -900, 1300) if ground else const1(mat, 0.0, -900, 1300)
+    macro = noise(mat, 0.0011, -900, 1400) if ground else const1(mat, 0.5, -900, 1400)
+    rough = (orm, "G") if orm is not None else (const1(mat, 0.8, -900, 1500), "")
+    out = custom(mat, WEATHER_HLSL, [("Base", base, ""), ("Rough", rough[0], rough[1]), ("Wet", wet, ""), ("Puddle", puddle, ""),
+                                     ("Noise", slow, ""), ("Macro", macro, ""),
+                                     ("WetRough", const1(mat, 0.14 if ground else 0.32, -900, 1600), "")],
+                 unreal.CustomMaterialOutputType.CMOT_FLOAT4, -250, 1100)
+    rgb = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -100, 1050)
+    alpha = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -100, 1200)
+    for ch in "rgba":
+        rgb.set_editor_property(ch, ch != "a")
+        alpha.set_editor_property(ch, ch == "a")
+    mel.connect_material_expressions(out, "", rgb, "")
+    mel.connect_material_expressions(out, "", alpha, "")
+    mel.connect_material_property(rgb, "", MP.MP_BASE_COLOR)
+    mel.connect_material_property(alpha, "", MP.MP_ROUGHNESS)
+    if normal is not None:
+        if ground:
+            flat = custom(mat, PUDDLE_NORMAL_HLSL, [("Nrm", normal, "RGB"), ("Puddle", puddle, ""), ("Noise", slow, "")],
+                          unreal.CustomMaterialOutputType.CMOT_FLOAT3, -250, 1400)
+            mel.connect_material_property(flat, "", MP.MP_NORMAL)
+        else:
+            mel.connect_material_property(normal, "RGB", MP.MP_NORMAL)
 
 
 def instance(name, parent, tint=None, scalars=None, vectors=None):
@@ -335,6 +408,7 @@ def prepare_assets():
         unreal.EditorAssetLibrary.save_loaded_asset(a)
         n += 1
     material("MI_Asphalt", world_uv=True, mname="M_Kit_Ground")
+    material("MI_Concrete", world_uv=True, mname="M_Kit_Kerb")
     for k, tint in BRICK_TINTS.items():
         instance(f"MI_Kit_Brick_{k}", mats["MI_RedBrick"], tint)
     for k, tint in FRAME_TINTS.items():
@@ -360,6 +434,7 @@ STYLES = {
               "cornice": "Cornice_Metal", "side": "Metal_Plain_3"},
 }
 count = {"n": 0, "lights": 0, "signs": 0}
+sign_rows = []
 cache = {}
 
 
@@ -391,9 +466,11 @@ def put(eas, name, x, y, z, yaw, folder, sx=1.0, over=None):
     return actor
 
 
-def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None):
+def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None, ground=True, z0=0.0):
     """A building whose facade starts at (ox, oy) and runs `modules` pieces of 200 * sx cm along the local +X of yaw;
-    the front is local +Y.  Returns its number of floors."""
+    the front is local +Y.  Returns its number of floors.  ground=False leaves the ground floor out (the upper
+    floors of the corner shop, which has its own ground floor); z0 lifts everything."""
+    first = 1 if not ground else 0
     style = style or rng.choice(["brick", "brick", "pale", "pale", "metal"])
     floors = floors or rng.choice([2, 3, 3, 3, 4, 4, 5])
     st = STYLES[style]
@@ -414,8 +491,9 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
     for m in range(modules):
         lx = step * (m + 0.5)
         x, y = at(lx, 0.0)
-        put(eas, st["door"] if m == door else rng.choice(st["ground"]), x, y, 0.0, yaw, folder, sx, over)
-        if m == door:
+        if ground:
+            put(eas, st["door"] if m == door else rng.choice(st["ground"]), x, y, 0.0, yaw, folder, sx, over)
+        if ground and m == door:
             dx, dy = at(lx + 50.0 * sx, -10.0)
             put(eas, rng.choice(["Door_2", "Door_3"]) if style == "metal" else "Door_1", dx, dy, 0.0, yaw, folder, sx, over)
             lx2, ly2 = at(lx, 60.0)  # a warm light over the door
@@ -423,24 +501,46 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
             lc = lamp.point_light_component
             lc.set_mobility(unreal.ComponentMobility.MOVABLE)
             lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-            lc.set_intensity(2.5)
+            lc.set_intensity(8.0)
             lc.set_light_color(unreal.LinearColor(1.0, 0.78, 0.55, 1.0))
-            lc.set_attenuation_radius(650.0)
+            lc.set_attenuation_radius(800.0)
             lc.set_cast_shadows(False)
             lamp.set_folder_path(folder)
             lamp.set_actor_label(f"DoorLight_{count['lights']:03d}")
             lamp.set_editor_property("tags", [unreal.Name(TAG)])
             count["lights"] += 1
         for f in range(1, floors):
-            put(eas, rng.choice(st["upper"]), x, y, 300.0 * f, yaw, folder, sx, over)
+            put(eas, rng.choice(st["upper"]), x, y, z0 + 300.0 * f, yaw, folder, sx, over)
         part = "L" if m == 0 else ("R" if m == modules - 1 else "Center")
-        put(eas, f"{st['cornice']}_{part}", x, y, 300.0 * floors, yaw, folder, sx, over)
-    if shop and rng.random() < 0.75 and unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/MI_Kit_Sign_00_0"):
-        row = int(hashlib.sha256(f"{label}".encode()).hexdigest(), 16) % 16
+        put(eas, f"{st['cornice']}_{part}", x, y, z0 + 300.0 * floors, yaw, folder, sx, over)
+    if ground:  # a concrete gutter strip along the foot of the front, and a drain grate at one end
+        gx, gy = at(step * modules / 2.0, 17.0)
+        strip = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(gx, gy, 1.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+        strip.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        strip.set_actor_scale3d(unreal.Vector(step * modules / 100.0, 0.34, 0.06))
+        strip.static_mesh_component.set_material(0, asset(f"{MAT}/M_Kit_Kerb"))
+        strip.set_folder_path(folder)
+        strip.set_actor_label(f"Gutter_{label}")
+        strip.set_editor_property("tags", [unreal.Name(TAG)])
+        dx, dy = at(step * (modules - 0.5 if door < modules / 2 else 0.5), 66.0)
+        put(eas, "Prop_Drain", dx, dy, 0.5, yaw, folder)
+    if ground and shop and rng.random() < 0.75 and unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/MI_Kit_Sign_00_0"):
+        if not sign_rows:  # every name once before any name comes again
+            sign_rows.extend(rng.sample(range(16), 16))
+        row = sign_rows.pop()
         mat = asset(f"{MAT}/MI_Kit_Sign_{row:02d}_{rng.randrange(len(SIGN_BG))}")
         width = min(modules, 2) * step - 30.0
         centre = min(max(step * (door + 0.5), width / 2.0 + 15.0), step * modules - width / 2.0 - 15.0)
-        x, y = at(centre, 9.0)
+        bx, by = at(centre, 8.0)  # a dark box behind the name: the sign has depth and an edge
+        back = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(bx, by, 318.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+        back.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        back.set_actor_scale3d(unreal.Vector((width + 10.0) / 100.0, 0.2, 0.54))
+        back.static_mesh_component.set_material(0, asset(f"{MAT}/MI_Kit_Core"))
+        back.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        back.set_folder_path(folder)
+        back.set_actor_label(f"SignBack_{count['signs']:03d}")
+        back.set_editor_property("tags", [unreal.Name(TAG)])
+        x, y = at(centre, 14.5)
         board = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, 318.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw + 180.0))
         board.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
         board.set_actor_scale3d(unreal.Vector(width / 100.0, 0.1, 0.46))
@@ -452,23 +552,23 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         count["signs"] += 1
     # a solid dark core behind the facade: no light or view passes through the windows from the open back
     cx, cy = at(step * modules / 2.0, -410.0)
-    core = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, 150.0 * floors), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+    core = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, z0 + 150.0 * (floors + first)), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
     core.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
-    core.set_actor_scale3d(unreal.Vector(step * modules / 100.0 - 0.1, 7.6, 3.0 * floors - 0.1))
+    core.set_actor_scale3d(unreal.Vector(step * modules / 100.0 + 0.08, 7.6, 3.0 * (floors - first) - 0.1))
     core.static_mesh_component.set_material(0, asset(f"{MAT}/MI_Kit_Core"))
     core.set_folder_path(folder)
     core.set_actor_label(f"Core_{label}")
     core.set_editor_property("tags", [unreal.Name(TAG)])
     depth = 4  # side walls and roof, 8 m back
-    for f in range(floors):
+    for f in range(first, floors):
         for d in range(depth):
             for end, side_yaw in ((0.0, yaw + 90.0), (step * modules, yaw - 90.0)):
                 x, y = at(end, -100.0 - 200.0 * d)
-                put(eas, st["side"], x, y, 300.0 * f, side_yaw, folder, 1.0, over)
+                put(eas, st["side"], x, y, z0 + 300.0 * f, side_yaw, folder, 1.0, over)
     for m in range(0, modules, 2):
         for d in range(0, depth, 2):
             x, y = at(step * (m + 1.0), -200.0 - 200.0 * d)
-            put(eas, "Roof_4x4", x, y, 300.0 * floors + 20.0, yaw, folder, sx)
+            put(eas, "Roof_4x4", x, y, z0 + 300.0 * floors + 20.0, yaw, folder, sx)
     return floors
 
 
@@ -512,6 +612,7 @@ def build_level(level=LEVEL):
     instance("MI_Kit_Core", asset(f"{MAT}/M_Kit_Trim"), (0.012, 0.012, 0.014))
     basemap_import._open_level(level)
     count.update(n=0, lights=0, signs=0)
+    del sign_rows[:]
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     if not any(isinstance(x, unreal.SkyLight) for x in eas.get_all_level_actors()):
         setup_dev_level._build_lighting()
@@ -609,7 +710,7 @@ def build_level(level=LEVEL):
     swapped = 0
     for actor in list(eas.get_all_level_actors()):
         label = actor.get_actor_label()
-        if label.startswith("Decal_asphalt_patch"):
+        if label.startswith(("Decal_asphalt_patch", "Prop_Curb_", "Prop_Drain_")):  # the kit has its own gutter and drains
             eas.destroy_actor(actor)
         elif label.startswith("Prop_AC_"):
             loc, yaw = actor.get_actor_location(), actor.get_actor_rotation().yaw
@@ -618,6 +719,9 @@ def build_level(level=LEVEL):
             put(eas, "Prop_ACUnit", loc.x - nx * 22.0, loc.y - ny * 22.0, loc.z - 30.0, yaw - 90.0, "Kit/Props")
             swapped += 1
     say("ac units", swapped)
+    # the corner shop keeps its own ground floor; a kit storey with a cornice makes it one of the street's buildings
+    building(eas, rng, corner_shop.SHOP_X0 + corner_shop.WIDTH, corner_shop.SHOP_Y0, 180.0, 5, corner_shop.WIDTH / 1000.0,
+             "ShopTop", floors=2, style="brick", ground=False, z0=22.0)
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     return count["n"]
 
@@ -648,7 +752,7 @@ def run(src, level=LEVEL, force=False):
         if force or not unreal.EditorAssetLibrary.does_asset_exist(f"{MESH}/Roof_4x4"):
             say("imported", import_meshes(os.path.join(src, FBX_FOLDER)), "fbx files")
             prepare_assets()
-        elif not unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/MI_Kit_Sign_00_0"):
+        elif not unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/M_Kit_Kerb"):  # materials of an older build
             prepare_assets()
         n = build_level(level)
     except Exception:
