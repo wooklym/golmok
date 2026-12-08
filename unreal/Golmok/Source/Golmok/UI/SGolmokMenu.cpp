@@ -9,6 +9,8 @@
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/CoreStyle.h"
 #include "InputCoreTypes.h"
+// QA21-C: the credits header reads the project version from the game ini instead of a literal.
+#include "Misc/ConfigCacheIni.h"
 
 // QA1-U, QA7-D. Named namespace: this file is part of the unity build.
 namespace GolmokMenuUi
@@ -131,19 +133,30 @@ FText SGolmokMenu::HintOrCredits() const
 	{
 		return FText::FromString(TEXT("이동 WASD / 왼쪽 스틱    시점 마우스 / 오른쪽 스틱\n달리기 Shift / 왼쪽 스틱 누르기(L3)    점프 Space / 패드 A\n살펴보기 E / 패드 X    지도 M / 십자키 위\n사진 모드 P    메뉴 Esc 또는 Tab"));
 	}
-	return FText::FromString(TEXT(
-		"골목 0.20 · 지어낸 골목을 걷는 산책 게임\n"
+	// QA21-C: the version comes from the project settings, not a literal in this text.
+	FString Version;
+	GConfig->GetString(
+		TEXT("/Script/EngineSettings.GeneralProjectSettings"), TEXT("ProjectVersion"), Version, GGameIni);
+	const FString Header = FString::Printf(TEXT("골목 %s · 지어낸 골목을 걷는 산책 게임"), *Version);
+	const FString Lines = TEXT(
 		"건물: Quaternius Downtown City MegaKit (CC0)\n"
 		"소품·재질: Poly Haven, ambientCG, Kenney (CC0)\n"
 		"소리: Freesound 의 CC0 녹음 (RyanKingArt, TRP, Ornitorrinco, Greaseball, kyles 외)\n"
 		"캐릭터: Microsoft Rocketbox Avatar Library (MIT, Copyright Microsoft)\n"
 		"엔진: Unreal Engine 5.8\n"
-		"파일별 출처는 저장소의 ATTRIBUTION.md 에 있습니다"));
+		"모든 건물·소품·소리는 CC0, 캐릭터는 MIT 라이선스입니다");
+	return FText::FromString(Header + TEXT("\n") + Lines);
 }
 
 void SGolmokMenu::ToggleCredits()
 {
 	bShowCredits = !bShowCredits;
+}
+
+// QA21-C: the button says what pressing it will show, so the current side is visible.
+FText SGolmokMenu::CreditsButtonText() const
+{
+	return FText::FromString(bShowCredits ? TEXT("조작 안내 보기") : TEXT("만든 것들 보기"));
 }
 
 void SGolmokMenu::Construct(const FArguments& InArgs)
@@ -276,7 +289,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	// QA20: the credits button — pressing it swaps the hint text and back.
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
 	[
-		GolmokMenuUi::MakeMenuButton(TAttribute<FText>(FText::FromString(TEXT("만든 것들 / 조작 안내"))), FSimpleDelegate::CreateSP(this, &SGolmokMenu::ToggleCredits), 16)
+		GolmokMenuUi::MakeMenuButton(TAttribute<FText>::CreateSP(this, &SGolmokMenu::CreditsButtonText), FSimpleDelegate::CreateSP(this, &SGolmokMenu::ToggleCredits), 16)
 	];
 
 	ChildSlot

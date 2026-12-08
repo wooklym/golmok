@@ -66,6 +66,8 @@ private:
 	// QA20: the credits take the place of the control hints while shown
 	bool bShowCredits = false;
 	FText HintOrCredits() const;
+	/** QA21-C: the credits button names what it will show next, not both at once. */
+	FText CreditsButtonText() const;
 	void ToggleCredits();
 	FSimpleDelegate OnResume;
 	FSimpleDelegate OnQuit;
