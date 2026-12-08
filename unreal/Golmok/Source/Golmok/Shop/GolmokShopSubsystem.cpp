@@ -117,7 +117,8 @@ void UGolmokShopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			Door = *It;
 			DoorClosedCentre = It->GetActorLocation();
-			DoorHalfWidth = FMath::Max(10.f, static_cast<float>(It->GetComponentsBoundingBox().GetExtent().X));
+			// QA17-B: the leaf has no collision, so the box must count non-colliding components too
+			DoorHalfWidth = FMath::Max(10.f, static_cast<float>(It->GetComponentsBoundingBox(true).GetExtent().X));
 			break;
 		}
 	}
@@ -215,7 +216,10 @@ void UGolmokShopSubsystem::UpdateBody(APlayerController* PC, APawn* Pawn)
 		return;
 	}
 	const float Distance = FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), Pawn->GetActorLocation() + FVector(0.0, 0.0, 40.0));
-	PC->PlayerCameraManager->ViewPitchMax = bInside ? GolmokShopDetail::InsidePitchMaxDeg : GolmokShopDetail::OutsidePitchMaxDeg;
+	// QA17-B: the limit eases over, so a camera looking up does not snap when the player crosses the door
+	const float PitchMax = bInside ? GolmokShopDetail::InsidePitchMaxDeg : GolmokShopDetail::OutsidePitchMaxDeg;
+	PC->PlayerCameraManager->ViewPitchMax =
+		FMath::FInterpTo(PC->PlayerCameraManager->ViewPitchMax, PitchMax, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f, 4.f);
 	const bool bHide = bInside && ShouldHideBody(Distance, bBodyHidden);
 	if (bHide != bBodyHidden)
 	{

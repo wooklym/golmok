@@ -142,3 +142,28 @@ def test_the_game_starts_in_the_alley_level():
         encoding="utf-8"
     )
     assert f'StartMap = TEXT("{k.LEVEL}")' in header
+
+
+def test_walk_is_long_enough_and_every_spot_and_look_point_stands_on_it():
+    walk, spots = _walk()
+    length = sum(math.dist(walk[i], walk[i + 1]) for i in range(len(walk) - 1))
+    assert 20000.0 <= length <= 30000.0  # the MVP asks for 200 to 300 m
+    looks = json.loads((CONFIG / "Golmok" / "looks.json").read_text(encoding="utf-8"))["points"]
+    assert len({s["id"] for s in spots}) == len(spots) >= 15
+    assert len({p["id"] for p in looks}) == len(looks) >= 16
+    on_walk = [p for p in looks if p["x"] > -4600]  # the shop and what is inside it lie off the walk
+    for s in spots[1:] + on_walk:
+        here = (float(s["x"]), float(s["y"]))
+        assert min(_distance(here, walk[i], walk[i + 1]) for i in range(len(walk) - 1)) <= 300.0, s["id"]
+
+
+def test_shop_front_frames_the_door_and_the_window():
+    k = _load()
+    parts = {p[0]: p for p in k.shop_front_parts()}
+    assert len(parts) == 11 and sum(1 for p in parts.values() if p[7] == "glass") == 1
+    left, right, head = parts["DoorJambL"], parts["DoorJambR"], parts["DoorHead"]
+    assert left[1] + left[4] / 2.0 == 120.0 and right[1] - right[4] / 2.0 == 270.0
+    assert head[3] - head[6] / 2.0 == 225.0
+    glass = parts["WinGlass"]
+    assert (glass[1] - glass[4] / 2.0, glass[1] + glass[4] / 2.0) == (380.0, 780.0)
+    assert (glass[3] - glass[6] / 2.0, glass[3] + glass[6] / 2.0) == (90.0, 230.0)

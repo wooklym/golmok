@@ -215,12 +215,12 @@ def material(name, world_uv=False, mname=None):
             mask = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -1050, 0)
             mask.set_editor_property("r", True)
             mask.set_editor_property("g", True)
-            mask.set_editor_property("b", False)
+            mask.set_editor_property("b", True)
             mask.set_editor_property("a", False)
             unreal.MaterialEditingLibrary.connect_material_expressions(wp, "", mask, "")
-            uv = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionDivide, -900, 0)
-            uv.set_editor_property("const_b", 600.0)
-            unreal.MaterialEditingLibrary.connect_material_expressions(mask, "", uv, "A")
+            # height joins both axes, so the upright faces of a kerb get texture too instead of stretched lines
+            uv = custom(mat, "return float2(P.x + P.z, P.y + P.z) / 600.0;", [("P", mask, "")],
+                        unreal.CustomMaterialOutputType.CMOT_FLOAT2, -900, 0)
         col = sample(mat, texture(base), -600, 0, S.SAMPLERTYPE_COLOR, uv)
         mul = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, 0)
         tint_node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -600, 250)
@@ -249,7 +249,7 @@ def material(name, world_uv=False, mname=None):
                 unreal.MaterialEditingLibrary.connect_material_property(o, "B", MP.MP_METALLIC)
             n = sample(mat, texture(normal), -600, 800, S.SAMPLERTYPE_NORMAL, uv) if normal else None
             weather(mat, mul, o, n, ground=world_uv)
-    mat.set_editor_property("used_with_nanite", True)
+    mat.set_editor_property("used_with_nanite", kind != "glass")  # Nanite cannot draw translucent glass
     unreal.MaterialEditingLibrary.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
     return mat
@@ -261,14 +261,14 @@ WEATHER_HLSL = """
 float3 c = Base * lerp(0.84, 1.08, Macro);
 c *= lerp(1.0, 0.55, Wet);
 float r = lerp(Rough, WetRough, Wet * 0.85);
-float edge = 1.0 - 0.45 * Puddle;
+float edge = 1.0 - 0.3 * Puddle;
 float p = smoothstep(edge - 0.07, edge, Noise) * saturate(Puddle * 4.0);
-c = lerp(c, c * 0.45, p);
-r = lerp(r, 0.03, p);
+c = lerp(c, c * 0.6, p);
+r = lerp(r, 0.05, p);
 return float4(c, r);
 """
 PUDDLE_NORMAL_HLSL = """
-float edge = 1.0 - 0.45 * Puddle;
+float edge = 1.0 - 0.3 * Puddle;
 float p = smoothstep(edge - 0.07, edge, Noise) * saturate(Puddle * 4.0);
 return normalize(lerp(Nrm, float3(0.0, 0.0, 1.0), p));
 """
@@ -402,6 +402,13 @@ def prepare_assets():
             m = mats.get(str(sm.material_slot_name))
             if m:
                 a.set_material(i, m)
+        if any(str(sm.material_slot_name) == "MI_Glass" for sm in a.static_materials):
+            try:  # a mesh with a glass slot is drawn the ordinary way: Nanite would drop the glass
+                ns = a.get_editor_property("nanite_settings")
+                ns.set_editor_property("enabled", False)
+                a.set_editor_property("nanite_settings", ns)
+            except Exception:
+                say("nanite off failed", p)
         body = a.get_editor_property("body_setup")
         if body:
             body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
@@ -552,9 +559,9 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         count["signs"] += 1
     # a solid dark core behind the facade: no light or view passes through the windows from the open back
     cx, cy = at(step * modules / 2.0, -410.0)
-    core = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, z0 + 150.0 * (floors + first)), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+    core = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, z0 + 150.0 * (floors + first) + 30.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
     core.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
-    core.set_actor_scale3d(unreal.Vector(step * modules / 100.0 + 0.08, 7.6, 3.0 * (floors - first) - 0.1))
+    core.set_actor_scale3d(unreal.Vector(step * modules / 100.0 + 0.08, 7.6, 3.0 * (floors - first) + 0.5))  # up behind the cornice
     core.static_mesh_component.set_material(0, asset(f"{MAT}/MI_Kit_Core"))
     core.set_folder_path(folder)
     core.set_actor_label(f"Core_{label}")
@@ -635,7 +642,7 @@ def build_level(level=LEVEL):
     cy = (min(p[1] for p in path) + max(p[1] for p in path)) / 2.0
     ground = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, -50.0), unreal.Rotator(0, 0, 0))
     ground.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
-    ground.set_actor_scale3d(unreal.Vector(260.0, 140.0, 1.0))
+    ground.set_actor_scale3d(unreal.Vector(300.0, 160.0, 1.0))
     ground.static_mesh_component.set_material(0, instance("MI_Kit_Ground", asset(f"{MAT}/M_Kit_Ground"), GROUND_TINT))
     ground.set_actor_label("KitGround")
     ground.set_folder_path("Kit/Street")
@@ -712,6 +719,10 @@ def build_level(level=LEVEL):
         label = actor.get_actor_label()
         if label.startswith(("Decal_asphalt_patch", "Prop_Curb_", "Prop_Drain_")):  # the kit has its own gutter and drains
             eas.destroy_actor(actor)
+        elif label.startswith("Decal_manhole"):  # the decal sheet reads as a white card here; the kit has a cast cover
+            loc = actor.get_actor_location()
+            eas.destroy_actor(actor)
+            put(eas, "Prop_ManholeCover", loc.x, loc.y, 1.6, rng.uniform(0.0, 360.0), "Kit/Props")
         elif label.startswith("Prop_AC_"):
             loc, yaw = actor.get_actor_location(), actor.get_actor_rotation().yaw
             nx, ny = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
@@ -722,8 +733,69 @@ def build_level(level=LEVEL):
     # the corner shop keeps its own ground floor; a kit storey with a cornice makes it one of the street's buildings
     building(eas, rng, corner_shop.SHOP_X0 + corner_shop.WIDTH, corner_shop.SHOP_Y0, 180.0, 5, corner_shop.WIDTH / 1000.0,
              "ShopTop", floors=2, style="brick", ground=False, z0=22.0)
+    say("shop front", shop_front(eas))
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     return count["n"]
+
+
+def shop_front(eas):
+    """The walk-in shop gets a real front: the kit's glazed door on the swinging leaf, a painted frame round
+    the door and the window, mullions and glass in the window.  Returns the number of actors added."""
+    from golmok import corner_shop
+
+    door = next((a for a in eas.get_all_level_actors() if a.get_actor_label() == "Shop_Door"), None)
+    if door is None:
+        return 0
+    x0, y0 = corner_shop.SHOP_X0, corner_shop.SHOP_Y0
+    f = door.get_actor_location().z - 112.5  # top of the shop floor
+    added = 0
+    leaf = put(eas, "Door_2", x0 + 120.0, y0 + corner_shop.WALL / 2.0, f, 180.0, "Kit/Shop")
+    if leaf is not None:
+        leaf.set_actor_scale3d(unreal.Vector(1.5, 1.0, 225.0 / 220.0))
+        leaf.static_mesh_component.set_mobility(unreal.ComponentMobility.MOVABLE)
+        leaf.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        leaf.attach_to_actor(door, "", unreal.AttachmentRule.KEEP_WORLD, unreal.AttachmentRule.KEEP_WORLD,
+                             unreal.AttachmentRule.KEEP_WORLD, False)
+        door.static_mesh_component.set_visibility(False)  # the plain leaf stays as the hinge the game turns
+        added += 1
+    frame = asset(f"{MAT}/MI_Kit_Frame_green")
+    glass = asset(f"{MAT}/M_Kit_Glass")
+
+    def bar(label, lx, ly, cz, sx, sy, sz, mat):
+        a = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x0 + lx, y0 + ly, f + cz), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+        a.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        a.set_actor_scale3d(unreal.Vector(sx / 100.0, sy / 100.0, sz / 100.0))
+        if mat is not None:
+            a.static_mesh_component.set_material(0, mat)
+        a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        a.set_folder_path("Kit/Shop")
+        a.set_actor_label(f"ShopFront_{label}")
+        a.set_editor_property("tags", [unreal.Name(TAG)])
+
+    for label, lx, ly, cz, sx, sy, sz, mat in shop_front_parts():
+        bar(label, lx, ly, cz, sx, sy, sz, glass if mat == "glass" else frame)
+        added += 1
+    return added
+
+
+def shop_front_parts():
+    """(label, x, y, z centre above the shop floor, size x, y, z, material) of the frame and glass of the shop
+    front, in the shop's own cm.  The door opening is x 120..270, 225 high; the window x 380..780, z 90..230.  Pure."""
+    t, d, y = 7.0, 20.0, 7.5  # member thickness, depth through the wall, wall centre
+    parts = [
+        ("DoorJambL", 120.0 - t / 2.0, y, 116.0, t, d, 232.0, "frame"),
+        ("DoorJambR", 270.0 + t / 2.0, y, 116.0, t, d, 232.0, "frame"),
+        ("DoorHead", 195.0, y, 225.0 + t / 2.0, 150.0 + 2.0 * t, d, t, "frame"),
+        ("WinSill", 580.0, y - 3.0, 90.0 - t / 2.0, 400.0 + 2.0 * t, d + 8.0, t, "frame"),
+        ("WinHead", 580.0, y, 230.0 + t / 2.0, 400.0 + 2.0 * t, d, t, "frame"),
+        ("WinJambL", 380.0 - t / 2.0, y, 160.0, t, d, 140.0, "frame"),
+        ("WinJambR", 780.0 + t / 2.0, y, 160.0, t, d, 140.0, "frame"),
+        ("WinMullion0", 513.0, y, 160.0, 5.0, 10.0, 140.0, "frame"),
+        ("WinMullion1", 647.0, y, 160.0, 5.0, 10.0, 140.0, "frame"),
+        ("WinTransom", 580.0, y, 200.0, 400.0, 10.0, 4.0, "frame"),
+        ("WinGlass", 580.0, y, 160.0, 400.0, 1.0, 140.0, "glass"),
+    ]
+    return parts
 
 
 def import_meshes(fbx_dir):
