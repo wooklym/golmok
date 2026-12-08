@@ -508,3 +508,16 @@
 - 반영: [ROADMAP](ROADMAP.md) Phase 1 목표·1.0~1.6, [DEVELOPMENT-PLAN](DEVELOPMENT-PLAN.md) §0·§1.3·§3·§5.3~§5.5·§6·§8·§9·§11, [plan/STATUS.md](plan/STATUS.md)(마일스톤·플레이 행·트랙 1B·1C·결정 필요), D-004·D-008 위 한 줄.
 - **정직한 기록**: 이 기록과 조사는 Opus 5.5 설계 세션이 썼다. 병합 전 영록(오케스트레이터)이 검토한다. `plan/jaehwan-tasks.md` 끝의 "게임 완성까지의 경로" 절은 과제 절 뒤에 있어 이번에 고치지 않았다 — 그 절의 완성 정의는 이 결정 전의 글이다.
 - 이 결정은 소유자가 언제든 뒤집을 수 있다.
+
+### D-032 | 승인(소유자 지시) — 세부는 오케스트레이터 결정(D-019, 소유자가 뒤집을 수 있음) | 2026-12-08 — 지어낸 골목: 실제 장소 재현을 내려놓고 CC0 건물 키트로 골목을 짓는다
+- **소유자 지시 원문**: "다른 방법을 생각해봐. 꼭 서울의 모습을 완전히 그대로 나타날 필요는 없어" (2026-12-08). CC0 키트로 지은 시험 골목 화면을 본 뒤: "동의해. 이제 나에게 묻지 말고 끝까지 진행 해" (2026-12-08). 같은 날 앞서 무료 CC0 에셋 사용도 승인했다("사용해줘.").
+- **배경**: QA 11~13라운드 평균이 5.2에서 멈췄다. 세 평가자가 함께 꼽은 천장은 "지도 윤곽을 밀어 올린 상자 건물에 셰이더로 그린 창"이었다(D-031 ②의 표현 방식).
+- **결정**:
+  - ① **플레이 맵은 지어낸 골목 `L_Alley` 다.** 실제 창·문·벽돌·처마 형상이 있는 CC0 모듈 키트를 산책 경로(`Config/Golmok/discoveries.json` 의 `walk_path`)를 따라 폭 6 m 로 세운다. 발견 장소 11곳, 살펴보기 12곳, 골목 가게의 좌표는 그대로 둔다. D-031 ①·③의 "연남동 골목 구역"과 "실제 지도 위에 지은 서울 주택가"는 이 결정으로 대체된다. 한국어 가상 상호 간판(실제 상호·상표·사람 0)은 그대로다.
+  - ② **키트**: Quaternius "Downtown City MegaKit [Standard]" — CC0 1.0 Universal. zip 안의 `License_Standard.txt` 가 "CC0 1.0 Universal (CC0 1.0) Public Domain Dedication" 이라고 밝힌다. 받은 곳 <https://quaternius.itch.io/downtown-city-megakit>, 확인일 2026-12-08, sha256 `5b1a945576d54cdbb4ccc9c3d52711e6d530da74c74c586407ecc28b165335da`. 무료 판이고 계정을 만들지 않았다. 출처 글은 `unreal/Golmok/Content/Golmok/Kit/ATTRIBUTION.md`. 원본과 가져온 에셋은 git 에 넣지 않는다(`tools/ue/add-kit.sh`, `/Game/GolmokLocal/Kit`).
+  - ③ **게임이 시작하는 맵과 글**: `GameDefaultMap` 과 메뉴의 시작 맵을 `L_Alley` 로 바꿨다. 시작 화면 부제는 "골목 산책", 발견·살펴보기 글은 새 골목의 모습(평지, 벽돌 벽, 막다른 끝)에 맞췄다.
+  - ④ **QA 기준표**: 15라운드부터 게임 정의를 "지어낸 골목을 걷는 산책 게임"으로, 3번 항목의 "서울 골목답다"를 "지어낸 골목으로서 한 장소처럼 어울리는가"로 바꿨다. 눈금과 나머지 항목은 그대로다.
+  - ⑤ **알려진 한계(정직하게)**: 키트의 양식은 서양 도심 벽돌 건물이다. 한국어 간판·소품·가게로 설정을 입혔지만 한국 주택가의 건물 양식은 아니다. 베이스맵 가져오기(`basemap_import`, `L_Basemap_Yeonnam`)와 WP-22~28 산출물은 지우지 않았다.
+- **같은 날의 다른 오케스트레이터 결정(D-019)**: 플레이어 캐릭터에 Microsoft Rocketbox `Male_Adult_04`(MIT, `Content/Golmok/Characters/ATTRIBUTION.md`)를, 환경음에 Freesound 의 CC0 소리(`Content/Golmok/Audio/ATTRIBUTION.md`)를 들였다. Freesound 계정은 소유자가 만들었다.
+- **모델 기록**: 이 QA 루프의 오케스트레이션은 소유자 지시("오케스트레이터 에이전트는 fable로")대로 Fable 이 했고, 구현 커밋은 로컬 LLM(재환, D-024), QA 평가와 리뷰는 Opus 서브에이전트가 했다. D-020 과 다른 부분은 소유자 지시에 따른 것이다.
+- **되돌릴 수 있게**: `DefaultEngine.ini` 의 `[QA14 hook]` 한 줄과 `GolmokMenuSubsystem.h` 의 `StartMap` 을 `L_Basemap_Yeonnam` 으로 되돌리면 옛 맵에서 시작한다. 이 결정은 소유자가 언제든 뒤집을 수 있다.
