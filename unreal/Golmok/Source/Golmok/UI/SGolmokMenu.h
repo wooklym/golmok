@@ -57,6 +57,11 @@ public:
 private:
 	EGolmokMenuMode Mode = EGolmokMenuMode::Title;
 	FSimpleDelegate OnStart;
+	/** QA14-A: "새로 시작" asks first; the second press starts over. */
+	FSimpleDelegate OnNewGame;
+	bool bConfirmNewGame = false;
+	FText NewGameLabel() const;
+	void PressNewGame();
 	FSimpleDelegate OnResume;
 	FSimpleDelegate OnQuit;
 	// QA2-G

@@ -96,10 +96,26 @@ int32 SGolmokMenu::NextQuality(const int32 Level)
 	return (FMath::Clamp(Level, 0, 3) + 1) % 4;
 }
 
+FText SGolmokMenu::NewGameLabel() const
+{
+	return FText::FromString(bConfirmNewGame ? TEXT("정말 지우고 시작?") : TEXT("새로 시작"));
+}
+
+void SGolmokMenu::PressNewGame()
+{
+	if (!bConfirmNewGame)
+	{
+		bConfirmNewGame = true; // the label now asks; nothing is deleted yet
+		return;
+	}
+	OnNewGame.ExecuteIfBound();
+}
+
 void SGolmokMenu::Construct(const FArguments& InArgs)
 {
 	Mode = InArgs._Mode;
 	OnStart = InArgs._OnStart;
+	OnNewGame = InArgs._OnNewGame;
 	OnResume = InArgs._OnResume;
 	OnQuit = InArgs._OnQuit;
 	OnVolumeChanged = InArgs._OnVolumeChanged;
@@ -141,7 +157,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 		{
 			MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
 			[
-				GolmokMenuUi::MakeMenuButton(TEXT("새로 시작"), InArgs._OnNewGame)
+				GolmokMenuUi::MakeMenuButton(TAttribute<FText>::CreateSP(this, &SGolmokMenu::NewGameLabel), FSimpleDelegate::CreateSP(this, &SGolmokMenu::PressNewGame))
 			];
 		}
 	}
