@@ -20,6 +20,9 @@ public:
 	SLATE_BEGIN_ARGS(SGolmokMenu) {}
 		SLATE_ARGUMENT(EGolmokMenuMode, Mode)
 		SLATE_EVENT(FSimpleDelegate, OnStart)
+		/** QA13-G: title only. With saved progress the start button reads "이어하기" and "새로 시작" appears under it. */
+		SLATE_ARGUMENT(bool, HasProgress)
+		SLATE_EVENT(FSimpleDelegate, OnNewGame)
 		SLATE_EVENT(FSimpleDelegate, OnResume)
 		SLATE_EVENT(FSimpleDelegate, OnQuit)
 		/** QA2-G: settings row — master volume (0..1). */

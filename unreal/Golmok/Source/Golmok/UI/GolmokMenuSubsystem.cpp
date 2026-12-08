@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/GameUserSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
@@ -16,6 +17,8 @@
 #include "Lighting/GolmokTimeOfDay.h"
 #include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Misc/PackageName.h"
 #include "Player/GolmokCharacter.h"
 #include "Save/GolmokSaveSubsystem.h"
@@ -30,6 +33,35 @@ namespace GolmokMenuDetail
 	// QA3-C: the title screen shows once per run — after "시작" travels to the alley level,
 	// the new world must not raise it again.
 	static bool bTitleShownThisRun = false;
+
+	// QA13-G: the found places live in Saved/Golmok/discoveries_found.json (GolmokDiscoverySubsystem writes it).
+	static FString ProgressPath()
+	{
+		return FPaths::ProjectSavedDir() / TEXT("Golmok/discoveries_found.json");
+	}
+
+	/** True when at least one place has been found: the "found" list of the file holds a quoted id. */
+	static bool HasProgress()
+	{
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *ProgressPath()))
+		{
+			return false;
+		}
+		int32 Open = INDEX_NONE;
+		int32 Close = INDEX_NONE;
+		if (!Text.FindChar(TEXT('['), Open) || !Text.FindLastChar(TEXT(']'), Close) || Close <= Open)
+		{
+			return false;
+		}
+		return Text.Mid(Open, Close - Open).Contains(TEXT("\""));
+	}
+
+	static void ClearProgress()
+	{
+		const bool bDeleted = IFileManager::Get().Delete(*ProgressPath(), /*RequireExists=*/false, /*EvenReadOnly=*/true);
+		UE_LOG(LogTemp, Log, TEXT("menu: new game - progress file %s"), bDeleted ? TEXT("deleted") : TEXT("not there"));
+	}
 
 	// QA11-B: what the pause menu's time and weather buttons show and do.
 	static FString TimeName(UWorld* World)
@@ -306,6 +338,12 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		.InitialQuality(GEngine && GEngine->GetGameUserSettings() && GEngine->GetGameUserSettings()->GetOverallScalabilityLevel() >= 0 ? FMath::Min(GEngine->GetGameUserSettings()->GetOverallScalabilityLevel(), 3) : 3)
 		.InitialFullscreen(GEngine && GEngine->GetGameUserSettings() ? GEngine->GetGameUserSettings()->GetFullscreenMode() != EWindowMode::Windowed : true)
 		.OnStart(FSimpleDelegate::CreateWeakLambda(this, [this]() { StartGame(); }))
+		.HasProgress(Mode == EGolmokMenuMode::Title && GolmokMenuDetail::HasProgress())
+		.OnNewGame(FSimpleDelegate::CreateWeakLambda(this, [this]()
+			{
+				GolmokMenuDetail::ClearProgress();
+				StartGame();
+			}))
 		.OnResume(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
 		.OnQuit(FSimpleDelegate::CreateWeakLambda(this, [this]()
 			{

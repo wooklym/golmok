@@ -134,8 +134,16 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	{
 		MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
 		[
-			GolmokMenuUi::MakeMenuButton(TEXT("시작"), OnStart)
+			GolmokMenuUi::MakeMenuButton(InArgs._HasProgress ? TEXT("이어하기") : TEXT("시작"), OnStart)
 		];
+		// QA13-G: start over (the found places are forgotten) - only when there is progress to lose.
+		if (InArgs._HasProgress && InArgs._OnNewGame.IsBound())
+		{
+			MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
+			[
+				GolmokMenuUi::MakeMenuButton(TEXT("새로 시작"), InArgs._OnNewGame)
+			];
+		}
 	}
 	else
 	{
