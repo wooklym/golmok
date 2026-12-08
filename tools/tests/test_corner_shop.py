@@ -9,7 +9,7 @@ REPO = Path(__file__).resolve().parents[2]
 SHOP = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok" / "corner_shop.py"
 BASEMAP = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok" / "basemap_import.py"
 DISCOVERIES = REPO / "unreal" / "Golmok" / "Config" / "Golmok" / "discoveries.json"
-PURE = ("shop_parts", "light_points")
+PURE = ("shop_parts", "light_points", "sign_code")
 
 
 def _load_pure():
@@ -85,3 +85,20 @@ def test_floor_carries_the_tag_the_game_looks_for():
     cpp = (REPO / "unreal/Golmok/Source/Golmok/Shop/GolmokShopSubsystem.cpp").read_text(encoding="utf-8")
     assert 'FLOOR_TAG = "GolmokShopFloor"' in src
     assert 'TEXT("GolmokShopFloor")' in cpp
+
+
+def test_sign_reads_one_row_of_the_atlas():
+    ns = _load_pure()
+    code = ns["sign_code"](row=3, rows=16, flip_u=True, flip_v=False)
+    assert "(3.0 + v) / 16.0" in code
+    assert "1.0 > 0.5 ? 1.0 - UV.x" in code and "0.0 > 0.5 ? 1.0 - UV.y" in code
+    assert "ROW" not in code and "FLIP" not in code
+    assert any(p["label"] == "SignText" and p["color"] == "signtext" for p in ns["shop_parts"](0.0, 0.0, 0.0))
+
+
+def test_each_shelf_board_holds_one_kind_of_goods():
+    ns = _load_pure()
+    parts = [p for p in ns["shop_parts"](0.0, 0.0, 0.0) if p["label"].startswith("Goods_0_0_")]
+    assert len(parts) >= 6
+    assert len({(p["shape"], p["sz"]) for p in parts}) == 1
+    assert len({p["color"] for p in parts}) <= 2

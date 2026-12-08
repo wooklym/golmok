@@ -25,6 +25,13 @@ SEED = 20261209
 LIGHT_CANDELA = 8.0
 LIGHT_RADIUS_CM = 900.0
 LIGHT_COLOR = (1.0, 0.80, 0.58)
+# QA7-F: the shop name on the sign board is one row of the facade sign atlas (golmok.materials builds the texture).
+SIGN_ATLAS = "/Game/Golmok/Materials/T_SignAtlas"
+SIGN_MATERIAL = "/Game/Golmok/Materials/Props/M_ShopSign"
+SIGN_ROW = 0  # "연남슈퍼" (tools/scripts/make_sign_atlas.py NAMES)
+SIGN_ROWS = 16
+SIGN_FLIP_U = False
+SIGN_FLIP_V = False
 CUBE = "/Engine/BasicShapes/Cube.Cube"
 CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"
 BASIC_MATERIAL = "/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"
@@ -44,8 +51,25 @@ COLORS = {
     "green": (0.16, 0.45, 0.20),
     "blue": (0.12, 0.28, 0.62),
     "orange": (0.85, 0.40, 0.08),
+    "signtext": (0.90, 0.86, 0.72),  # only when the atlas is missing; otherwise M_ShopSign
+    "g_red": (0.58, 0.20, 0.18),
+    "g_yellow": (0.78, 0.66, 0.30),
+    "g_green": (0.28, 0.46, 0.30),
+    "g_blue": (0.24, 0.36, 0.58),
+    "g_orange": (0.76, 0.46, 0.22),
+    "g_cream": (0.86, 0.82, 0.72),
+    "g_brown": (0.36, 0.24, 0.16),
 }
-GOODS = ("red", "yellow", "green", "blue", "orange", "cream")
+GOODS = ("g_red", "g_yellow", "g_green", "g_blue", "g_orange", "g_cream", "g_brown")
+# QA7-F: what stands on a shelf board: (shape, width, depth, height) in cm - bottles, cup noodles, bags, boxes, tins.
+GOODS_KINDS = (
+    ("cyl", 7.0, 7.0, 22.0),
+    ("cyl", 11.0, 11.0, 10.0),
+    ("cube", 15.0, 6.0, 21.0),
+    ("cube", 10.0, 10.0, 14.0),
+    ("cube", 20.0, 12.0, 8.0),
+    ("cyl", 8.0, 8.0, 11.0),
+)
 
 
 def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
@@ -74,7 +98,7 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     # outside: doorstep, sign board with a stripe, awning over the window
     box("Step", 195.0, -45.0, f - 10.0, 200.0, 90.0, 10.0, "roof")
     box("Sign", 450.0, -5.0, f + 272.0, 720.0, 6.0, 48.0, "sign", collide=False)
-    box("SignStripe", 450.0, -9.0, f + 272.0, 520.0, 2.0, 12.0, "cream", collide=False)
+    box("SignText", 450.0, -9.0, f + 272.0, 176.0, 2.0, 44.0, "signtext", collide=False)
     box("Awning", 580.0, -55.0, f + 236.0, 430.0, 115.0, 5.0, "awning", collide=False, roll=-18.0)
     box("Mat", 195.0, 70.0, f + 0.5, 120.0, 70.0, 1.0, "mat", collide=False)
     # counter by the east wall, with a till
@@ -96,12 +120,16 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     rng = random.Random(SEED)
 
     def goods(prefix, lx, ly, z_top, length, along_x=True):
-        n = int(length // 30.0)
+        # QA7-F: one kind of thing per board, in runs of three of the same colour, like a stocked shelf.
+        shape, w, d, h = rng.choice(GOODS_KINDS)
+        colors = rng.sample(GOODS, 2)
+        pitch = w + 4.0
+        n = int(length // pitch)
         for k in range(n):
-            w, h = rng.uniform(14.0, 24.0), rng.uniform(14.0, 30.0)
-            off = -length / 2.0 + 15.0 + 30.0 * k
+            off = -(n - 1) * pitch / 2.0 + pitch * k
             gx, gy = (lx + off, ly) if along_x else (lx, ly + off)
-            box(f"{prefix}_{k}", gx, gy, z_top + h / 2.0, w, w, h, rng.choice(GOODS), collide=False)
+            sx, sy = (w, d) if along_x else (d, w)
+            box(f"{prefix}_{k}", gx, gy, z_top + h / 2.0, sx, sy, h, colors[(k // 3) % 2], collide=False, shape=shape)
 
     # three shelf units along the north wall, four boards each
     for u, lx in enumerate((230.0, 430.0, 630.0)):
@@ -109,6 +137,7 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
         for b, h in enumerate((20.0, 70.0, 120.0, 170.0)):
             box(f"ShelfBoard_{u}_{b}", lx, DEPTH - WALL - 25.0, f + h, 180.0, 38.0, 4.0, "wood")
             goods(f"Goods_{u}_{b}", lx, DEPTH - WALL - 25.0, f + h + 2.0, 170.0)
+            box(f"ShelfTag_{u}_{b}", lx, DEPTH - WALL - 44.5, f + h, 176.0, 1.0, 3.0, "white", collide=False)
     # a low stand in the middle of the room
     box("Stand", 350.0, 330.0, f + 45.0, 240.0, 55.0, 90.0, "wood")
     goods("StandGoods", 350.0, 330.0, f + 90.0, 230.0)
@@ -119,6 +148,60 @@ def light_points(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     """Level positions (x, y, z) of the two ceiling lights.  Pure."""
     z = ground + 10.0 + HEIGHT - 35.0
     return [(x0 + 300.0, y0 + 350.0, z), (x0 + 620.0, y0 + 350.0, z)]
+
+
+SIGN_HLSL = """
+float u = FLIP_U > 0.5 ? 1.0 - UV.x : UV.x;
+float v = FLIP_V > 0.5 ? 1.0 - UV.y : UV.y;
+float a = Texture2DSampleLevel(Tex, TexSampler, float2(u, (ROW + v) / ROWS), 0).r;
+return lerp(float3(0.07, 0.25, 0.17), float3(0.92, 0.90, 0.80), a);
+"""
+
+
+def sign_code(row=SIGN_ROW, rows=SIGN_ROWS, flip_u=SIGN_FLIP_U, flip_v=SIGN_FLIP_V):
+    """SIGN_HLSL with the constants written in.  Pure."""
+    return (
+        SIGN_HLSL.replace("FLIP_U", "1.0" if flip_u else "0.0")
+        .replace("FLIP_V", "1.0" if flip_v else "0.0")
+        .replace("ROWS", f"{float(rows):.1f}")
+        .replace("ROW", f"{float(row):.1f}")
+    )
+
+
+def _sign_material():
+    """M_ShopSign: the shop name (one atlas row) in cream on the sign green, faintly lit.  None without the atlas."""
+    eal = unreal.EditorAssetLibrary
+    if not eal.does_asset_exist(SIGN_ATLAS):
+        unreal.log_warning(f"corner_shop: {SIGN_ATLAS} missing - sign without a name")
+        return None
+    from . import materials
+
+    mel = unreal.MaterialEditingLibrary
+    if eal.does_asset_exist(SIGN_MATERIAL):
+        mat = eal.load_asset(SIGN_MATERIAL)
+        mel.delete_all_material_expressions(mat)
+    else:
+        folder, name = SIGN_MATERIAL.rsplit("/", 1)
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+    uv = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0)
+    tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -700, 160)
+    tex.set_editor_property("texture", eal.load_asset(SIGN_ATLAS))
+    tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -400, 0)
+    custom.set_editor_property("code", sign_code())
+    custom.set_editor_property("description", "GolmokShopSign")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    custom.set_editor_property("inputs", [materials._custom_input(n) for n in ("UV", "Tex")])
+    mel.connect_material_expressions(uv, "", custom, "UV")
+    mel.connect_material_expressions(tex, "", custom, "Tex")
+    glow = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -150, 160)
+    glow.set_editor_property("const_b", 0.012)
+    mel.connect_material_expressions(custom, "", glow, "A")
+    mel.connect_material_property(custom, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
 
 
 def _materials():
@@ -143,6 +226,13 @@ def _materials():
         )
         unreal.EditorAssetLibrary.save_loaded_asset(mi)
         out[name] = mi
+    try:
+        sign = _sign_material()
+    except Exception as exc:  # noqa: BLE001 - a sign without a name is better than no shop
+        unreal.log_warning(f"corner_shop: sign material failed: {exc}")
+        sign = None
+    if sign is not None:
+        out["signtext"] = sign
     return out
 
 
