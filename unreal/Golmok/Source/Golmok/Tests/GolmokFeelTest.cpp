@@ -40,6 +40,13 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("half way through the ramp is 0.7"), FMath::IsNearlyEqual(UGolmokFeelComponent::StartScale(0.15f), 0.7f, 1e-3f));
 	TestEqual(TEXT("the ramp is full at 0.3 s"), UGolmokFeelComponent::StartScale(0.3f), 1.f);
 	TestEqual(TEXT("long after the start is full"), UGolmokFeelComponent::StartScale(5.f), 1.f);
+
+	TestEqual(TEXT("a fresh view does not follow yet"), UGolmokFeelComponent::FollowYawStep(0.f, 90.f, 0.5f, 180.f, 0.1f), 0.f);
+	TestEqual(TEXT("standing still does not follow"), UGolmokFeelComponent::FollowYawStep(0.f, 90.f, 2.f, 50.f, 0.1f), 0.f);
+	TestTrue(TEXT("idle and walking turns 6 degrees a tick"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, 90.f, 2.f, 180.f, 0.1f), 6.f, 1e-3f));
+	TestTrue(TEXT("the same to the left"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, -90.f, 2.f, 180.f, 0.1f), -6.f, 1e-3f));
+	TestEqual(TEXT("walking back toward the camera does not follow"), UGolmokFeelComponent::FollowYawStep(0.f, 180.f, 2.f, 180.f, 0.1f), 0.f);
+	TestTrue(TEXT("a small gap does not overshoot"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, 3.f, 2.f, 180.f, 1.f), 3.f, 1e-3f));
 	return true;
 }
 

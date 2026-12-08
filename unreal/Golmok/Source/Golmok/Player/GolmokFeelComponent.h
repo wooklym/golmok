@@ -36,6 +36,8 @@ public:
 	static float StopSeconds(float Speed);
 	/** Pure: move-input scale that gives the start weight — 0.4 at 0 s, 1.0 from 0.3 s, straight between. */
 	static float StartScale(float SecondsSinceStart);
+	/** Pure: camera yaw one tick later while walking toward MoveYaw without touching the view for IdleSeconds at SpeedCm. */
+	static float FollowYawStep(float ViewYaw, float MoveYaw, float IdleSeconds, float SpeedCm, float DeltaSeconds);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp. */
 	float NoteMoveInput(float NowSeconds);
 

@@ -23,6 +23,21 @@ float UGolmokFeelComponent::StartScale(float SecondsSinceStart)
 	return FMath::GetMappedRangeValueClamped(FVector2f(0.f, 0.3f), FVector2f(0.4f, 1.f), SecondsSinceStart);
 }
 
+float UGolmokFeelComponent::FollowYawStep(float ViewYaw, float MoveYaw, float IdleSeconds, float SpeedCm, float DeltaSeconds)
+{
+	// QA21-A: while the view is left alone and the feet keep moving, the camera turns toward the walk at 60 deg/s.
+	if (IdleSeconds < 1.5f || SpeedCm < 100.f)
+	{
+		return ViewYaw;
+	}
+	const float D = FMath::FindDeltaAngleDegrees(ViewYaw, MoveYaw);
+	if (FMath::Abs(D) > 150.f || FMath::Abs(D) < 2.f)
+	{
+		return ViewYaw;
+	}
+	return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
+}
+
 float UGolmokFeelComponent::NoteMoveInput(float NowSeconds)
 {
 	if (NowSeconds - LastInputSeconds > 0.15f)
