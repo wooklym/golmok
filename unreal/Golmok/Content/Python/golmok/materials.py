@@ -190,15 +190,26 @@ glass = lerp(glass, lace, curtain * 0.85);
 // Shop mullions: four panes of aluminium-framed glass.
 float mull = shopG * step(frac(fuN * 4.0), 0.06);
 glass = lerp(glass, float3(0.10, 0.10, 0.11), mull);
+// QA11-C: house windows slide: an aluminium sash down the middle and a thin rail across the top third.
+float sash = (1.0 - shopG) * max(step(abs(fuN - 0.5), 0.022), step(abs(fvN - 0.70), 0.012));
+glass = lerp(glass, float3(0.50, 0.51, 0.50), sash);
+// QA11-C: security bars on six in ten ground-floor house windows: upright steel rods and two flat rails.
+float barHash = frac(h5 * 7.31 + h6 * 3.71);
+float rods = step(abs(frac(fuN * 11.0) - 0.5), 0.07);
+float rails = max(step(abs(fvN - 0.16), 0.016), step(abs(fvN - 0.84), 0.016));
+float bars = (1.0 - shopG) * step(storey, 0.5) * step(barHash, 0.6) * max(rods, rails);
+glass = lerp(glass, float3(0.66, 0.68, 0.70) * (0.75 + 0.25 * fvN), bars);
 // Shutter: roll-down steel slats 9 cm apart, a little dirtier towards the ground.
 float slat = sin(v * 69.8132);
 float3 shutCol = float3(0.56, 0.57, 0.56) * (0.80 + 0.20 * slat) * lerp(0.82, 1.0, saturate(fvN * 2.0));
 glass = lerp(glass, shutCol, shut);
 float3 color = lerp(wallD, glass, win);
 color = lerp(color, wall * 1.15, sill);
-color = lerp(color, wall * 0.55, frame);
+// QA11-C: the frame is aluminium on most houses and painted in the wall's dark tone on the rest.
+color = lerp(color, lerp(float3(0.52, 0.53, 0.52), wall * 0.55, step(0.7, h6)), frame);
 float3 wnr = lerp(pnr, bnr, redWall);
 float rough = lerp(lerp(0.6, 0.95, wnr.z), lerp(lerp(0.26, 0.7, curtain), 0.42, shut), win);
+rough = lerp(rough, 0.45, win * saturate(sash + bars) * (1.0 - shut));
 rough = lerp(rough, 0.6, frame);
 color = lerp(color, lerp(signCol, letterCol, letters), signBand);
 rough = lerp(rough, 0.35, signBand);
