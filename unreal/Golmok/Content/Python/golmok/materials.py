@@ -18,6 +18,8 @@ import os
 
 import unreal
 
+from . import cc0_textures
+
 MATERIAL_DIR = "/Game/Golmok/Materials"
 FACADE_NAME = "M_BasemapFacade"
 TERRAIN_NAME = "M_BasemapTerrain"
@@ -35,12 +37,25 @@ float cat = UV1.y;
 float fh = max(UV1.x, 2.4);
 float3 tintc = Tint.rgb;
 tintc = lerp(pow((tintc + 0.055) / 1.055, 2.4), tintc / 12.92, step(tintc, 0.04045));
+// QA8-C: CC0 textures (ambientCG). Colour maps add detail around their mean; the *N maps carry the
+// OpenGL normal in R, G and roughness in B. Nrm is the world-space normal output of this node.
+float2 ruv = UV0 / float2(4.0, 2.0);
+float3 rc = Texture2DSample(ConcC, ConcCSampler, ruv).rgb;
+float3 rnr = Texture2DSample(ConcN, ConcNSampler, ruv).rgb;
+float2 wuv = float2(UV0.x, -UV0.y);
+float3 bc = Texture2DSample(BrickC, BrickCSampler, wuv / 1.28).rgb;
+float3 bnr = Texture2DSample(BrickN, BrickNSampler, wuv / 1.28).rgb;
+float3 pc = Texture2DSample(PlasterC, PlasterCSampler, wuv / 2.5).rgb;
+float3 pnr = Texture2DSample(PlasterN, PlasterNSampler, wuv / 2.5).rgb;
+float3 vn = normalize(VN);
+Nrm = vn;
 if (cat > 99.5)
 {
     float2 cell = floor(UV0 * 0.5);
     float n = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
-    float3 roof = lerp(float3(0.30, 0.30, 0.29), float3(0.40, 0.39, 0.37), n);
-    return float4(roof * lerp(1.0, 0.6, Wet), lerp(0.9, 0.25, Wet));
+    float3 roof = lerp(float3(0.30, 0.30, 0.29), float3(0.40, 0.39, 0.37), n) * (rc / 0.482);
+    Nrm = normalize(vn + float3(rnr.x * 2.0 - 1.0, 1.0 - rnr.y * 2.0, 0.0) * 0.6);
+    return float4(roof * lerp(1.0, 0.6, Wet), lerp(lerp(0.75, 1.0, rnr.z), 0.25, Wet));
 }
 float u = UV0.x;
 float v = UV0.y;
@@ -84,16 +99,12 @@ float dV = min(fv - vlo, vhi - fv) / (vhi - vlo);
 float frame = inWin * max(step(dU, 0.06), step(dV, 0.06));
 float sill = step(lo, fu) * step(fu, hi) * step(vlo - 0.04, fv) * step(fv, vlo);
 // QA2-D wall detail. u and v are metres along and up the wall.
-// Brick: reddish walls get a running bond (7.5 cm courses, 21 cm bricks, half offset, darker joints).
+// Brick: reddish walls show the brick texture (QA8-C), half as detail on the tint, half in its own colour.
 float redWall = step(wall.g * 1.4, wall.r) * step(wall.b * 1.6, wall.r);
-float row = floor(v / 0.075);
-float bu = u / 0.21 + 0.5 * fmod(row, 2.0);
-float joint = max(step(frac(v / 0.075), 0.13), step(frac(bu), 0.05));
-float bh = frac(sin(dot(float2(floor(bu), row), float2(12.9898, 78.233))) * 43758.5453);
-float3 brickCol = wall * lerp(0.92, 1.08, bh) * lerp(1.0, 0.72, joint);
-// Plaster: 0.5 m patches, +-5 %.
-float pn = frac(sin(dot(floor(float2(u, v) * 2.0), float2(39.346, 11.135))) * 24634.6345);
-float3 wallD = lerp(wall * lerp(0.985, 1.015, pn), brickCol, redWall);
+float wlum = dot(wall, float3(0.333, 0.333, 0.333));
+float3 brickCol = 0.5 * wall * (bc / float3(0.392, 0.170, 0.127)) + 0.5 * bc * (wlum / 0.23);
+// Plaster: the plaster texture as detail on the tint, contrast raised 1.5 times.
+float3 wallD = lerp(wall * lerp(float3(1.0, 1.0, 1.0), pc / float3(0.680, 0.653, 0.630), 1.5), brickCol, redWall);
 // Grime: a dark band over the lowest 0.4 m and rain streaks under the sills.
 float groundBand = 1.0 - smoothstep(0.0, 0.4, v);
 float sn = frac(sin(floor(u / 0.1) * 91.7) * 4375.5);
@@ -124,7 +135,8 @@ float3 glass = float3(0.035, 0.045, 0.055);
 float3 color = lerp(wallD, glass, win);
 color = lerp(color, wall * 1.15, sill);
 color = lerp(color, wall * 0.55, frame);
-float rough = lerp(0.85, 0.16, win);
+float3 wnr = lerp(pnr, bnr, redWall);
+float rough = lerp(lerp(0.6, 0.95, wnr.z), 0.16, win);
 rough = lerp(rough, 0.6, frame);
 color = lerp(color, lerp(signCol, letterCol, letters), signBand);
 rough = lerp(rough, 0.35, signBand);
@@ -132,6 +144,10 @@ rough = lerp(rough, 0.35, signBand);
 // glass (win) keeps its own values, and the roof branched off above handles Wet on its own.
 color *= lerp(1.0, 0.82, Wet * (1.0 - win));
 rough = lerp(rough, min(rough, 0.45), Wet * (1.0 - win));
+// World-space wall normal: the texture x runs along the wall (T), its y runs up.
+float3 wallT = normalize(cross(float3(0.0, 0.0, 1.0), vn) + float3(0.0001, 0.0, 0.0));
+float flatK = saturate(win + frame + sill + signBand);
+Nrm = normalize(vn + (wallT * (wnr.x * 2.0 - 1.0) + float3(0.0, 0.0, 1.0) * (wnr.y * 2.0 - 1.0)) * 0.8 * (1.0 - flatK));
 return float4(color, rough);
 """
 
@@ -239,13 +255,12 @@ float lum = dot(Base, float3(0.3, 0.59, 0.11));
 float3 muted = lerp(float3(lum, lum, lum), Base, 0.5);
 float3 asphalt = float3(0.16, 0.16, 0.17) * (0.6 + 0.8 * lum);
 float3 col = lerp(muted, asphalt, 0.55);
-float2 q1 = floor(WP.xy / 1.2);
-q1 = fmod(q1, 4096.0);
-float g1 = frac(sin(dot(q1, float2(12.9898, 78.233))) * 43758.5453);
-float2 q2 = floor(WP.xy / 3.5);
-q2 = fmod(q2, 4096.0);
-float g2 = frac(sin(dot(q2, float2(12.9898, 78.233))) * 43758.5453);
-col *= (0.88 + 0.24 * g1) * (0.94 + 0.12 * g2);  // +-12 % and +-6 %
+// QA8-C: asphalt texture (ambientCG, CC0) instead of the hash grain: one repeat per 2 m, and a second
+// sample at 7.3 m that breaks the visible tiling. AsphN: OpenGL normal in R, G and roughness in B.
+float3 ac = Texture2DSample(AsphC, AsphCSampler, WP.xy / 200.0).rgb;
+float3 anr = Texture2DSample(AsphN, AsphNSampler, WP.xy / 200.0).rgb;
+float ac2 = Texture2DSample(AsphC, AsphCSampler, WP.xy / 730.0).g;
+col *= (ac / 0.195) * lerp(1.0, ac2 / 0.195, 0.5);
 float2 cell = floor(WP.xy / 80.0);
 cell = fmod(cell, 4096.0);
 float2 fr = frac(WP.xy / 80.0);
@@ -257,7 +272,7 @@ float n01 = frac(sin(dot(fmod(cell + float2(0.0, 1.0), 4096.0), float2(12.9898, 
 float n11 = frac(sin(dot(fmod(cell + float2(1.0, 1.0), 4096.0), float2(12.9898, 78.233))) * 43758.5453);
 float nz = lerp(lerp(n00, n10, sx), lerp(n01, n11, sx), sy);
 col *= 0.9 + 0.2 * nz;  // +-10 % light/dark patches
-float rough = lerp(0.78, 0.95, nz);
+float rough = lerp(0.78, 0.95, nz) * lerp(0.85, 1.05, anr.z);
 // Weather (QA1-W): MPC_GolmokWeather Wetness / PuddleAmount. Wet ground darkens and turns glossy.
 col *= lerp(1.0, 0.55, Wet);
 rough = lerp(rough, 0.30, Wet);
@@ -276,6 +291,8 @@ float pz = lerp(lerp(p00, p10, psx), lerp(p01, p11, psx), psy);
 float pud = smoothstep(1.0 - 0.6 * Puddle, 1.05 - 0.6 * Puddle, pz) * step(0.01, Puddle);
 col = lerp(col, col * 0.6, pud);
 rough = lerp(rough, 0.04, pud);
+// World-space normal: texture v runs along world +Y, so the OpenGL green (up in the image) is -Y.
+Nrm = normalize(normalize(VN) + float3(anr.x * 2.0 - 1.0, 1.0 - anr.y * 2.0, 0.0) * 0.7 * (1.0 - pud));
 return float4(col, rough);
 """
 
@@ -370,7 +387,25 @@ def build_facade_material(overwrite=False):
     custom.set_editor_property("code", FACADE_HLSL)
     custom.set_editor_property("description", "GolmokFacade")
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-    custom.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint", "Wet", "SignTex")])
+    facade_inputs = ("UV0", "UV1", "Tint", "Wet", "SignTex", "BrickC", "BrickN", "PlasterC", "PlasterN", "ConcC", "ConcN", "VN")
+    custom.set_editor_property("inputs", [_custom_input(n) for n in facade_inputs])
+    custom.set_editor_property("additional_outputs", [cc0_textures.custom_output("Nrm")])
+    # QA8-C: CC0 brick, plaster and concrete textures; the node also writes the world-space normal.
+    y = 620
+    for pin, name, kind in (
+        ("BrickC", "brick", "color"),
+        ("BrickN", "brick", "nr"),
+        ("PlasterC", "plaster", "color"),
+        ("PlasterN", "plaster", "nr"),
+        ("ConcC", "concrete", "color"),
+        ("ConcN", "concrete", "nr"),
+    ):
+        mel.connect_material_expressions(cc0_textures.texture_object(mat, name, kind, -900, y), "", custom, pin)
+        y += 130
+    vn = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -900, y)
+    mel.connect_material_expressions(vn, "", custom, "VN")
+    mel.connect_material_property(custom, "Nrm", unreal.MaterialProperty.MP_NORMAL)
+    mat.set_editor_property("tangent_space_normal", False)
     mel.connect_material_expressions(uv0, "", custom, "UV0")
     mel.connect_material_expressions(uv1, "", custom, "UV1")
     mel.connect_material_expressions(tint, "", custom, "Tint")
@@ -440,7 +475,15 @@ def build_terrain_material(overwrite=False):
     custom.set_editor_property("code", TERRAIN_HLSL)
     custom.set_editor_property("description", "GolmokTerrain")
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-    custom.set_editor_property("inputs", [_custom_input(n) for n in ("Base", "WP", "Wet", "Puddle")])
+    custom.set_editor_property("inputs", [_custom_input(n) for n in ("Base", "WP", "Wet", "Puddle", "AsphC", "AsphN", "VN")])
+    custom.set_editor_property("additional_outputs", [cc0_textures.custom_output("Nrm")])
+    # QA8-C: CC0 asphalt texture; the node also writes the world-space normal.
+    mel.connect_material_expressions(cc0_textures.texture_object(mat, "asphalt", "color", -500, 560), "", custom, "AsphC")
+    mel.connect_material_expressions(cc0_textures.texture_object(mat, "asphalt", "nr", -500, 690), "", custom, "AsphN")
+    vn = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -500, 820)
+    mel.connect_material_expressions(vn, "", custom, "VN")
+    mel.connect_material_property(custom, "Nrm", unreal.MaterialProperty.MP_NORMAL)
+    mat.set_editor_property("tangent_space_normal", False)
     mel.connect_material_expressions(tex, "RGB", custom, "Base")
     mel.connect_material_expressions(wp, "", custom, "WP")
     # Weather (QA1-W): the ground reads Wetness and PuddleAmount from MPC_GolmokWeather.
