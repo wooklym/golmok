@@ -29,7 +29,7 @@ def test_deterministic_seed_and_pcm():
 
 def test_generation_budget_and_preserve_real_audio(tmp_path):
     data = generator.load_config()
-    item = data["assets"]["tile"]
+    item = data["assets"]["interior"]  # QA9-A: the footsteps are adopted CC0 files now
     item.update(
         placeholder=False, license="CC0-1.0", license_url="https://creativecommons.org/publicdomain/zero/1.0/"
     )
@@ -40,7 +40,7 @@ def test_generation_budget_and_preserve_real_audio(tmp_path):
     config = tmp_path / "audio.json"
     config.write_text(json.dumps(data), encoding="utf-8")
     paths = generator.generate(config, tmp_path)
-    assert len(paths) == len(data["assets"]) - 1
+    assert len(paths) == sum(1 for a in data["assets"].values() if a["placeholder"]) == 3
     assert adopted.read_bytes() == b"preserve adopted source"
     assert sum(Path(p).stat().st_size for p in paths) <= 40_000_000
     for path in paths:
@@ -96,6 +96,8 @@ def test_invalid_synthesis_rejected_before_writes(value, tmp_path):
 
 def test_rain_synthesis_requires_generated_loop(tmp_path):
     data = generator.load_config()
+    generated = {k: data["assets"]["rain"][k] for k in ("placeholder", "license", "license_url")}
+    data["assets"]["tile"].update(generated, seed=7)  # QA9-A: tile is adopted; make it generated again
     data["assets"]["tile"]["synthesis"] = "rain"
     config = tmp_path / "audio.json"
     config.write_text(json.dumps(data), encoding="utf-8")
