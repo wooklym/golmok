@@ -170,10 +170,13 @@ def plan(data, actors):
     actors: iterable of (label, x, y, z)."""
     spots = data["spots"]
     found = {"fridge": [], "aircon": [], "clock": [], "neon": []}
+    room_clocks = []
     rooms = set()
     for label, x, y, z in sorted(actors):
         if label == "Shop_Fridge":
             found["fridge"].append((x, y, z))
+        elif label == "Shop_WallClock":
+            found["clock"].append((x, y, z))  # the shop's wall clock, kept first
         elif label.startswith(("Prop_AC_", "Prop_ACUnit_")):
             found["aircon"].append((x, y, z))
         elif re.fullmatch(r"Sign_[0-9]+", label):
@@ -182,7 +185,12 @@ def plan(data, actors):
             m = re.fullmatch(r"Room_([0-9]+)_(radio|gifts)_[0-9]+", label)
             if m and m.group(1) not in rooms:  # one spot a room
                 rooms.add(m.group(1))
-                found["clock"].append((x, y, z + 20.0))
+                room_clocks.append((x, y, z + 20.0))
+    if "clock" in spots and found["clock"]:
+        # the shop's wall clock keeps its spot; the display rooms spread over the rest
+        found["clock"] += _spread(room_clocks, max(spots["clock"]["max"] - 1, 0))
+    else:
+        found["clock"] = room_clocks
     out = []
     for kind in ("fridge", "aircon", "clock", "neon"):
         if kind in spots:

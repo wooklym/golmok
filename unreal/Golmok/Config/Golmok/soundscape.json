@@ -70,7 +70,7 @@
   "spots": {
     "fridge": {"asset": "spot_fridge", "gain": 0.7, "inner_cm": 120.0, "outer_cm": 700.0, "where": "interior", "presets": [], "max": 1},
     "aircon": {"asset": "spot_aircon", "gain": 0.55, "inner_cm": 150.0, "outer_cm": 1100.0, "where": "outdoor", "presets": [], "max": 4},
-    "clock": {"asset": "spot_clock", "gain": 0.8, "inner_cm": 100.0, "outer_cm": 600.0, "where": "outdoor", "presets": [], "max": 3},
+    "clock": {"asset": "spot_clock", "gain": 0.8, "inner_cm": 100.0, "outer_cm": 600.0, "where": "both", "presets": [], "max": 4},
     "neon": {"asset": "spot_neon", "gain": 0.5, "inner_cm": 100.0, "outer_cm": 700.0, "where": "outdoor", "presets": ["golden_evening", "night"], "max": 5}
   }
 }

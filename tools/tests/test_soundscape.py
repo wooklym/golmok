@@ -106,3 +106,12 @@ def test_plan_puts_spots_by_label(data):
     assert xs == [100.0, 300.0, 600.0, 800.0]  # spread along the street, not the first four
     assert pure.plan(data, actors) == plan  # the same level gives the same spots
     assert pure.plan(data, []) == []
+
+
+def test_plan_keeps_the_shop_wall_clock_spot(data):
+    actors = [("Shop_WallClock", 1.0, 2.0, 3.0)]
+    actors += [(f"Room_{k}_radio_0", 100.0 * k, 0.0, 80.0) for k in range(1, 6)]
+    plan = pure.plan(data, actors)
+    assert ("clock", 1.0, 2.0, 3.0) in plan  # the shop's wall clock is never spread away
+    clocks = [p for p in plan if p[0] == "clock"]
+    assert len(clocks) == data["spots"]["clock"]["max"] == 4
