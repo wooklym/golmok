@@ -97,3 +97,5 @@ unreal/Golmok/*.xcworkspace
 # [/WP-20 hook]
 # QA19: 저녁 소리 층과 위치 음원의 SoundWave 는 src/*.wav 에서 soundscape.run() 이 만든다
 unreal/Golmok/Content/Golmok/Soundscape/*.uasset
+# QA19: 빗줄기와 바닥 물방울 재질은 rain_drops.ensure() 가 만든다
+unreal/Golmok/Content/Golmok/Weather/M_GolmokRain*.uasset
