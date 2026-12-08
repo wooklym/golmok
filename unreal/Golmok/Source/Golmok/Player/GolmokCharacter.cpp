@@ -348,3 +348,10 @@ void AGolmokCharacter::EndMove(const FInputActionValue& Value)
 	}
 }
 // [/QA18 hook]
+
+// [QA20 hook] Editor Python move-recording path: routes raw stick axes through Move so feel effects are recorded.
+void AGolmokCharacter::QaMoveInput(float Right, float Forward)
+{
+	Move(FInputActionValue(FVector2D(Right, Forward)));
+}
+// [/QA20 hook]

@@ -95,4 +95,9 @@ public:
 	bool bPadRun = false;
 	void EndMove(const struct FInputActionValue& Value);
 	// [/QA18 hook]
+	// [QA20 hook] Editor Python move-recording path: call Move with a stick value built from raw axes.
+public:
+	UFUNCTION(BlueprintCallable, Category = "Golmok|QA")
+	void QaMoveInput(float Right, float Forward);
+	// [/QA20 hook]
 };
