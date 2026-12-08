@@ -247,7 +247,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 24.f, 0.f, 0.f)
 	[
 		SNew(STextBlock)
-			.Text(FText::FromString(TEXT("이동 WASD / 왼쪽 스틱    시점 마우스 / 오른쪽 스틱\n달리기 Shift    점프 Space\n살펴보기 E / 패드 X    지도 M / 십자키 위\n사진 모드 P    메뉴 Esc 또는 Tab")))
+			.Text(FText::FromString(TEXT("이동 WASD / 왼쪽 스틱    시점 마우스 / 오른쪽 스틱\n달리기 Shift / 왼쪽 스틱 누르기(L3)    점프 Space / 패드 A\n살펴보기 E / 패드 X    지도 M / 십자키 위\n사진 모드 P    메뉴 Esc 또는 Tab")))
 			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
 	];
 

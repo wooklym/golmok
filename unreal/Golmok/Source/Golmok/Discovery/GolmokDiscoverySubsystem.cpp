@@ -30,6 +30,7 @@
 #include "Styling/SlateTypes.h"
 #include "UI/GolmokMenuSubsystem.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
+#include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/SWidget.h"
@@ -492,7 +493,15 @@ void UGolmokDiscoverySubsystem::EnsureWidget()
 		.VAlign(VAlign_Top)
 		.Padding(24.f)
 		[
-			Counter
+			// [QA19 hook] HUD 글 뒤 바탕 판
+			SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
+				.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.45f))
+				.Padding(FMargin(14.f, 8.f))
+				[
+					Counter
+				]
+			// [/QA19 hook]
 		]
 		+ SOverlay::Slot()
 		.HAlign(HAlign_Center)
