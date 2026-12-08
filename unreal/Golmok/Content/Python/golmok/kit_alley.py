@@ -205,7 +205,7 @@ def material(name, world_uv=False, mname=None):
         mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
         mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
         unreal.MaterialEditingLibrary.connect_material_property(const3(mat, tint, -300, 0), "", MP.MP_BASE_COLOR)
-        unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.42, -300, 150), "", MP.MP_OPACITY)
+        unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.2, -300, 150), "", MP.MP_OPACITY)
         unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.06, -300, 250), "", MP.MP_ROUGHNESS)
         unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 1.0, -300, 350), "", MP.MP_SPECULAR)
     else:
@@ -391,6 +391,18 @@ def sign_parent():
     return mat
 
 
+def hole_material():
+    """M_Kit_Hole: draws nothing.  It takes the place of the painted room on a window that has a real room behind."""
+    if unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/M_Kit_Hole"):
+        return asset(f"{MAT}/M_Kit_Hole")
+    mat = new_material("M_Kit_Hole")
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.0, -300, 0), "", unreal.MaterialProperty.MP_OPACITY_MASK)
+    unreal.MaterialEditingLibrary.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
+
+
 def prepare_assets():
     mats = {name: material(name) for name in MATS}
     n = 0
@@ -429,6 +441,125 @@ def prepare_assets():
 
 
 # ---------------------------------------------------------------- level
+# QA18: what stands behind a shop window of the ground floor: (name, height of the stand in cm or 0 for none,
+# things on the stand, things on the floor).  The names are models of golmok.ph_models; "fruit" is a basket of fruit.
+DISPLAYS = [
+    ("pottery", 95.0, ["ceramic_vase_01", "jug_01", "ceramic_vase_02", "brass_vase_01", "brass_pot_01"], []),
+    ("kitchen", 95.0, ["tea_set_01", "pot_enamel_01", "brass_pot_01", "wicker_basket_01"], []),
+    ("radio", 80.0, ["Television_01", "boombox", "mantel_clock_01", "alarm_clock_01"], []),
+    ("gifts", 95.0, ["book_encyclopedia_set_01", "standing_picture_frame_01", "horse_statue_01", "Lantern_01", "mantel_clock_01"], []),
+    ("fruit", 85.0, ["fruit", "fruit", "fruit"], ["wooden_crate_01"]),
+    ("plants", 70.0, ["potted_plant_04", "potted_plant_02", "potted_plant_04", "watering_can_metal_01"], ["potted_plant_01"]),
+    ("music", 95.0, ["Ukulele_01", "boombox", "Ukulele_01"], ["wooden_stool_01"]),
+    ("wine", 95.0, ["wine_bottles_01", "jug_01", "wine_bottles_01", "wicker_basket_01"], []),
+    ("furniture", 0.0, [], ["drawer_cabinet", "wooden_stool_01", "side_table_01"]),
+    ("antique", 0.0, [], ["vintage_cabinet_01", "small_wooden_table_01"]),
+]
+FRUITS = ["food_apple_01", "food_pomegranate_01", "food_lime_01", "food_kiwi_01", "food_avocado_01"]
+ROOM_TINTS = [(0.95, 0.9, 0.78), (0.8, 0.88, 0.84), (0.9, 0.82, 0.8), (0.84, 0.86, 0.92), (0.96, 0.94, 0.9), (0.78, 0.74, 0.66)]
+ROOM_LIGHTS = [(1.0, 0.82, 0.62), (1.0, 0.93, 0.82), (0.86, 0.93, 1.0)]
+SHELF_THINGS = ("ceramic_vase_01", "ceramic_vase_02", "jug_01", "brass_pot_01", "pot_enamel_01", "alarm_clock_01", "mantel_clock_01",
+                "standing_picture_frame_01", "horse_statue_01", "Lantern_01", "potted_plant_04", "wine_bottles_01",
+                "book_encyclopedia_set_01", "Ukulele_01")  # small enough for a 30 cm board
+SHELF_ANY = ["ceramic_vase_02", "mantel_clock_01", "Lantern_01", "standing_picture_frame_01", "book_encyclopedia_set_01"]
+SHELF_Z = (122.0, 178.0)  # two boards on the back wall
+ROOM_DEPTH = 160.0  # behind the 22 cm of the wall piece
+displays = []  # every theme once before any comes again
+room_rng = random.Random(SEED + 18)
+
+
+def display_plan(rng, width, theme):
+    """Pure.  The things of one shop window room `width` cm wide, as (model, local x from the room's middle,
+    depth behind the wall, z, turn, scale).  A stand along the glass carries the small things."""
+    name, stand, on_stand, on_floor = theme
+    out = []
+    if stand > 0.0 and on_stand:
+        n = max(2, int((width - 40.0) // 38.0))
+        order = list(on_stand)
+        rng.shuffle(order)
+        for k in range(n):
+            x = -(width - 70.0) / 2.0 + (width - 70.0) * (k + 0.5) / n
+            thing = order[k % len(order)]
+            if thing == "fruit":
+                fruit = rng.choice(FRUITS)
+                out.append(("wicker_basket_01", x, 62.0, stand, rng.uniform(-12.0, 12.0), 1.0))
+                for j in range(7):
+                    out.append((fruit, x + rng.uniform(-11.0, 11.0), 62.0 + rng.uniform(-8.0, 8.0), stand + 3.0 + 5.0 * (j // 4),
+                                rng.uniform(0.0, 360.0), 1.0))
+            else:
+                out.append((thing, x + rng.uniform(-5.0, 5.0), 62.0 + rng.uniform(-6.0, 6.0), stand, rng.uniform(-20.0, 20.0), 1.0))
+    pool = [thing for thing in on_stand if thing in SHELF_THINGS] or SHELF_ANY
+    for z in SHELF_Z:  # the boards on the back wall
+        n = max(2, int((width - 40.0) // 44.0))
+        for k in range(n):
+            x = -(width - 60.0) / 2.0 + (width - 60.0) * (k + 0.5) / n
+            out.append((rng.choice(pool), x + rng.uniform(-6.0, 6.0), 22.0 + ROOM_DEPTH - 17.0, z + 2.0, rng.uniform(-25.0, 25.0), 1.0))
+    for k, thing in enumerate(on_floor):
+        x = -(width - 90.0) / 2.0 + (width - 90.0) * (k + 0.5) / len(on_floor)
+        big = thing in ("vintage_cabinet_01", "drawer_cabinet")
+        scale = min(1.0, (width - 30.0) / 202.0) if thing == "vintage_cabinet_01" else 1.0
+        out.append((thing, x if not big or len(on_floor) > 2 else x - 20.0, 128.0 if big or stand > 0.0 else 75.0, 0.0,
+                    rng.uniform(-8.0, 8.0), scale))
+    return out
+
+
+def display(eas, rng, at, yaw, lx0, lx1, folder, tag):
+    """A lit room behind the shop windows between local lx0 and lx1 of a facade: walls, floor, ceiling lamp,
+    and real things to look at (Poly Haven models) on a stand by the glass."""
+    from golmok import night_light, ph_models
+
+    if not displays:
+        displays.extend(rng.sample(DISPLAYS, len(DISPLAYS)))
+    theme = displays.pop()
+    width = lx1 - lx0
+    mid = (lx0 + lx1) / 2.0
+    tint = rng.randrange(len(ROOM_TINTS))
+    wall = instance(f"MI_Kit_Room_{tint}", asset(f"{MAT}/M_Kit_InteriorWall"), tuple(1.7 * c for c in ROOM_TINTS[tint]))
+    wood = instance("MI_Kit_Stand", asset(f"{MAT}/M_Kit_InteriorWall"), (0.5, 0.34, 0.2))
+    floor = asset(f"{MAT}/M_Kit_InteriorFloor")
+
+    def cube(label, lx, ly, cz, sx, sy, sz, mat):
+        x, y = at(lx, ly)
+        a = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, cz), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+        a.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        a.set_actor_scale3d(unreal.Vector(sx / 100.0, sy / 100.0, sz / 100.0))
+        a.static_mesh_component.set_material(0, mat)
+        a.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        a.set_folder_path(folder)
+        a.set_actor_label(f"Room_{label}_{count['rooms']:03d}")
+        a.set_editor_property("tags", [unreal.Name(TAG)])
+
+    back = -22.0 - ROOM_DEPTH
+    cube("Back", mid, back - 4.0, 150.0, width + 12.0, 8.0, 300.0, wall)
+    # the side walls stand inside the room's ends: the kit's own end wall reaches 20 cm in
+    cube("SideA", lx0 + 10.0, back / 2.0 - 11.0, 150.0, 30.0, ROOM_DEPTH, 300.0, wall)
+    cube("SideB", lx1 - 10.0, back / 2.0 - 11.0, 150.0, 30.0, ROOM_DEPTH, 300.0, wall)
+    for z in SHELF_Z:
+        cube(f"Board{int(z)}", mid, back + 17.0, z, width - 56.0, 30.0, 4.0, wood)
+    cube("Ceiling", mid, back / 2.0 - 11.0, 296.0, width, ROOM_DEPTH, 6.0, wall)
+    cube("Floor", mid, back / 2.0 - 11.0, 2.0, width, ROOM_DEPTH, 4.0, floor)
+    cube("Lamp", mid, -100.0, 291.0, min(120.0, width - 60.0), 24.0, 4.0, night_light._glow_material())
+    if theme[1] > 0.0:
+        cube("Stand", mid, -62.0, theme[1] / 2.0, width - 30.0, 58.0, theme[1], wood)
+    lx, ly = at(mid, -95.0)
+    lamp = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(lx, ly, 255.0), unreal.Rotator(0, 0, 0))
+    lc = lamp.point_light_component
+    lc.set_mobility(unreal.ComponentMobility.MOVABLE)
+    lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+    lc.set_intensity(5.0)
+    col = rng.choice(ROOM_LIGHTS)
+    lc.set_light_color(unreal.LinearColor(col[0], col[1], col[2], 1.0))
+    lc.set_attenuation_radius(360.0)
+    lc.set_cast_shadows(False)
+    lamp.set_folder_path(folder)
+    lamp.set_actor_label(f"RoomLight_{count['rooms']:03d}")
+    lamp.set_editor_property("tags", [unreal.Name(TAG)])
+    for k, (model, dx, depth, z, turn, scale) in enumerate(display_plan(rng, width, theme)):
+        x, y = at(mid + dx, -depth)
+        ph_models.spawn(eas, model, f"Room_{count['rooms']:03d}_{theme[0]}_{k}", unreal.Vector(x, y, z), yaw + turn, folder, TAG, scale)
+    count["rooms"] += 1
+
+
 STYLES = {
     "brick": {"ground": ["Trim_FirstFloor_Window_001", "Trim_FirstFloor_Window_001", "Trim_FirstFloor_Wall"], "door": "DoorFrame_Trim",
               "upper": ["Brick_Window_Trim", "Brick_Window_Trim_Single", "Brick_Window_Trim_Single", "Brick_Plain_3"],
@@ -440,7 +571,7 @@ STYLES = {
               "upper": ["Metal_Window_Half", "Metal_FullWindow", "Metal_Window_Half", "Metal_Plain_3"],
               "cornice": "Cornice_Metal", "side": "Metal_Plain_3"},
 }
-count = {"n": 0, "lights": 0, "signs": 0}
+count = {"n": 0, "lights": 0, "signs": 0, "rooms": 0}
 sign_rows = []
 cache = {}
 
@@ -495,11 +626,17 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         return ox + c * lx - s * ly, oy + s * lx + c * ly
 
     door = rng.randrange(modules)
+    open_over = dict(over)  # QA18: the painted room behind a ground-floor window gives way to a real one
+    open_over["MI_FakeInterior"] = asset(f"{MAT}/M_Kit_Hole")
+    windows = []
     for m in range(modules):
         lx = step * (m + 0.5)
         x, y = at(lx, 0.0)
         if ground:
-            put(eas, st["door"] if m == door else rng.choice(st["ground"]), x, y, 0.0, yaw, folder, sx, over)
+            piece = st["door"] if m == door else rng.choice(st["ground"])
+            is_window = "Window" in piece
+            put(eas, piece, x, y, 0.0, yaw, folder, sx, open_over if is_window else over)
+            windows.append(is_window)
         if ground and m == door:
             dx, dy = at(lx + 50.0 * sx, -10.0)
             put(eas, rng.choice(["Door_2", "Door_3"]) if style == "metal" else "Door_1", dx, dy, 0.0, yaw, folder, sx, over)
@@ -557,11 +694,22 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         board.set_actor_label(f"Sign_{count['signs']:03d}")
         board.set_editor_property("tags", [unreal.Name(TAG)])
         count["signs"] += 1
+    m = 0
+    while m < len(windows):  # one room behind every run of shop windows
+        if not windows[m]:
+            m += 1
+            continue
+        end = m
+        while end < len(windows) and windows[end]:
+            end += 1
+        display(eas, room_rng, at, yaw, step * m + 6.0, step * end - 6.0, folder, TAG)  # its own dice: the street stays as it was
+        m = end
     # a solid dark core behind the facade: no light or view passes through the windows from the open back
-    cx, cy = at(step * modules / 2.0, -410.0)
+    cx, cy = at(step * modules / 2.0, -572.0)  # QA18: its front is 192 cm back, behind the window rooms
     core = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, z0 + 150.0 * (floors + first) + 30.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
     core.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
-    core.set_actor_scale3d(unreal.Vector(step * modules / 100.0 + 0.08, 7.6, 3.0 * (floors - first) + 0.5))  # up behind the cornice
+    # QA18: 10 cm narrower than the building, so it never shows through the side walls
+    core.set_actor_scale3d(unreal.Vector(step * modules / 100.0 - 0.1, 7.6, 3.0 * (floors - first) + 0.5))  # up behind the cornice
     core.static_mesh_component.set_material(0, asset(f"{MAT}/MI_Kit_Core"))
     core.set_folder_path(folder)
     core.set_actor_label(f"Core_{label}")
@@ -618,8 +766,11 @@ def build_level(level=LEVEL):
 
     instance("MI_Kit_Core", asset(f"{MAT}/M_Kit_Trim"), (0.012, 0.012, 0.014))
     basemap_import._open_level(level)
-    count.update(n=0, lights=0, signs=0)
+    count.update(n=0, lights=0, signs=0, rooms=0)
     del sign_rows[:]
+    del displays[:]
+    room_rng.seed(SEED + 18)
+    hole_material()
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     if not any(isinstance(x, unreal.SkyLight) for x in eas.get_all_level_actors()):
         setup_dev_level._build_lighting()

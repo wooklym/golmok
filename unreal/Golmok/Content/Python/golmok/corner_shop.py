@@ -6,6 +6,7 @@ shelves with goods, a counter, a fridge, a table with stools and two warm ceilin
 Everything is tagged GolmokShop and rebuilt from scratch on every call (same seed, same result).
 """
 
+import os
 import random
 
 import unreal
@@ -63,7 +64,19 @@ COLORS = {
     "door": (0.13, 0.27, 0.20),  # QA9-C: painted door leaf
     "paper": (0.93, 0.92, 0.88),
 }
-GOODS = ("g_red", "g_yellow", "g_green", "g_blue", "g_orange", "g_cream", "g_brown")
+# QA18: every box, tin and bottle on the shelves carries one cell of the label atlas (tools/scripts/make_goods_atlas.py).
+GOODS_ATLAS_PNG = "Golmok/Signs/goods_atlas.png"  # under Content
+GOODS_ATLAS = "/Game/Golmok/Materials/T_GoodsAtlas"
+GOODS_MATERIAL = "/Game/Golmok/Materials/Props/M_ShopGoods"
+GOODS_COLS = 8
+GOODS_ROWS = 4
+GOODS = tuple(f"goods_{i:02d}" for i in range(GOODS_COLS * GOODS_ROWS))
+COLORS = {**COLORS, **{name: (0.62, 0.56, 0.48) for name in GOODS}}  # the flat colour when the atlas is missing
+GOODS_HLSL = """
+float2 cell = float2(Col, Row);
+float2 uv = (cell + frac(UV) * 0.94 + 0.03) / float2(COLS, ROWS);
+return Texture2DSample(Tex, TexSampler, uv).rgb;
+"""
 # QA7-F: what stands on a shelf board: (shape, width, depth, height) in cm - bottles, cup noodles, bags, boxes, tins.
 GOODS_KINDS = (
     ("cyl", 7.0, 7.0, 22.0),
@@ -228,6 +241,61 @@ def _sign_material():
     return mat
 
 
+def _goods_material():
+    """M_ShopGoods: one cell (scalars Col, Row) of the goods label atlas.  None without the PNG."""
+    eal = unreal.EditorAssetLibrary
+    png = os.path.join(unreal.Paths.project_content_dir(), GOODS_ATLAS_PNG)
+    if not os.path.isfile(png):
+        unreal.log_warning(f"corner_shop: {png} missing - goods in flat colours")
+        return None
+    from . import materials
+
+    folder, name = GOODS_ATLAS.rsplit("/", 1)
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", png)
+    task.set_editor_property("destination_path", folder)
+    task.set_editor_property("destination_name", name)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    atlas = eal.load_asset(GOODS_ATLAS)
+    if atlas is None:
+        unreal.log_warning(f"corner_shop: import of {png} failed - goods in flat colours")
+        return None
+    mel = unreal.MaterialEditingLibrary
+    if eal.does_asset_exist(GOODS_MATERIAL):
+        mat = eal.load_asset(GOODS_MATERIAL)
+        mel.delete_all_material_expressions(mat)
+    else:
+        folder, name = GOODS_MATERIAL.rsplit("/", 1)
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
+    uv = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0)
+    tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -700, 160)
+    tex.set_editor_property("texture", atlas)
+    tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    col = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -700, 320)
+    col.set_editor_property("parameter_name", "Col")
+    row = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -700, 420)
+    row.set_editor_property("parameter_name", "Row")
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -400, 0)
+    custom.set_editor_property("code", GOODS_HLSL.replace("COLS", f"{float(GOODS_COLS):.1f}").replace("ROWS", f"{float(GOODS_ROWS):.1f}"))
+    custom.set_editor_property("description", "GolmokShopGoods")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    custom.set_editor_property("inputs", [materials._custom_input(n) for n in ("UV", "Tex", "Col", "Row")])
+    mel.connect_material_expressions(uv, "", custom, "UV")
+    mel.connect_material_expressions(tex, "", custom, "Tex")
+    mel.connect_material_expressions(col, "", custom, "Col")
+    mel.connect_material_expressions(row, "", custom, "Row")
+    rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -150, 200)
+    rough.set_editor_property("r", 0.45)
+    mel.connect_material_property(custom, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
 def _materials():
     """One material instance per colour under /Game/Golmok/Materials/Props (created once), plus the lamp glow."""
     base = unreal.EditorAssetLibrary.load_asset(BASIC_MATERIAL)
@@ -253,6 +321,18 @@ def _materials():
         )
         unreal.EditorAssetLibrary.save_loaded_asset(mi)
         out[name] = mi
+    try:  # QA18: the goods carry labels
+        goods = _goods_material()
+    except Exception as exc:  # noqa: BLE001 - goods in flat colours are better than no shop
+        unreal.log_warning(f"corner_shop: goods material failed: {exc}")
+        goods = None
+    if goods is not None:
+        for i, name in enumerate(GOODS):
+            mel = unreal.MaterialEditingLibrary
+            mel.set_material_instance_parent(out[name], goods)
+            mel.set_material_instance_scalar_parameter_value(out[name], "Col", float(i % GOODS_COLS))
+            mel.set_material_instance_scalar_parameter_value(out[name], "Row", float(i // GOODS_COLS))
+            unreal.EditorAssetLibrary.save_loaded_asset(out[name])
     try:
         sign = _sign_material()
     except Exception as exc:  # noqa: BLE001 - a sign without a name is better than no shop
@@ -296,7 +376,19 @@ def ensure_shop():
         ("cardboard_box_01", 110.0, -38.0, ground, 100.0),
         ("potted_plant_02", 340.0, -44.0, ground, 0.0),
         ("potted_plant_01", 820.0, -40.0, ground, 40.0),
-    )
+        # QA18: a real till and the shop's pay phone on the counter, a fire extinguisher by the door,
+        # and fruit for sale on a crate outside
+        ("CashRegister_01", 770.0, 380.0, floor + 99.0, 90.0),
+        ("korean_public_payphone_01", 772.0, 505.0, floor + 99.0, 90.0),
+        ("korean_fire_extinguisher_01", 330.0, 45.0, floor, 0.0),
+        ("wooden_crate_01", 455.0, -42.0, ground, 0.0),
+        ("wicker_basket_01", 438.0, -42.0, ground + 35.0, 8.0),
+        ("wicker_basket_01", 478.0, -40.0, ground + 35.0, -6.0),
+    ) + tuple(("food_apple_01", 438.0 + dx, -42.0 + dy, ground + 38.0 + dz, 37.0 * k)
+              for k, (dx, dy, dz) in enumerate(((-9, -5, 0), (0, 4, 0), (9, -4, 0), (-4, 5, 0), (5, -8, 0), (0, 0, 6), (-7, 0, 6)))
+    ) + tuple(("food_pomegranate_01", 478.0 + dx, -40.0 + dy, ground + 38.0 + dz, 53.0 * k)
+              for k, (dx, dy, dz) in enumerate(((-9, -5, 0), (2, 5, 0), (10, -4, 0), (-3, -7, 0), (0, 0, 7))))
+    register = bool(ph_models.meshes("CashRegister_01"))
     for k, (name, lx, ly, z, turn) in enumerate(models):
         count += len(ph_models.spawn(eas, name, f"Shop_Model_{k}", unreal.Vector(SHOP_X0 + lx, SHOP_Y0 + ly, z), turn,
                                      SHOP_FOLDER, SHOP_TAG))
@@ -313,7 +405,7 @@ def ensure_shop():
         comp.set_material(0, mats[p["color"]])
         comp.set_mobility(unreal.ComponentMobility.MOVABLE if p["label"] == "Door" else unreal.ComponentMobility.STATIC)
         comp.set_collision_profile_name("BlockAll" if p["collide"] else "NoCollision")
-        if chairs and p["label"].startswith("Stool"):
+        if (chairs and p["label"].startswith("Stool")) or (register and p["label"] == "Till"):
             comp.set_visibility(False)
             actor.set_actor_hidden_in_game(True)
         actor.set_actor_scale3d(unreal.Vector(p["sx"] / 100.0, p["sy"] / 100.0, p["sz"] / 100.0))

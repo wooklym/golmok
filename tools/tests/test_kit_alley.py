@@ -167,3 +167,25 @@ def test_shop_front_frames_the_door_and_the_window():
     glass = parts["WinGlass"]
     assert (glass[1] - glass[4] / 2.0, glass[1] + glass[4] / 2.0) == (380.0, 780.0)
     assert (glass[3] - glass[6] / 2.0, glass[3] + glass[6] / 2.0) == (90.0, 230.0)
+
+
+def test_window_rooms_show_known_models_inside_the_room():
+    k = _load()
+    src = (MODULE.parent / "ph_models.py").read_text(encoding="utf-8")
+    assert len({d[0] for d in k.DISPLAYS}) == len(k.DISPLAYS) >= 8  # enough kinds that neighbours differ
+    for theme in k.DISPLAYS:
+        for width in (188.0, 388.0, 588.0):
+            things = k.display_plan(random.Random(3), width, theme)
+            assert len(things) >= 5, theme[0]
+            for model, dx, depth, z, _turn, scale in things:
+                assert f'"{model}":' in src, model
+                assert abs(dx) <= width / 2.0 - 15.0, (theme[0], model, dx)
+                assert (
+                    30.0 <= depth <= 22.0 + k.ROOM_DEPTH - 8.0 and 0.0 <= z <= 200.0 and 0.5 <= scale <= 1.0
+                )
+    assert k.display_plan(random.Random(3), 388.0, k.DISPLAYS[0]) == k.display_plan(
+        random.Random(3), 388.0, k.DISPLAYS[0]
+    )
+    text = MODULE.read_text(encoding="utf-8")
+    assert 'open_over["MI_FakeInterior"]' in text and "M_Kit_Hole" in text
+    assert "step * modules / 100.0 - 0.1" in text  # the dark core stays inside the side walls
