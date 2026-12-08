@@ -35,7 +35,10 @@ public:
 	/** Pure: seconds to stop from Speed with the values BeginPlay sets. */
 	static float StopSeconds(float Speed);
 
-	static constexpr float Acceleration = 900.f;
+	// Engine default: at lower values (900/1200) the character climbs a 40 cm block and
+	// Golmok.Character.Locomotion fails with "40 cm block is not climbed" reversed. The weight
+	// of stopping comes from Braking and BrakingFrictionFactor, not from Acceleration.
+	static constexpr float Acceleration = 2048.f;
 	static constexpr float Braking = 500.f;
 	static constexpr float BrakingFrictionFactor = 0.3f;
 	static constexpr float Friction = 8.f;
