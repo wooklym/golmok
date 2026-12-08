@@ -65,4 +65,5 @@ private:
 	float BaseArm = 320.f, AppliedArm = 320.f;
 	FVector BaseOffset = FVector(0.f, 45.f, 2.f), AppliedOffset = FVector(0.f, 45.f, 2.f);
 	float Share = 1.f, Side = 1.f, SideNow = 1.f, SideHold = 0.f, LeftCm = ProbeCm, RightCm = ProbeCm;
+	float LastViewYaw = 0.f, ViewIdleSeconds = 0.f;
 };

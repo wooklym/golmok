@@ -1,10 +1,19 @@
 #include "Player/GolmokFeelComponent.h"
 
+#include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Controller.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Lighting/GolmokTimeOfDay.h"
+
+namespace GolmokFeelCVars
+{
+static TAutoConsoleVariable<int32> CVarAutoFollow(
+	TEXT("golmok.Cam.AutoFollow"), 1,
+	TEXT("1: the camera turns toward the walking direction when the view is left alone"));
+}
 
 UGolmokFeelComponent::UGolmokFeelComponent()
 {
@@ -165,6 +174,30 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	AppliedOffset = FVector(BaseOffset.X, FMath::Abs(BaseOffset.Y) * SideNow, BaseOffset.Z);
 	Boom->TargetArmLength = AppliedArm;
 	Boom->SocketOffset = AppliedOffset;
+
+	// QA21-B: with the view left alone for 1.5 s while the feet keep moving, the camera turns toward the walk.
+	AController* Controller = Pawn->GetController();
+	if (!Controller)
+	{
+		return;
+	}
+	FRotator Control = Controller->GetControlRotation();
+	if (FMath::Abs(FMath::FindDeltaAngleDegrees(LastViewYaw, Control.Yaw)) > 0.05f)
+	{
+		ViewIdleSeconds = 0.f; // the player moved the view
+	}
+	else
+	{
+		ViewIdleSeconds += DeltaTime;
+	}
+	FVector Velocity = Pawn->GetVelocity();
+	Velocity.Z = 0.f;
+	if (GolmokFeelCVars::CVarAutoFollow.GetValueOnGameThread() != 0 && !Velocity.IsNearlyZero())
+	{
+		Control.Yaw = FollowYawStep(Control.Yaw, Velocity.Rotation().Yaw, ViewIdleSeconds, Velocity.Size(), DeltaTime);
+	}
+	Controller->SetControlRotation(Control);
+	LastViewYaw = Control.Yaw; // what we turned is not counted as player input
 }
 
 FString UGolmokFeelComponent::Describe() const
