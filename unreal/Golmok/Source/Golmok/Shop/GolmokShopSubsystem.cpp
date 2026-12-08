@@ -14,7 +14,7 @@
 #include "Lighting/GolmokTimeOfDay.h"
 #include "Stats/Stats.h"
 
-// QA6-A, QA7-A. Named namespace: this file is part of the unity build.
+// QA6-A, QA7-A, QA8-B. Named namespace: this file is part of the unity build.
 namespace GolmokShopDetail
 {
 	constexpr float WallInsetCm = 25.f;
@@ -24,6 +24,9 @@ namespace GolmokShopDetail
 	constexpr float HideBodyCm = 85.f;
 	constexpr float ShowBodyCm = 110.f;
 	const FVector InsideSocketOffset(0.0, 28.0, 32.0);
+	constexpr float DoorOpenWithinCm = 260.f;
+	constexpr float DoorOpenDeg = 85.f;
+	constexpr float DoorDegPerSecond = 200.f;
 	constexpr float ArmInterpSpeed = 5.f;
 	constexpr float CheckSeconds = 0.1f;
 } // namespace GolmokShopDetail
@@ -62,10 +65,55 @@ bool UGolmokShopSubsystem::ShouldHideBody(const float CameraDistanceCm, const bo
 	return CameraDistanceCm < (bCurrentlyHidden ? ShowBodyCm : HideBodyCm);
 }
 
+float UGolmokShopSubsystem::DoorTargetAngle(const float DistanceCm)
+{
+	using namespace GolmokShopDetail;
+	return DistanceCm <= DoorOpenWithinCm ? DoorOpenDeg : 0.f;
+}
+
+FVector UGolmokShopSubsystem::DoorCentre(const FVector& Hinge, const float HalfWidthCm, const float AngleDeg)
+{
+	const float Radians = FMath::DegreesToRadians(AngleDeg);
+	return Hinge + FVector(FMath::Cos(Radians) * HalfWidthCm, FMath::Sin(Radians) * HalfWidthCm, 0.0);
+}
+
+void UGolmokShopSubsystem::UpdateDoor(const APawn* Pawn, const float DeltaTime)
+{
+	using namespace GolmokShopDetail;
+	AActor* DoorActor = Door.Get();
+	if (!DoorActor)
+	{
+		return;
+	}
+	const float Target = DoorTargetAngle(FVector::Dist2D(Pawn->GetActorLocation(), DoorClosedCentre));
+	const float Before = DoorAngle;
+	DoorAngle = FMath::FInterpConstantTo(DoorAngle, Target, DeltaTime, DoorDegPerSecond);
+	if (!FMath::IsNearlyEqual(Before, DoorAngle, 0.01f))
+	{
+		const FVector Hinge = DoorClosedCentre - FVector(DoorHalfWidth, 0.0, 0.0);
+		DoorActor->SetActorLocationAndRotation(DoorCentre(Hinge, DoorHalfWidth, DoorAngle), FRotator(0.0, DoorAngle, 0.0));
+		if ((Before <= 0.01f) != (DoorAngle <= 0.01f))
+		{
+			UE_LOG(LogGolmok, Log, TEXT("GolmokShop: door %s"), Before <= 0.01f ? TEXT("opening") : TEXT("closed"));
+		}
+	}
+}
+
 void UGolmokShopSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	static const FName FloorTag(TEXT("GolmokShopFloor"));
+	static const FName DoorTag(TEXT("GolmokShopDoor"));
+	for (TActorIterator<AActor> It(&InWorld); It; ++It)
+	{
+		if (It->ActorHasTag(DoorTag))
+		{
+			Door = *It;
+			DoorClosedCentre = It->GetActorLocation();
+			DoorHalfWidth = FMath::Max(10.f, static_cast<float>(It->GetComponentsBoundingBox().GetExtent().X));
+			break;
+		}
+	}
 	for (TActorIterator<AActor> It(&InWorld); It; ++It)
 	{
 		if (It->ActorHasTag(FloorTag))
@@ -127,6 +175,7 @@ void UGolmokShopSubsystem::Tick(float DeltaTime)
 	}
 
 	UpdateBody(PC, Pawn);
+	UpdateDoor(Pawn, DeltaTime);
 	if (Boom && OutsideArmLength > 0.f)
 	{
 		const float Target = bInside ? InsideArmLength(OutsideArmLength) : OutsideArmLength;

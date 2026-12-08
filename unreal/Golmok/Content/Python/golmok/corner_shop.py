@@ -15,6 +15,7 @@ from . import night_light
 SHOP_TAG = "GolmokShop"
 SHOP_FOLDER = "Props/Shop"
 FLOOR_TAG = "GolmokShopFloor"  # UGolmokShopSubsystem finds the room by this tag
+DOOR_TAG = "GolmokShopDoor"  # QA8-B: UGolmokShopSubsystem swings this leaf open when the player is near
 SHOP_X0 = -7000.0  # south-west corner of the shop in level cm (the lot was probed: open, flat terrain)
 SHOP_Y0 = 11500.0
 WIDTH = 900.0  # along +x
@@ -101,6 +102,8 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     box("SignText", 450.0, -9.0, f + 272.0, 176.0, 2.0, 44.0, "signtext", collide=False)
     box("Awning", 580.0, -55.0, f + 236.0, 430.0, 115.0, 5.0, "awning", collide=False, roll=-18.0)
     box("Mat", 195.0, 70.0, f + 0.5, 120.0, 70.0, 1.0, "mat", collide=False)
+    # QA8-B: the door leaf fills the opening when closed; no collision, so it never traps the player
+    box("Door", 195.0, WALL / 2.0, f + 112.5, 150.0, 4.0, 225.0, "wood", collide=False)
     # counter by the east wall, with a till
     box("Counter", 770.0, 430.0, f + 47.5, 60.0, 220.0, 95.0, "wood")
     box("CounterTop", 770.0, 430.0, f + 97.0, 70.0, 230.0, 4.0, "cream", collide=False)
@@ -262,11 +265,12 @@ def ensure_shop():
         )
         actor.set_actor_label(f"Shop_{p['label']}")
         actor.set_folder_path(SHOP_FOLDER)
-        actor.set_editor_property("tags", tags + [unreal.Name(FLOOR_TAG)] if p["label"] == "Floor" else tags)
+        extra = {"Floor": [unreal.Name(FLOOR_TAG)], "Door": [unreal.Name(DOOR_TAG)]}.get(p["label"], [])
+        actor.set_editor_property("tags", tags + extra)
         comp = actor.static_mesh_component
         comp.set_static_mesh(meshes[p["shape"]])
         comp.set_material(0, mats[p["color"]])
-        comp.set_mobility(unreal.ComponentMobility.STATIC)
+        comp.set_mobility(unreal.ComponentMobility.MOVABLE if p["label"] == "Door" else unreal.ComponentMobility.STATIC)
         comp.set_collision_profile_name("BlockAll" if p["collide"] else "NoCollision")
         actor.set_actor_scale3d(unreal.Vector(p["sx"] / 100.0, p["sy"] / 100.0, p["sz"] / 100.0))
         count += 1

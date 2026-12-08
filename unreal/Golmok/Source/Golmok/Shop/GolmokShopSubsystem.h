@@ -9,6 +9,7 @@
  * Inside: AGolmokTimeOfDay::EnterInterior("corner_shop") (interior lighting overlay, interior ambience, quieter
  * rain, no screen rain) and an indoor camera (QA7-A: shorter boom, raised over the shoulder, wider view; the body is
  * hidden while a wall pushes the camera right up to it). Outside: all of it is put back.
+ * QA8-B: the shop door (actor tagged GolmokShopDoor) swings inwards while the player is near it.
  * A level without a tagged floor (L_Dev, the test levels) never activates it.
  */
 UCLASS()
@@ -31,9 +32,14 @@ public:
 	static float InsideArmLength(float Outside);
 	/** Pure, with hysteresis: hide the body when the camera is this close to the chest (cm)? */
 	static bool ShouldHideBody(float CameraDistanceCm, bool bCurrentlyHidden);
+	/** Pure: the angle (degrees) the door wants for a player this far (2D cm) from the closed door's centre. */
+	static float DoorTargetAngle(float DistanceCm);
+	/** Pure: centre of a door leaf HalfWidthCm from its hinge, swung AngleDeg inwards (+Y) from closed (+X). */
+	static FVector DoorCentre(const FVector& Hinge, float HalfWidthCm, float AngleDeg);
 
 private:
 	void UpdateBody(class APlayerController* PC, class APawn* Pawn);
+	void UpdateDoor(const class APawn* Pawn, float DeltaTime);
 	FBox Room = FBox(ForceInit);
 	bool bHasRoom = false;
 	bool bInside = false;
@@ -42,5 +48,9 @@ private:
 	FVector OutsideSocketOffset = FVector::ZeroVector;
 	float OutsideFov = 0.f;
 	bool bBodyHidden = false;
+	TWeakObjectPtr<AActor> Door;
+	FVector DoorClosedCentre = FVector::ZeroVector;
+	float DoorHalfWidth = 75.f;
+	float DoorAngle = 0.f;
 	float CheckAccum = 0.f;
 };

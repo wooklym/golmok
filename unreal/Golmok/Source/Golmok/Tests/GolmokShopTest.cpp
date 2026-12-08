@@ -27,6 +27,11 @@ bool FGolmokShopRoomTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("camera 100 cm away leaves a visible body visible"), UGolmokShopSubsystem::ShouldHideBody(100.f, false));
 	TestTrue(TEXT("and keeps a hidden body hidden (hysteresis)"), UGolmokShopSubsystem::ShouldHideBody(100.f, true));
 	TestFalse(TEXT("camera 120 cm away shows it again"), UGolmokShopSubsystem::ShouldHideBody(120.f, true));
+	// QA8-B: the door.
+	TestEqual(TEXT("far away the door is closed"), UGolmokShopSubsystem::DoorTargetAngle(600.f), 0.f);
+	TestTrue(TEXT("at the doorstep it opens"), UGolmokShopSubsystem::DoorTargetAngle(120.f) > 80.f);
+	TestTrue(TEXT("closed leaf lies along +X from the hinge"), UGolmokShopSubsystem::DoorCentre(FVector(100.0, 50.0, 10.0), 75.f, 0.f).Equals(FVector(175.0, 50.0, 10.0), 0.01));
+	TestTrue(TEXT("open leaf points into the room (+Y)"), UGolmokShopSubsystem::DoorCentre(FVector(100.0, 50.0, 10.0), 75.f, 90.f).Equals(FVector(100.0, 125.0, 10.0), 0.01));
 	return true;
 }
 
