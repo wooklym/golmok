@@ -316,6 +316,62 @@
       "loop": false,
       "gain": 0.8,
       "verified": "2026-12-08"
+    },
+    "ui_open": {
+      "source": "src/sfx/ui_open.wav",
+      "asset": "/Game/Golmok/Audio/sfx/SW_ui_open.SW_ui_open",
+      "title": "bookOpen.ogg (RPG Audio 1.0)",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://kenney.nl/assets/rpg-audio",
+      "changes": "Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.",
+      "placeholder": false,
+      "loop": false,
+      "gain": 0.6,
+      "verified": "2026-12-08"
+    },
+    "ui_close": {
+      "source": "src/sfx/ui_close.wav",
+      "asset": "/Game/Golmok/Audio/sfx/SW_ui_close.SW_ui_close",
+      "title": "bookClose.ogg (RPG Audio 1.0)",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://kenney.nl/assets/rpg-audio",
+      "changes": "Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.",
+      "placeholder": false,
+      "loop": false,
+      "gain": 0.6,
+      "verified": "2026-12-08"
+    },
+    "look": {
+      "source": "src/sfx/look.wav",
+      "asset": "/Game/Golmok/Audio/sfx/SW_look.SW_look",
+      "title": "bookFlip2.ogg (RPG Audio 1.0)",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://kenney.nl/assets/rpg-audio",
+      "changes": "Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.",
+      "placeholder": false,
+      "loop": false,
+      "gain": 0.7,
+      "verified": "2026-12-08"
+    },
+    "discover": {
+      "source": "src/sfx/discover.wav",
+      "asset": "/Game/Golmok/Audio/sfx/SW_discover.SW_discover",
+      "title": "impactBell_heavy_000.ogg (Impact Sounds 1.0)",
+      "author": "Kenney (www.kenney.nl)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://kenney.nl/assets/impact-sounds",
+      "changes": "Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.",
+      "placeholder": false,
+      "loop": false,
+      "gain": 0.5,
+      "verified": "2026-12-08"
     }
   },
   "ambience": {

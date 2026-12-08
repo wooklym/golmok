@@ -1,5 +1,6 @@
 #include "Look/GolmokLookSubsystem.h"
 
+#include "Audio/GolmokAmbienceSubsystem.h"
 #include "Dom/JsonObject.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -159,6 +160,10 @@ bool UGolmokLookSubsystem::LookAtNearest()
 	CardTitle = Point.Name;
 	CardBody = FString::Join(Point.Lines, TEXT("\n"));
 	CardRemaining = CardSeconds;
+	if (UGolmokAmbienceSubsystem* Ambience = GetWorld() ? GetWorld()->GetSubsystem<UGolmokAmbienceSubsystem>() : nullptr)
+	{
+		Ambience->PlayOneShot(TEXT("look"), 0.7f); // QA17-A: a page turn with the card
+	}
 	UE_LOG(LogGolmok, Log, TEXT("GolmokLook: looked at %s (%d/%d)"), *Point.Id, GetSeenCount(), Points.Num());
 	return true;
 }

@@ -2,6 +2,7 @@
 
 #include "UI/SGolmokMenu.h"
 
+#include "Audio/GolmokAmbienceSubsystem.h"
 #include "AudioDevice.h"
 #include "Engine/Engine.h"
 #include "Engine/EngineBaseTypes.h"
@@ -413,6 +414,11 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
 		PC->SetInputMode(InputMode);
 	}
+	// QA17-A: a page turn when the menu opens.
+	if (UGolmokAmbienceSubsystem* Ambience = World->GetSubsystem<UGolmokAmbienceSubsystem>())
+	{
+		Ambience->PlayOneShot(TEXT("ui_open"), 0.6f, true);
+	}
 }
 
 void UGolmokMenuSubsystem::StartGame()
@@ -484,5 +490,10 @@ void UGolmokMenuSubsystem::CloseMenu()
 		}
 		PC->bShowMouseCursor = bCursorBefore;
 		PC->SetInputMode(FInputModeGameOnly());
+	}
+	// QA17-A: the book closes with the menu.
+	if (UGolmokAmbienceSubsystem* Ambience = World->GetSubsystem<UGolmokAmbienceSubsystem>())
+	{
+		Ambience->PlayOneShot(TEXT("ui_close"), 0.6f, true);
 	}
 }

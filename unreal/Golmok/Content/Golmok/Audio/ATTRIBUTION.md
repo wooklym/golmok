@@ -201,3 +201,39 @@ License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
 Verified: 2026-12-08
 Changes: Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.
 Placeholder: False
+
+## ui_open: bookOpen.ogg (RPG Audio 1.0)
+
+Author: Kenney (www.kenney.nl)
+Source: https://kenney.nl/assets/rpg-audio
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.
+Placeholder: False
+
+## ui_close: bookClose.ogg (RPG Audio 1.0)
+
+Author: Kenney (www.kenney.nl)
+Source: https://kenney.nl/assets/rpg-audio
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.
+Placeholder: False
+
+## look: bookFlip2.ogg (RPG Audio 1.0)
+
+Author: Kenney (www.kenney.nl)
+Source: https://kenney.nl/assets/rpg-audio
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.
+Placeholder: False
+
+## discover: impactBell_heavy_000.ogg (Impact Sounds 1.0)
+
+Author: Kenney (www.kenney.nl)
+Source: https://kenney.nl/assets/impact-sounds
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Decoded from Ogg Vorbis, mixed to mono, resampled to 48 kHz PCM16, peak set to 0.9, 5 ms fade-out.
+Placeholder: False

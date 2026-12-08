@@ -283,14 +283,19 @@ void UGolmokAmbienceSubsystem::PlayFootstep(const FString& Set, bool bLanding)
 	}
 }
 
-void UGolmokAmbienceSubsystem::PlayOneShot(const FString& AssetId)
+void UGolmokAmbienceSubsystem::PlayOneShot(const FString& AssetId, float Volume, bool bUi)
 {
 	if (!bReady || IsMuted()) return;
 	if (USoundWave* Sound = Sounds.FindRef(AssetId))
 	{
-		UAudioComponent* Shot = UGameplayStatics::SpawnSound2D(this, Sound,
-			static_cast<float>(Config.MasterVolume * PhotoGain.Value), 1.f, 0.f, nullptr, false, true);
-		if (Shot) OneShots.Add(Shot);
+		UAudioComponent* Shot = UGameplayStatics::CreateSound2D(this, Sound,
+			static_cast<float>(Config.MasterVolume * PhotoGain.Value) * Volume, 1.f, 0.f, nullptr, false, true);
+		if (Shot)
+		{
+			Shot->bIsUISound = bUi;
+			Shot->Play();
+			OneShots.Add(Shot);
+		}
 	}
 }
 

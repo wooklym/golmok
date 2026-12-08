@@ -2,6 +2,7 @@
 
 #include "Discovery/GolmokDiscoverySubsystem.h"
 
+#include "Audio/GolmokAmbienceSubsystem.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
@@ -168,6 +169,10 @@ void UGolmokDiscoverySubsystem::Tick(float DeltaTime)
 		{
 			Spot.bFound = true;
 			ShowToast(FString::Printf(TEXT("새 발견 · %s"), *Spot.Name), Spot.Desc, ToastSeconds);
+			if (UGolmokAmbienceSubsystem* Ambience = World->GetSubsystem<UGolmokAmbienceSubsystem>())
+			{
+				Ambience->PlayOneShot(TEXT("discover"), 0.5f); // QA17-A: a soft bell with the toast
+			}
 
 			// QA3-E: put out the beacon and turn the marker disc grey.
 			if (AActor* Light = Spot.MarkerLight.Get())
