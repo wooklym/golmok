@@ -53,6 +53,41 @@ bool FGolmokMapOverlayTest::RunTest(const FString& Parameters)
 		const FVector2D P = UGolmokMapOverlaySubsystem::ToCanvas(Spot.Pos, Shipped, Screen, 70.f);
 		TestTrue(*FString::Printf(TEXT("%s is on the canvas"), *Spot.Id), P.X >= 69.0 && P.X <= 1031.0 && P.Y >= 69.0 && P.Y <= 491.0);
 	}
+
+	// QA18: the names of the shipped spots, at 14 px a letter, cover neither each other nor a marker.
+	TArray<FVector2D> Points;
+	TArray<FVector2D> Sizes;
+	TArray<FVector2D> Lane;
+	for (const FGolmokMapSpot& Spot : ShippedSpots)
+	{
+		Points.Add(UGolmokMapOverlaySubsystem::ToCanvas(Spot.Pos, Shipped, Screen, 70.f));
+		Sizes.Add(FVector2D(Spot.Name.Len() * 14.0 + 6.0, 20.0));
+	}
+	for (const FVector2D& Point : ShippedPath)
+	{
+		Lane.Add(UGolmokMapOverlaySubsystem::ToCanvas(Point, Shipped, Screen, 70.f));
+	}
+	const TArray<FBox2D> Boxes = UGolmokMapOverlaySubsystem::PlaceLabels(Points, Sizes, Lane, Screen);
+	TestEqual(TEXT("one name box per spot"), Boxes.Num(), Points.Num());
+	int32 Clashes = 0;
+	for (int32 i = 0; i < Boxes.Num(); ++i)
+	{
+		for (int32 k = i + 1; k < Boxes.Num(); ++k)
+		{
+			Clashes += Boxes[i].Intersect(Boxes[k]) ? 1 : 0;
+		}
+		for (const FVector2D& Point : Points)
+		{
+			Clashes += Boxes[i].IsInside(Point) ? 1 : 0;
+		}
+		TestTrue(*FString::Printf(TEXT("the name of %s is on the canvas"), *ShippedSpots[i].Id),
+			Boxes[i].Min.X >= 0.0 && Boxes[i].Min.Y >= 0.0 && Boxes[i].Max.X <= Screen.X && Boxes[i].Max.Y <= Screen.Y);
+	}
+	TestEqual(TEXT("no name covers another name or a marker"), Clashes, 0);
+	const TArray<FVector2D> Two = {FVector2D(100.0, 100.0), FVector2D(110.0, 100.0)};
+	const TArray<FVector2D> TwoSizes = {FVector2D(60.0, 20.0), FVector2D(60.0, 20.0)};
+	const TArray<FBox2D> TwoBoxes = UGolmokMapOverlaySubsystem::PlaceLabels(Two, TwoSizes, TArray<FVector2D>(), FVector2D(400.0, 300.0));
+	TestFalse(TEXT("two points side by side get names that do not touch"), TwoBoxes[0].Intersect(TwoBoxes[1]));
 	return true;
 }
 

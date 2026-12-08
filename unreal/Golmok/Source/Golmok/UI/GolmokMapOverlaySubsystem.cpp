@@ -6,6 +6,8 @@
 #include "Dom/JsonValue.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Fonts/FontMeasure.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Golmok.h"
@@ -87,10 +89,27 @@ namespace GolmokMapOverlayDetail
 
 			// the spots: a filled amber square with its name once found, a hollow ring and "?" before
 			const FSlateFontInfo Font = FCoreStyle::GetDefaultFontStyle("Regular", 12);
+			const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+			TArray<FVector2D> Points;
+			TArray<FVector2D> Sizes;
+			TArray<FString> Labels;
+			for (const FGolmokMapSpot& Spot : Map->GetSpots())
+			{
+				Labels.Add(Spot.bFound ? Spot.Name : FString(TEXT("?")));
+				Points.Add(FVector2D(At(Spot.Pos)));
+				Sizes.Add(FVector2D(Measure->Measure(Labels.Last(), Font)) + FVector2D(6.0, 2.0));
+			}
+			TArray<FVector2D> Lane;
+			for (const FVector2f& L : Line)
+			{
+				Lane.Add(FVector2D(L));
+			}
+			// QA18: names are placed so that none covers another name, a marker or the walk line
+			const TArray<FBox2D> Boxes = UGolmokMapOverlaySubsystem::PlaceLabels(Points, Sizes, Lane, FVector2D(Size));
 			for (int32 i = 0; i < Map->GetSpots().Num(); ++i)
 			{
 				const FGolmokMapSpot& Spot = Map->GetSpots()[i];
-				const FVector2f P = At(Spot.Pos);
+				const FVector2f P(Points[i]);
 				if (Spot.bFound)
 				{
 					FSlateDrawElement::MakeBox(OutDrawElements, LayerId + 2,
@@ -108,14 +127,47 @@ namespace GolmokMapOverlayDetail
 					FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 2, AllottedGeometry.ToPaintGeometry(), Ring,
 						ESlateDrawEffect::None, Dim, true, 2.f);
 				}
-				// names take turns above and below the lane so neighbours do not run into each other
-				const FString Label = Spot.bFound ? Spot.Name : FString(TEXT("?"));
-				const float Width = Label.Len() * 13.f;
-				const FVector2f TextAt = P + FVector2f(-Width / 2.f, (i % 2 == 0) ? -34.f : 16.f);
+				const FBox2D& NameBox = Boxes[i];
+				const FVector2D Near(FMath::Clamp(Points[i].X, NameBox.Min.X, NameBox.Max.X), FMath::Clamp(Points[i].Y, NameBox.Min.Y, NameBox.Max.Y));
+				if (FVector2D::Distance(Near, Points[i]) > 22.0) // a name that had to move away keeps a thin line to its marker
+				{
+					TArray<FVector2f> Leader;
+					Leader.Add(P);
+					Leader.Add(FVector2f(Near));
+					FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 2, AllottedGeometry.ToPaintGeometry(), Leader,
+						ESlateDrawEffect::None, Dim, true, 1.f);
+				}
 				FSlateDrawElement::MakeText(OutDrawElements, LayerId + 3,
-					AllottedGeometry.ToPaintGeometry(FVector2f(Width + 8.f, 20.f), FSlateLayoutTransform(TextAt)),
-					Label, Font, ESlateDrawEffect::None, Spot.bFound ? Pale : Dim);
+					AllottedGeometry.ToPaintGeometry(FVector2f(NameBox.GetSize()), FSlateLayoutTransform(FVector2f(NameBox.Min) + FVector2f(3.f, 1.f))),
+					Labels[i], Font, ESlateDrawEffect::None, Spot.bFound ? Pale : Dim);
 			}
+
+			// QA18: a 50 m scale bar bottom left, and which way is north top right (level -Y is up the canvas)
+			const float Bar = static_cast<float>(UGolmokMapOverlaySubsystem::ToCanvas(FVector2D(5000.0, 0.0), Box, FVector2D(Size), CanvasPadding).X
+				- UGolmokMapOverlaySubsystem::ToCanvas(FVector2D(0.0, 0.0), Box, FVector2D(Size), CanvasPadding).X);
+			const FVector2f BarAt(24.f, Size.Y - 22.f);
+			TArray<FVector2f> BarLine;
+			BarLine.Add(BarAt + FVector2f(0.f, -6.f));
+			BarLine.Add(BarAt);
+			BarLine.Add(BarAt + FVector2f(Bar, 0.f));
+			BarLine.Add(BarAt + FVector2f(Bar, -6.f));
+			FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 3, AllottedGeometry.ToPaintGeometry(), BarLine,
+				ESlateDrawEffect::None, Pale, true, 2.f);
+			FSlateDrawElement::MakeText(OutDrawElements, LayerId + 3,
+				AllottedGeometry.ToPaintGeometry(FVector2f(80.f, 20.f), FSlateLayoutTransform(BarAt + FVector2f(Bar + 10.f, -15.f))),
+				FString(TEXT("50 m")), Font, ESlateDrawEffect::None, Pale);
+			const FVector2f North(Size.X - 40.f, 44.f);
+			TArray<FVector2f> NorthLine;
+			NorthLine.Add(North + FVector2f(-7.f, -14.f));
+			NorthLine.Add(North + FVector2f(0.f, -28.f));
+			NorthLine.Add(North + FVector2f(7.f, -14.f));
+			NorthLine.Add(North + FVector2f(0.f, -28.f));
+			NorthLine.Add(North + FVector2f(0.f, -2.f));
+			FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 3, AllottedGeometry.ToPaintGeometry(), NorthLine,
+				ESlateDrawEffect::None, Pale, true, 2.f);
+			FSlateDrawElement::MakeText(OutDrawElements, LayerId + 3,
+				AllottedGeometry.ToPaintGeometry(FVector2f(30.f, 20.f), FSlateLayoutTransform(North + FVector2f(-7.f, 0.f))),
+				FString(TEXT("북")), Font, ESlateDrawEffect::None, Pale);
 
 			// the player: an arrow head pointing where the character looks
 			const FVector2f Me = At(Map->GetPlayerPos());
@@ -218,6 +270,74 @@ FVector2D UGolmokMapOverlaySubsystem::ToCanvas(const FVector2D& Level, const FBo
 	const FVector2D Room(FMath::Max(1.0, CanvasSize.X - 2.0 * Padding), FMath::Max(1.0, CanvasSize.Y - 2.0 * Padding));
 	const double Scale = FMath::Min(Room.X / FMath::Max(1.0, Extent.X), Room.Y / FMath::Max(1.0, Extent.Y));
 	return CanvasSize / 2.0 + (Level - InBounds.GetCenter()) * Scale;
+}
+
+TArray<FBox2D> UGolmokMapOverlaySubsystem::PlaceLabels(const TArray<FVector2D>& Points, const TArray<FVector2D>& Sizes,
+	const TArray<FVector2D>& Obstacles, const FVector2D& CanvasSize)
+{
+	static const FVector2D Dirs[] = {FVector2D(0, -1), FVector2D(0, 1), FVector2D(1, 0), FVector2D(-1, 0),
+		FVector2D(1, -1), FVector2D(-1, -1), FVector2D(1, 1), FVector2D(-1, 1)};
+	const double Marker = 9.0;	 // half of the clear square round a point
+	const double LaneHalf = 5.0; // half of the clear square round a point of the walk line
+	const FBox2D Canvas(FVector2D::ZeroVector, CanvasSize);
+	TArray<FBox2D> Out;
+	const int32 Count = FMath::Min(Points.Num(), Sizes.Num());
+	for (int32 i = 0; i < Count; ++i)
+	{
+		const FVector2D Half = Sizes[i] / 2.0;
+		const auto BoxAt = [&](const FVector2D& Dir, const int32 Ring)
+		{
+			const double Gap = Marker + 5.0 + 18.0 * Ring;
+			const FVector2D Centre = Points[i] + FVector2D(Dir.X * (Gap + Half.X), Dir.Y * (Gap + Half.Y));
+			return FBox2D(Centre - Half, Centre + Half);
+		};
+		const auto Free = [&](const FBox2D& Box)
+		{
+			if (!Canvas.IsInside(Box.Min) || !Canvas.IsInside(Box.Max))
+			{
+				return false;
+			}
+			for (const FBox2D& Other : Out)
+			{
+				if (Box.Intersect(Other))
+				{
+					return false;
+				}
+			}
+			for (const FVector2D& Point : Points)
+			{
+				if (Box.Intersect(FBox2D(Point - FVector2D(Marker, Marker), Point + FVector2D(Marker, Marker))))
+				{
+					return false;
+				}
+			}
+			for (const FVector2D& Point : Obstacles)
+			{
+				if (Box.Intersect(FBox2D(Point - FVector2D(LaneHalf, LaneHalf), Point + FVector2D(LaneHalf, LaneHalf))))
+				{
+					return false;
+				}
+			}
+			return true;
+		};
+		FBox2D Chosen = BoxAt(Dirs[0], 0);
+		bool bPlaced = false;
+		for (int32 Ring = 0; Ring < 4 && !bPlaced; ++Ring)
+		{
+			for (const FVector2D& Dir : Dirs)
+			{
+				const FBox2D Box = BoxAt(Dir, Ring);
+				if (Free(Box))
+				{
+					Chosen = Box;
+					bPlaced = true;
+					break;
+				}
+			}
+		}
+		Out.Add(Chosen);
+	}
+	return Out;
 }
 
 void UGolmokMapOverlaySubsystem::OnWorldBeginPlay(UWorld& InWorld)

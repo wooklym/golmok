@@ -42,6 +42,14 @@ public:
 	 * side, at one scale for both axes, centred. Level +X goes right and level +Y goes down, as seen from above.
 	 */
 	static FVector2D ToCanvas(const FVector2D& Level, const FBox2D& Bounds, const FVector2D& CanvasSize, float Padding);
+	/**
+	 * Pure (QA18): where the name of each point goes on the canvas. Box i has size Sizes[i] and sits beside
+	 * Points[i]: above, below, right, left or on a diagonal, and further out when those are taken. A box never
+	 * crosses an earlier box, the marker of any point, or an obstacle (the walk line), and stays on the canvas.
+	 * When no place is free the name goes above its point.
+	 */
+	static TArray<FBox2D> PlaceLabels(const TArray<FVector2D>& Points, const TArray<FVector2D>& Sizes,
+		const TArray<FVector2D>& Obstacles, const FVector2D& CanvasSize);
 
 	bool IsOpen() const { return bOpen; }
 	/** Open or close the map (what the M key does). */
