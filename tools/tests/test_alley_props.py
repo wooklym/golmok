@@ -17,13 +17,13 @@ def _load_pure():
     for node in tree.body:
         if isinstance(node, ast.Import) and any(a.name == "math" for a in node.names):
             wanted.append(node)
-        elif isinstance(node, ast.FunctionDef) and node.name in ("walk_points", "sag_points"):
+        elif isinstance(node, ast.FunctionDef) and node.name in ("walk_points", "sag_points", "bush_blobs"):
             wanted.append(node)
         elif isinstance(node, ast.Assign) and any(
             isinstance(t, ast.Name) and t.id == "STEP_CM" for t in node.targets
         ):
             wanted.append(node)
-    assert len(wanted) == 4, f"추출한 마디가 4개가 아니다: {len(wanted)}"
+    assert len(wanted) == 5, f"추출한 마디가 5개가 아니다: {len(wanted)}"
     mod = ast.fix_missing_locations(ast.Module(body=wanted, type_ignores=[]))
     ns = {}
     exec(compile(mod, str(PROPS), "exec"), ns)
@@ -64,3 +64,12 @@ def test_source_marks():
     for mark in ("PROP_TAG", "ensure_props", "TRACE_TYPE_QUERY1"):
         assert mark in text
     assert "ensure_props()" in BASEMAP.read_text(encoding="utf-8")
+
+
+def test_bush_has_three_to_five_blobs_above_the_pot():
+    import random
+
+    ns = _load_pure()
+    blobs = ns["bush_blobs"](random.Random(1))
+    assert 3 <= len(blobs) <= 5
+    assert all(dz > 0.0 and 15.0 < dia < 45.0 for _, _, dz, dia in blobs)

@@ -23,6 +23,9 @@ POLE_HEIGHT_CM = 850.0
 SEED = 20261208
 CYLINDER = "/Engine/BasicShapes/Cylinder.Cylinder"
 CUBE = "/Engine/BasicShapes/Cube.Cube"
+SPHERE = "/Engine/BasicShapes/Sphere.Sphere"
+MANHOLE_EVERY = 5  # QA7-G: a manhole cover every 5th probe (30 m)
+DRAIN_EVERY = 3  # QA7-G: a drain grate by the wall every 3rd probe (18 m)
 BASIC_MATERIAL = "/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"
 COLORS = {
     "pole": (0.23, 0.22, 0.21),
@@ -31,6 +34,12 @@ COLORS = {
     "gas": (0.80, 0.62, 0.08),
     "pot": (0.45, 0.20, 0.12),
     "plant": (0.10, 0.28, 0.09),
+    "leaf": (0.16, 0.36, 0.12),
+    "iron": (0.10, 0.10, 0.11),
+    "curb": (0.46, 0.46, 0.44),
+    "crate_r": (0.60, 0.14, 0.11),
+    "crate_b": (0.13, 0.26, 0.52),
+    "bag": (0.80, 0.82, 0.80),
 }
 
 
@@ -106,6 +115,14 @@ def _part(eas, mesh, label, location, rotation, scale, material, collide=False):
     return actor
 
 
+def bush_blobs(rng):
+    """Three to five leaf blobs of a pot plant: [(dx, dy, dz, diameter cm), ...] around the top of the pot.  Pure."""
+    out = [(0.0, 0.0, 22.0, rng.uniform(34.0, 42.0))]
+    for _ in range(rng.randint(2, 4)):
+        out.append((rng.uniform(-12.0, 12.0), rng.uniform(-12.0, 12.0), rng.uniform(26.0, 50.0), rng.uniform(20.0, 30.0)))
+    return out
+
+
 def _wall(world, x, y, z, dx, dy):
     """(hit x, hit y, wall yaw degrees) of the first wall from (x, y, z) towards (dx, dy), or None."""
     hit = unreal.SystemLibrary.line_trace_single(
@@ -136,6 +153,7 @@ def ensure_props():
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
     cyl = unreal.EditorAssetLibrary.load_asset(CYLINDER)
     cube = unreal.EditorAssetLibrary.load_asset(CUBE)
+    sphere = unreal.EditorAssetLibrary.load_asset(SPHERE)
     mats = _materials()
     rng = random.Random(SEED)
     zero = unreal.Rotator(0.0, 0.0, 0.0)
@@ -146,6 +164,10 @@ def ensure_props():
         ground = night_light._ground_z(world, x, y)
         if ground is None:
             continue
+        if i % MANHOLE_EVERY == 2:  # QA7-G: manhole cover on the walk line
+            _part(eas, cyl, f"Prop_Manhole_{i:03d}", unreal.Vector(x + dx * 150.0, y + dy * 150.0, ground + 0.6), zero,
+                  unreal.Vector(0.62, 0.62, 0.012), mats["iron"])
+            count += 1
         for side in (1.0, -1.0):
             sx, sy = -dy * side, dx * side  # unit vector to this side of the walk line
             wall = _wall(world, x, y, ground + 150.0, sx, sy)
@@ -154,6 +176,14 @@ def ensure_props():
             wx, wy, yaw = wall
             wall_rot = unreal.Rotator(0.0, 0.0, yaw)
             roll = rng.random()
+            # QA7-G: a concrete kerb along the foot of the wall, and now and then a drain grate in front of it
+            _part(eas, cube, f"Prop_Curb_{i:03d}_{int(side)}", unreal.Vector(wx - sx * 7.0, wy - sy * 7.0, ground + 4.0),
+                  wall_rot, unreal.Vector(0.14, 3.0, 0.10), mats["curb"])
+            count += 1
+            if i % DRAIN_EVERY == 1:
+                _part(eas, cube, f"Prop_Drain_{i:03d}_{int(side)}", unreal.Vector(wx - sx * 32.0, wy - sy * 32.0, ground + 0.5),
+                      wall_rot, unreal.Vector(0.30, 0.50, 0.012), mats["iron"])
+                count += 1
             if i % POLE_EVERY == 0 and side == (1.0 if (i // POLE_EVERY) % 2 == 0 else -1.0):
                 px, py = wx - sx * 45.0, wy - sy * 45.0
                 _part(eas, cyl, f"Prop_Pole_{i:03d}", unreal.Vector(px, py, ground + POLE_HEIGHT_CM / 2.0), zero,
@@ -178,9 +208,19 @@ def ensure_props():
                 bx, by = wx - sx * 35.0, wy - sy * 35.0
                 _part(eas, cyl, f"Prop_Pot_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 14.0), zero,
                       unreal.Vector(0.30, 0.30, 0.28), mats["pot"], collide=True)
-                _part(eas, cyl, f"Prop_Plant_{i:03d}_{int(side)}", unreal.Vector(bx, by, ground + 48.0), zero,
-                      unreal.Vector(0.34, 0.34, 0.40), mats["plant"])
-                count += 2
+                for k, (ox, oy, oz, dia) in enumerate(bush_blobs(rng)):  # QA7-G: a bush of leaf blobs, not a cylinder
+                    _part(eas, sphere, f"Prop_Plant_{i:03d}_{int(side)}_{k}", unreal.Vector(bx + ox, by + oy, ground + 28.0 + oz),
+                          zero, unreal.Vector(dia / 100.0, dia / 100.0, dia * 0.9 / 100.0), mats["plant" if k % 2 == 0 else "leaf"])
+                    count += 1
+                count += 1
+            else:  # QA7-G: two stacked plastic crates and a rubbish bag by the wall
+                bx, by = wx - sx * 38.0, wy - sy * 38.0
+                for k, color in enumerate(("crate_r", "crate_b")):
+                    _part(eas, cube, f"Prop_Crate_{i:03d}_{int(side)}_{k}", unreal.Vector(bx, by, ground + 15.0 + 31.0 * k),
+                          unreal.Rotator(0.0, 0.0, yaw + 8.0 * k), unreal.Vector(0.36, 0.52, 0.30), mats[color], collide=True)
+                _part(eas, sphere, f"Prop_Bag_{i:03d}_{int(side)}", unreal.Vector(bx + dx * 55.0, by + dy * 55.0, ground + 17.0),
+                      zero, unreal.Vector(0.42, 0.38, 0.34), mats["bag"])
+                count += 3
     for n, (a, b) in enumerate(zip(pole_tops, pole_tops[1:])):
         for w, off in enumerate((-55.0, 0.0, 55.0)):  # three wires, spread along the cross arms
             pts = sag_points((a[0], a[1] + off, a[2]), (b[0], b[1] + off, b[2]), 90.0 + 20.0 * w)
