@@ -49,6 +49,12 @@ float3 pc = Texture2DSample(PlasterC, PlasterCSampler, wuv / 2.5).rgb;
 float3 pnr = Texture2DSample(PlasterN, PlasterNSampler, wuv / 2.5).rgb;
 float3 vn = normalize(VN);
 Nrm = vn;
+// QA9-B: view ray in wall space (x along the wall in the direction u grows, y up, z into the wall).
+float3 rvn = normalize(VN);
+float3 rT = normalize(cross(float3(0.0, 0.0, 1.0), rvn) + float3(0.0001, 0.0, 0.0));
+float rs = sign(ddx(UV0.x) * dot(ddx(WP), rT) + ddy(UV0.x) * dot(ddy(WP), rT) + 0.0000001);
+float3 rv = -normalize(CamV);
+float3 rd = float3(dot(rv, rT) * rs, rv.z, max(dot(rv, -rvn), 0.02));
 if (cat > 99.5)
 {
     float2 cell = floor(UV0 * 0.5);
@@ -131,12 +137,68 @@ float inText = step(0.0, tu) * step(tu, 1.0) * step(0.0, tv) * step(tv, 1.0);
 float2 suv = float2(tu, (srow + 1.0 - tv) / 16.0);
 float letters = inText * Texture2DSampleLevel(SignTex, SignTexSampler, suv, 0).r;
 float3 letterCol = lerp(float3(0.95, 0.95, 0.92), float3(0.08, 0.08, 0.08), step(0.45, dot(signCol, float3(0.333, 0.333, 0.333))));
-float3 glass = float3(0.035, 0.045, 0.055);
+// QA9-B: a fake room behind every pane (interior mapping): the ray from the pane hits the back wall, a
+// side wall, the floor or the ceiling of a box as wide and tall as the pane. Shops show shelves of goods.
+float3 tq = floor(Tint.rgb * 255.0 + 0.5);
+float tintSeed = dot(tq, float3(0.2171, 0.1317, 0.3713));
+float shopG = commercial * step(storey, 0.5);
+float2 wcell = float2(floor(u / bay), storey);
+float h4 = frac(sin(dot(wcell, float2(27.613, 91.735)) + tintSeed) * 39247.1653);
+float h5 = frac(sin(dot(wcell, float2(61.437, 83.129)) + tintSeed) * 17585.3543);
+float h6 = frac(sin(dot(wcell, float2(17.371, 43.917)) + tintSeed) * 28461.7391);
+float fuN = (fu - lo) / (hi - lo);
+float fvN = (fv - vlo) / (vhi - vlo);
+float leftHalf = step(h5, 0.5);
+float curtain = (1.0 - shopG) * step(h4, 0.4) * (leftHalf * step(fuN, 0.5) + (1.0 - leftHalf) * step(0.5, fuN));
+// A third of the shops have the shutter down.
+float shut = shopG * step(frac(sin(floor(u / bay) * 91.37 + 1.7) * 43758.5453), 0.3);
+float rW = (hi - lo) * bay;
+float rH = (vhi - vlo) * fh;
+float rD = lerp(3.2, 4.5, shopG);
+float2 rp = float2(fuN * rW, fvN * rH);
+float tx = (rd.x > 0.0 ? rW - rp.x : rp.x) / max(abs(rd.x), 0.0001);
+float ty = (rd.y > 0.0 ? rH - rp.y : rp.y) / max(abs(rd.y), 0.0001);
+float tz = rD / rd.z;
+float rt = min(tx, min(ty, tz));
+float3 hit = float3(rp, 0.0) + rd * rt;
+float isBack = step(tz, min(tx, ty));
+float isSide = (1.0 - isBack) * step(tx, ty);
+float isFloor = (1.0 - isBack) * (1.0 - isSide) * step(rd.y, 0.0);
+float3 paper = lerp(float3(0.66, 0.60, 0.50), float3(0.52, 0.58, 0.58), h6);
+// Homes: a cupboard against the back wall. Shops: shelf boards every 0.42 m with boxes of goods on them.
+float cupboard = step(hit.y, 1.0) * step(frac(hit.x / 1.9 + h5), 0.55);
+float3 back = lerp(paper, float3(0.30, 0.20, 0.12), cupboard * (1.0 - shopG));
+float2 gcell = floor(float2(hit.x / 0.28, hit.y / 0.42));
+float gh = frac(sin(dot(gcell + wcell * 7.0, float2(12.9898, 78.233))) * 43758.5453);
+float3 goods = lerp(float3(0.72, 0.18, 0.14), float3(0.18, 0.42, 0.70), step(0.33, gh));
+goods = lerp(goods, float3(0.85, 0.72, 0.20), step(0.66, gh));
+float shelfV = frac(hit.y / 0.42);
+float3 shelf = lerp(goods * (0.75 + 0.25 * frac(gh * 7.0)), float3(0.80, 0.78, 0.72), step(0.80, shelfV));
+shelf = lerp(shelf, float3(0.35, 0.33, 0.30), step(frac(hit.x / 0.28), 0.06) * step(shelfV, 0.80));
+back = lerp(back, shelf, shopG * step(hit.y, 2.1));
+float3 room = paper * 0.85;
+room = lerp(room, float3(0.82, 0.82, 0.80), (1.0 - isBack) * (1.0 - isSide) * (1.0 - isFloor));
+room = lerp(room, float3(0.34, 0.27, 0.20), isFloor);
+room = lerp(room, back, isBack);
+room *= lerp(1.0, 0.55, saturate(hit.z / rD));
+// By day the unlit room is dim behind the glass; at grazing angles the pane takes the sky's colour.
+float fres = pow(1.0 - rd.z, 4.0);
+float3 glass = lerp(room * 0.20 + float3(0.012, 0.015, 0.018), float3(0.30, 0.36, 0.42), 0.55 * fres);
+// Lace curtain on the pane (the same half the night light dims), with folds.
+float3 lace = float3(0.74, 0.72, 0.66) * (0.88 + 0.12 * sin(fuN * 75.0));
+glass = lerp(glass, lace, curtain * 0.85);
+// Shop mullions: four panes of aluminium-framed glass.
+float mull = shopG * step(frac(fuN * 4.0), 0.06);
+glass = lerp(glass, float3(0.10, 0.10, 0.11), mull);
+// Shutter: roll-down steel slats 9 cm apart, a little dirtier towards the ground.
+float slat = sin(v * 69.8132);
+float3 shutCol = float3(0.56, 0.57, 0.56) * (0.80 + 0.20 * slat) * lerp(0.82, 1.0, saturate(fvN * 2.0));
+glass = lerp(glass, shutCol, shut);
 float3 color = lerp(wallD, glass, win);
 color = lerp(color, wall * 1.15, sill);
 color = lerp(color, wall * 0.55, frame);
 float3 wnr = lerp(pnr, bnr, redWall);
-float rough = lerp(lerp(0.6, 0.95, wnr.z), 0.16, win);
+float rough = lerp(lerp(0.6, 0.95, wnr.z), lerp(lerp(0.12, 0.7, curtain), 0.42, shut), win);
 rough = lerp(rough, 0.6, frame);
 color = lerp(color, lerp(signCol, letterCol, letters), signBand);
 rough = lerp(rough, 0.35, signBand);
@@ -148,12 +210,21 @@ rough = lerp(rough, min(rough, 0.45), Wet * (1.0 - win));
 float3 wallT = normalize(cross(float3(0.0, 0.0, 1.0), vn) + float3(0.0001, 0.0, 0.0));
 float flatK = saturate(win + frame + sill + signBand);
 Nrm = normalize(vn + (wallT * (wnr.x * 2.0 - 1.0) + float3(0.0, 0.0, 1.0) * (wnr.y * 2.0 - 1.0)) * 0.8 * (1.0 - flatK));
+// The shutter slats tilt the normal up and down.
+float slatK = win * shut * (1.0 - frame) * (1.0 - signBand);
+Nrm = normalize(Nrm + float3(0.0, 0.0, 1.0) * cos(v * 69.8132) * 0.55 * slatK);
 return float4(color, rough);
 """
 
 WINDOW_EMISSIVE_NITS = 0.02  # base brightness of a lit window, baked into the shader text below
 
 FACADE_EMISSIVE_HLSL = r"""
+// QA9-B: view ray in wall space (x along the wall in the direction u grows, y up, z into the wall).
+float3 rvn = normalize(VN);
+float3 rT = normalize(cross(float3(0.0, 0.0, 1.0), rvn) + float3(0.0001, 0.0, 0.0));
+float rs = sign(ddx(UV0.x) * dot(ddx(WP), rT) + ddy(UV0.x) * dot(ddy(WP), rT) + 0.0000001);
+float3 rv = -normalize(CamV);
+float3 rd = float3(dot(rv, rT) * rs, rv.z, max(dot(rv, -rvn), 0.02));
 float cat = UV1.y;
 if (cat > 99.5)
 {
@@ -213,7 +284,7 @@ if (signBand > 0.5)
     float inText = step(0.0, tu) * step(tu, 1.0) * step(0.0, tv) * step(tv, 1.0);
     float letters = inText * Texture2DSampleLevel(SignTex, SignTexSampler, float2(tu, (srow + 1.0 - tv) / 16.0), 0).r;
     float3 letterCol = lerp(float3(0.95, 0.95, 0.92), float3(0.08, 0.08, 0.08), step(0.45, dot(signCol, float3(0.333, 0.333, 0.333))));
-    return lerp(signCol, letterCol, letters) * 0.012;  // SIGN_EMISSIVE_NITS
+    return lerp(signCol, letterCol, letters) * 0.03;  // SIGN_EMISSIVE_NITS
 }
 if (win < 0.5)
 {
@@ -222,10 +293,54 @@ if (win < 0.5)
 // Tint is only a hash seed here (per-building night-light pattern), never a colour.
 // Rounded to bytes first (QA1-N2): the sRGB decode leaves sub-byte noise per pixel, which shook the
 // seed and made whole windows flicker like sand at grazing angles.
+// QA9-B: a fake room behind every pane (interior mapping): the ray from the pane hits the back wall, a
+// side wall, the floor or the ceiling of a box as wide and tall as the pane. Shops show shelves of goods.
 float3 tq = floor(Tint.rgb * 255.0 + 0.5);
 float tintSeed = dot(tq, float3(0.2171, 0.1317, 0.3713));
 float shopG = commercial * step(storey, 0.5);
 float2 wcell = float2(floor(u / bay), storey);
+float h4 = frac(sin(dot(wcell, float2(27.613, 91.735)) + tintSeed) * 39247.1653);
+float h5 = frac(sin(dot(wcell, float2(61.437, 83.129)) + tintSeed) * 17585.3543);
+float h6 = frac(sin(dot(wcell, float2(17.371, 43.917)) + tintSeed) * 28461.7391);
+float fuN = (fu - lo) / (hi - lo);
+float fvN = (fv - vlo) / (vhi - vlo);
+float leftHalf = step(h5, 0.5);
+float curtain = (1.0 - shopG) * step(h4, 0.4) * (leftHalf * step(fuN, 0.5) + (1.0 - leftHalf) * step(0.5, fuN));
+// A third of the shops have the shutter down.
+float shut = shopG * step(frac(sin(floor(u / bay) * 91.37 + 1.7) * 43758.5453), 0.3);
+float rW = (hi - lo) * bay;
+float rH = (vhi - vlo) * fh;
+float rD = lerp(3.2, 4.5, shopG);
+float2 rp = float2(fuN * rW, fvN * rH);
+float tx = (rd.x > 0.0 ? rW - rp.x : rp.x) / max(abs(rd.x), 0.0001);
+float ty = (rd.y > 0.0 ? rH - rp.y : rp.y) / max(abs(rd.y), 0.0001);
+float tz = rD / rd.z;
+float rt = min(tx, min(ty, tz));
+float3 hit = float3(rp, 0.0) + rd * rt;
+float isBack = step(tz, min(tx, ty));
+float isSide = (1.0 - isBack) * step(tx, ty);
+float isFloor = (1.0 - isBack) * (1.0 - isSide) * step(rd.y, 0.0);
+float3 paper = lerp(float3(0.66, 0.60, 0.50), float3(0.52, 0.58, 0.58), h6);
+// Homes: a cupboard against the back wall. Shops: shelf boards every 0.42 m with boxes of goods on them.
+float cupboard = step(hit.y, 1.0) * step(frac(hit.x / 1.9 + h5), 0.55);
+float3 back = lerp(paper, float3(0.30, 0.20, 0.12), cupboard * (1.0 - shopG));
+float2 gcell = floor(float2(hit.x / 0.28, hit.y / 0.42));
+float gh = frac(sin(dot(gcell + wcell * 7.0, float2(12.9898, 78.233))) * 43758.5453);
+float3 goods = lerp(float3(0.72, 0.18, 0.14), float3(0.18, 0.42, 0.70), step(0.33, gh));
+goods = lerp(goods, float3(0.85, 0.72, 0.20), step(0.66, gh));
+float shelfV = frac(hit.y / 0.42);
+float3 shelf = lerp(goods * (0.75 + 0.25 * frac(gh * 7.0)), float3(0.80, 0.78, 0.72), step(0.80, shelfV));
+shelf = lerp(shelf, float3(0.35, 0.33, 0.30), step(frac(hit.x / 0.28), 0.06) * step(shelfV, 0.80));
+back = lerp(back, shelf, shopG * step(hit.y, 2.1));
+float3 room = paper * 0.85;
+room = lerp(room, float3(0.82, 0.82, 0.80), (1.0 - isBack) * (1.0 - isSide) * (1.0 - isFloor));
+room = lerp(room, float3(0.34, 0.27, 0.20), isFloor);
+room = lerp(room, back, isBack);
+room *= lerp(1.0, 0.55, saturate(hit.z / rD));
+if (shut > 0.5)
+{
+    return float3(0, 0, 0);
+}
 float h1 = frac(sin(dot(wcell, float2(12.9898, 78.233)) + tintSeed) * 43758.5453);
 float h2 = frac(sin(dot(wcell, float2(39.346, 11.135)) + tintSeed) * 24634.6345);
 float h3 = frac(sin(dot(wcell, float2(73.126, 57.221)) + tintSeed) * 13285.1927);
@@ -235,16 +350,12 @@ float3 lamp = lerp(float3(0.80, 0.90, 1.0), float3(1.0, 0.72, 0.42), step(h2, 0.
 // In-window variation (QA1-N2): vertical gradient over the window's own v-range (top 1.0, bottom 0.55),
 // and curtains - 40 % of lit windows have one half of the pane (picked by hash) at 0.35x brightness.
 float grad = lerp(0.55, 1.0, (fv - vlo) / (vhi - vlo));
-float h4 = frac(sin(dot(wcell, float2(27.613, 91.735)) + tintSeed) * 39247.1653);
-float h5 = frac(sin(dot(wcell, float2(61.437, 83.129)) + tintSeed) * 17585.3543);
-float fuN = (fu - lo) / (hi - lo);
-float leftHalf = step(h5, 0.5);
-float curtain = step(h4, 0.4) * (leftHalf * step(fuN, 0.5) + (1.0 - leftHalf) * step(0.5, fuN));
 float shade = grad * lerp(1.0, 0.35, curtain);
 // QA2-A: a shop window reads as a display window, not a flat lit box: the lower 35 % (counter, shelves) is dim,
 // and thin vertical mullions split the pane.
 float shopShade = lerp(1.0, lerp(1.0, 0.3, step((fv - vlo) / (vhi - vlo), 0.35)) * lerp(1.0, 0.15, step(frac(fuN * 4.0), 0.06)), shopG);
-return lamp * (step(h1, litShare) * nits * shade * shopShade);
+// QA9-B: the light shows the room it is in (albedo around 0.5, so times 1.9 keeps the old brightness).
+return lamp * (step(h1, litShare) * nits * shade * shopShade) * lerp(room * 1.9, float3(1.0, 1.0, 1.0), curtain);
 """
 
 TERRAIN_HLSL = r"""
@@ -387,7 +498,7 @@ def build_facade_material(overwrite=False):
     custom.set_editor_property("code", FACADE_HLSL)
     custom.set_editor_property("description", "GolmokFacade")
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
-    facade_inputs = ("UV0", "UV1", "Tint", "Wet", "SignTex", "BrickC", "BrickN", "PlasterC", "PlasterN", "ConcC", "ConcN", "VN")
+    facade_inputs = ("UV0", "UV1", "Tint", "Wet", "SignTex", "BrickC", "BrickN", "PlasterC", "PlasterN", "ConcC", "ConcN", "VN", "CamV", "WP")
     custom.set_editor_property("inputs", [_custom_input(n) for n in facade_inputs])
     custom.set_editor_property("additional_outputs", [cc0_textures.custom_output("Nrm")])
     # QA8-C: CC0 brick, plaster and concrete textures; the node also writes the world-space normal.
@@ -404,6 +515,11 @@ def build_facade_material(overwrite=False):
         y += 130
     vn = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -900, y)
     mel.connect_material_expressions(vn, "", custom, "VN")
+    # QA9-B: camera vector and world position for the rooms behind the windows.
+    camv = mel.create_material_expression(mat, unreal.MaterialExpressionCameraVectorWS, -900, y + 130)
+    wpos = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -900, y + 260)
+    mel.connect_material_expressions(camv, "", custom, "CamV")
+    mel.connect_material_expressions(wpos, "", custom, "WP")
     mel.connect_material_property(custom, "Nrm", unreal.MaterialProperty.MP_NORMAL)
     mat.set_editor_property("tangent_space_normal", False)
     mel.connect_material_expressions(uv0, "", custom, "UV0")
@@ -433,7 +549,10 @@ def build_facade_material(overwrite=False):
     emissive.set_editor_property("code", FACADE_EMISSIVE_HLSL)
     emissive.set_editor_property("description", "GolmokFacadeEmissive")
     emissive.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
-    emissive.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint", "SignTex")])
+    emissive.set_editor_property("inputs", [_custom_input(n) for n in ("UV0", "UV1", "Tint", "SignTex", "VN", "CamV", "WP")])
+    mel.connect_material_expressions(vn, "", emissive, "VN")
+    mel.connect_material_expressions(camv, "", emissive, "CamV")
+    mel.connect_material_expressions(wpos, "", emissive, "WP")
     mel.connect_material_expressions(sign, "", emissive, "SignTex")
     mel.connect_material_expressions(uv0, "", emissive, "UV0")
     mel.connect_material_expressions(uv1, "", emissive, "UV1")

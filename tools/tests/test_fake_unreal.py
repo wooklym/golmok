@@ -709,10 +709,10 @@ def test_existing_editor_modules_run_on_the_fake(fake, unreal, zone, monkeypatch
         "MP_EMISSIVE_COLOR",
     ]
     assert facade.props["used_with_nanite"] is True
-    assert materials.build_facade_material() is facade and len(facade.expressions) == 16  # kept as is
+    assert materials.build_facade_material() is facade and len(facade.expressions) == 18  # kept as is
     deletes = len(fake.calls_of("delete_asset"))
     assert materials.build_facade_material(overwrite=True) is facade  # rebuilt in place, same asset
-    assert len(fake.calls_of("delete_asset")) == deletes and len(facade.expressions) == 16
+    assert len(fake.calls_of("delete_asset")) == deletes and len(facade.expressions) == 18
     assert ("delete_all_material_expressions", (facade,)) in fake.mel_calls
     material = materials.build_terrain_material()
     assert isinstance(material, unreal.Material) and material.props["used_with_nanite"] is True
