@@ -283,8 +283,14 @@ void AGolmokCharacter::Move(const FInputActionValue& Value)
 	const FVector Wanted = YawMatrix.GetUnitAxis(EAxis::X) * Axis.Y + YawMatrix.GetUnitAxis(EAxis::Y) * Axis.X;
 	const float Turn = UGolmokFeelComponent::TurnScale(
 		UGolmokFeelComponent::AngleBetween(FVector2D(GetActorForwardVector()), FVector2D(Wanted)));
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y * Turn);
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), Axis.X * Turn);
+	// QA20-B: ease the input in over the first 0.3 s of a start so it carries weight
+	float Start = 1.f;
+	if (UGolmokFeelComponent* Feel = FindComponentByClass<UGolmokFeelComponent>())
+	{
+		Start = Feel->NoteMoveInput(GetWorld()->GetTimeSeconds());
+	}
+	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y * Turn * Start);
+	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), Axis.X * Turn * Start);
 	// [/QA19 hook]
 }
 

@@ -34,6 +34,10 @@ public:
 	static float ShoulderSide(float Current, float LeftCm, float RightCm, float NearCm = 110.f);
 	/** Pure: seconds to stop from Speed with the values BeginPlay sets. */
 	static float StopSeconds(float Speed);
+	/** Pure: move-input scale that gives the start weight — 0.4 at 0 s, 1.0 from 0.3 s, straight between. */
+	static float StartScale(float SecondsSinceStart);
+	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp. */
+	float NoteMoveInput(float NowSeconds);
 
 	// Engine default: at lower values (900/1200) the character climbs a 40 cm block and
 	// Golmok.Character.Locomotion fails with "40 cm block is not climbed" reversed. The weight
@@ -51,6 +55,8 @@ public:
 
 private:
 	float Probe(const FVector& From, const FVector& Direction) const;
+
+	float LastInputSeconds = -100.f, StartSeconds = -100.f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USpringArmComponent> Boom;

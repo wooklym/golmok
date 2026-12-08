@@ -17,6 +17,22 @@ float UGolmokFeelComponent::TurnScale(float AngleDegrees)
 	return FMath::GetMappedRangeValueClamped(FVector2f(60.f, 150.f), FVector2f(1.f, 0.35f), FMath::Abs(AngleDegrees));
 }
 
+float UGolmokFeelComponent::StartScale(float SecondsSinceStart)
+{
+	// QA20-B: the start gets weight by easing the move input from 40% to 100% over 0.3 s.
+	return FMath::GetMappedRangeValueClamped(FVector2f(0.f, 0.3f), FVector2f(0.4f, 1.f), SecondsSinceStart);
+}
+
+float UGolmokFeelComponent::NoteMoveInput(float NowSeconds)
+{
+	if (NowSeconds - LastInputSeconds > 0.15f)
+	{
+		StartSeconds = NowSeconds;
+	}
+	LastInputSeconds = NowSeconds;
+	return StartScale(NowSeconds - StartSeconds);
+}
+
 float UGolmokFeelComponent::AngleBetween(const FVector2D& Facing, const FVector2D& Wanted)
 {
 	if (Facing.SizeSquared() < 1e-6 || Wanted.SizeSquared() < 1e-6)

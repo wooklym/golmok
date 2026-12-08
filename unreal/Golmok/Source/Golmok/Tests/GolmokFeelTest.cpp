@@ -35,6 +35,11 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestTrue(FString::Printf(TEXT("a walk stops in 0.2 to 0.35 s (%.3f)"), Walk), Walk > 0.2f && Walk < 0.35f);
 	TestTrue(FString::Printf(TEXT("a run stops in 0.4 to 0.65 s (%.3f)"), Run), Run > 0.4f && Run < 0.65f);
 	TestEqual(TEXT("standing still stops at once"), UGolmokFeelComponent::StopSeconds(0.f), 0.f);
+
+	TestEqual(TEXT("start begins at 40 percent"), UGolmokFeelComponent::StartScale(0.f), 0.4f);
+	TestTrue(TEXT("half way through the ramp is 0.7"), FMath::IsNearlyEqual(UGolmokFeelComponent::StartScale(0.15f), 0.7f, 1e-3f));
+	TestEqual(TEXT("the ramp is full at 0.3 s"), UGolmokFeelComponent::StartScale(0.3f), 1.f);
+	TestEqual(TEXT("long after the start is full"), UGolmokFeelComponent::StartScale(5.f), 1.f);
 	return true;
 }
 
