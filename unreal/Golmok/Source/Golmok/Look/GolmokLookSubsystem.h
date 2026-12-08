@@ -40,6 +40,8 @@ public:
 	static int32 NearestIndex(const TArray<FVector2D>& Points, const FVector2D& From, float RadiusCm);
 	/** Pure: read looks.json text. False (and Out untouched) when it is not the expected shape. */
 	static bool ParsePoints(const FString& Json, TArray<FGolmokLookPoint>& Out, float& OutRadiusCm, float& OutCardSeconds);
+	/** Pure: true for the maps the look points belong to (the kit alley L_Alley and the basemap alley L_Basemap_*). */
+	static bool IsAlleyMap(const FString& MapName);
 
 	/** Open the card of the point the player stands at (what the E key does). False when none is near. */
 	UFUNCTION(BlueprintCallable, Category = "Golmok|Look")

@@ -44,6 +44,10 @@ bool FGolmokLookPointsTest::RunTest(const FString& Parameters)
 	TArray<FGolmokLookPoint> Shipped;
 	TestTrue(TEXT("Config/Golmok/looks.json parses"), UGolmokLookSubsystem::ParsePoints(Text, Shipped, Radius, Seconds));
 	TestTrue(TEXT("at least eight things to look at"), Shipped.Num() >= 8);
+	// QA16-A: the points load on the kit alley as well as on the basemap alley, and nowhere else.
+	TestTrue(TEXT("the kit alley is an alley map"), UGolmokLookSubsystem::IsAlleyMap(TEXT("UEDPIE_0_L_Alley")));
+	TestTrue(TEXT("the basemap alley is an alley map"), UGolmokLookSubsystem::IsAlleyMap(TEXT("L_Basemap_Yeonnam")));
+	TestFalse(TEXT("the dev level is not an alley map"), UGolmokLookSubsystem::IsAlleyMap(TEXT("L_Dev")));
 	for (const FGolmokLookPoint& Point : Shipped)
 	{
 		TestTrue(*FString::Printf(TEXT("%s has a name and two lines"), *Point.Id), !Point.Name.IsEmpty() && Point.Lines.Num() >= 2);

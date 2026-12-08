@@ -106,10 +106,15 @@ bool UGolmokLookSubsystem::ParsePoints(const FString& Json, TArray<FGolmokLookPo
 	return true;
 }
 
+bool UGolmokLookSubsystem::IsAlleyMap(const FString& MapName)
+{
+	return MapName.Contains(TEXT("L_Alley")) || MapName.Contains(TEXT("L_Basemap"));
+}
+
 void UGolmokLookSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
-	if (!InWorld.GetMapName().Contains(TEXT("L_Basemap")))
+	if (!IsAlleyMap(InWorld.GetMapName()))
 	{
 		return; // the points are level coordinates of the alley map
 	}
