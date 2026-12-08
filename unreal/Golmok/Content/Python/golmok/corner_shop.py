@@ -163,10 +163,13 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     for i, ply in enumerate((120.0, 250.0, 380.0)):
         box(f"Poster_{i}", 16.5, ply, f + 170.0, 1.0, 60.0, 84.0, poster_colors[i], collide=False)
         box(f"PosterHead_{i}", 17.1, ply, f + 205.0, 1.0, 60.0, 14.0, "cream", collide=False)
-    # (c) a round clock on the east wall (roll=90 tips the cylinder so the disc faces the room)
+    # (c) a square clock panel on the east wall (QA20-H: a thin cube with its thickness along x
+    #     faces the room directly; roll turns around the x axis, which only shows a cylinder's side)
     clk_z = f + 215.0
-    box("WallClock", 882.0, 250.0, clk_z, 34.0, 34.0, 4.0, "cream", collide=False, roll=90.0, shape="cyl")
-    box("WallClockFace", 879.0, 250.0, clk_z, 28.0, 28.0, 1.0, "white", collide=False, roll=90.0, shape="cyl")
+    box("WallClock", 882.0, 250.0, clk_z, 4.0, 34.0, 34.0, "cream", collide=False)
+    box("WallClockFace", 879.5, 250.0, clk_z, 1.0, 28.0, 28.0, "white", collide=False)
+    box("WallClockHand_0", 878.8, 250.0, clk_z + 5.0, 0.6, 1.5, 11.0, "dark", collide=False)
+    box("WallClockHand_1", 878.8, 254.0, clk_z, 0.6, 9.0, 1.5, "dark", collide=False)
     # (d) two fluorescent tubes along the ceiling
     box("Tube_0", 300.0, 180.0, f + HEIGHT - 8.0, 120.0, 12.0, 5.0, "glow", collide=False)
     box("Tube_1", 620.0, 520.0, f + HEIGHT - 8.0, 120.0, 12.0, 5.0, "glow", collide=False)
