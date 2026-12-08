@@ -27,7 +27,7 @@ public:
 
 	/**
 	 * Pure: the coverage the sky should have, on the scale of the engine's simple cloud material
-	 * (-0.2 scattered clouds, 0.3 a closed deck; checked in PIE on L_Basemap_Yeonnam).
+	 * (-0.08 scattered clouds, 0.3 a closed deck; checked in PIE on L_Basemap_Yeonnam).
 	 */
 	static float TargetCoverage(EGolmokWeather Weather, float RainIntensity, bool bOvercastPreset);
 	float GetCoverage() const { return Coverage; }

@@ -13,8 +13,8 @@
 // QA6-D, QA7-B. Named namespace: this file is part of the unity build.
 namespace GolmokSkyDetail
 {
-	constexpr float ClearCoverage = -0.2f;
-	constexpr float OvercastPresetCoverage = 0.12f;
+	constexpr float ClearCoverage = -0.08f;
+	constexpr float OvercastPresetCoverage = 0.05f;
 	constexpr float OvercastCoverage = 0.25f;
 	constexpr float RainCoverage = 0.3f;
 	constexpr float CoveragePerSecond = 0.25f;
