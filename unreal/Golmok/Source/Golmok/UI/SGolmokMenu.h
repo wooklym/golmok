@@ -33,6 +33,11 @@ public:
 		SLATE_ARGUMENT(bool, InitialFullscreen)
 		SLATE_EVENT(FGolmokMenuStepChanged, OnFullscreenChanged)
 		SLATE_EVENT(FSimpleDelegate, OnTitle)
+		/** QA11-B: pause-only buttons that step the time of day and the weather; the labels say what is on now. */
+		SLATE_ATTRIBUTE(FText, TimeLabel)
+		SLATE_EVENT(FSimpleDelegate, OnNextTime)
+		SLATE_ATTRIBUTE(FText, WeatherLabel)
+		SLATE_EVENT(FSimpleDelegate, OnNextWeather)
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& InArgs);

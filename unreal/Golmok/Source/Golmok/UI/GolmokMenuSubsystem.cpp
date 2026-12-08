@@ -13,12 +13,14 @@
 #include "InputCoreTypes.h"
 #include "Kismet/GameplayStatics.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Lighting/GolmokTimeOfDay.h"
 #include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/PackageName.h"
 #include "Player/GolmokCharacter.h"
 #include "Save/GolmokSaveSubsystem.h"
 #include "Stats/Stats.h"
+#include "Weather/GolmokWeatherSubsystem.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
 #include "Widgets/SWidget.h"
 
@@ -28,6 +30,86 @@ namespace GolmokMenuDetail
 	// QA3-C: the title screen shows once per run — after "시작" travels to the alley level,
 	// the new world must not raise it again.
 	static bool bTitleShownThisRun = false;
+
+	// QA11-B: what the pause menu's time and weather buttons show and do.
+	static FString TimeName(UWorld* World)
+	{
+		const AGolmokTimeOfDay* Tod = World ? AGolmokTimeOfDay::Find(World) : nullptr;
+		const FName Preset = Tod ? Tod->CurrentPreset : FName();
+		if (Preset == FName(TEXT("overcast_morning")))
+		{
+			return TEXT("흐린 아침");
+		}
+		if (Preset == FName(TEXT("clear_noon")))
+		{
+			return TEXT("맑은 낮");
+		}
+		if (Preset == FName(TEXT("golden_evening")))
+		{
+			return TEXT("노을 저녁");
+		}
+		if (Preset == FName(TEXT("night")))
+		{
+			return TEXT("밤");
+		}
+		return TEXT("-");
+	}
+
+	static void NextTime(UWorld* World)
+	{
+		AGolmokTimeOfDay* Tod = World ? AGolmokTimeOfDay::Find(World) : nullptr;
+		if (!Tod)
+		{
+			return;
+		}
+		Tod->EnsurePresets();
+		const TArray<FName>& Cycle = Tod->GetCycle();
+		if (Cycle.Num() > 0)
+		{
+			const int32 At = Cycle.IndexOfByKey(Tod->CurrentPreset);
+			Tod->ApplyPreset(Cycle[(At + 1) % Cycle.Num()], true);
+			UE_LOG(LogTemp, Log, TEXT("menu: time -> %s"), *Tod->CurrentPreset.ToString());
+		}
+	}
+
+	static FString WeatherName(const UWorld* World)
+	{
+		const UGolmokWeatherSubsystem* Weather = UGolmokWeatherSubsystem::Get(World);
+		if (!Weather)
+		{
+			return TEXT("-");
+		}
+		switch (Weather->GetTargetWeather())
+		{
+		case EGolmokWeather::Overcast:
+			return TEXT("흐림");
+		case EGolmokWeather::Rain:
+			return TEXT("비");
+		default:
+			return TEXT("맑음");
+		}
+	}
+
+	static void NextWeather(const UWorld* World)
+	{
+		UGolmokWeatherSubsystem* Weather = UGolmokWeatherSubsystem::Get(World);
+		if (!Weather)
+		{
+			return;
+		}
+		EGolmokWeather Next = EGolmokWeather::Overcast;
+		if (Weather->GetTargetWeather() == EGolmokWeather::Overcast)
+		{
+			Next = EGolmokWeather::Rain;
+		}
+		else if (Weather->GetTargetWeather() == EGolmokWeather::Rain)
+		{
+			Next = EGolmokWeather::Clear;
+		}
+		FString Message;
+		Weather->SetWeather(Next, 0.6f, true, Message);
+		UE_LOG(LogTemp, Log, TEXT("menu: weather -> %d (%s)"), static_cast<int32>(Next), *Message);
+	}
 
 	static UWorld* ResolveWorld(UWorld* FromCommand)
 	{
@@ -261,6 +343,17 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 					UE_LOG(LogTemp, Log, TEXT("menu: fullscreen -> %d"), bOn);
 				}
 			}))
+		// QA11-B: time of day and weather buttons (pause menu only).
+		.TimeLabel(TAttribute<FText>::CreateLambda([WeakThis = TWeakObjectPtr<UGolmokMenuSubsystem>(this)]()
+			{
+				return FText::FromString(TEXT("시간: ") + GolmokMenuDetail::TimeName(WeakThis.IsValid() ? WeakThis->GetWorld() : nullptr));
+			}))
+		.OnNextTime(Mode == EGolmokMenuMode::Pause ? FSimpleDelegate::CreateWeakLambda(this, [this]() { GolmokMenuDetail::NextTime(GetWorld()); }) : FSimpleDelegate())
+		.WeatherLabel(TAttribute<FText>::CreateLambda([WeakThis = TWeakObjectPtr<UGolmokMenuSubsystem>(this)]()
+			{
+				return FText::FromString(TEXT("날씨: ") + GolmokMenuDetail::WeatherName(WeakThis.IsValid() ? WeakThis->GetWorld() : nullptr));
+			}))
+		.OnNextWeather(Mode == EGolmokMenuMode::Pause ? FSimpleDelegate::CreateWeakLambda(this, [this]() { GolmokMenuDetail::NextWeather(GetWorld()); }) : FSimpleDelegate())
 		.OnTitle(Mode == EGolmokMenuMode::Pause ? FSimpleDelegate::CreateWeakLambda(this, [this]() { BackToTitle(); }) : FSimpleDelegate());
 
 	Viewport->AddViewportWidgetContent(Widget, 1000);

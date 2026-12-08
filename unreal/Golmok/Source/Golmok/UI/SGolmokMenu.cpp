@@ -194,6 +194,18 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				}),
 			16)
 	];
+	// QA11-B: time of day and weather, one step per press (pause menu only).
+	if (Mode == EGolmokMenuMode::Pause && InArgs._OnNextTime.IsBound() && InArgs._OnNextWeather.IsBound())
+	{
+		MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+		[
+			GolmokMenuUi::MakeMenuButton(InArgs._TimeLabel, InArgs._OnNextTime, 16)
+		];
+		MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+		[
+			GolmokMenuUi::MakeMenuButton(InArgs._WeatherLabel, InArgs._OnNextWeather, 16)
+		];
+	}
 
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 24.f, 0.f, 0.f)
 	[
