@@ -53,6 +53,7 @@ def test_room_looks_are_well_formed():
         assert all(0.0 <= c <= 1.0 for c in paint + paint2 + wood)
         assert stripe >= 0.0 and 0.0 <= dado <= 130.0
         assert max(paint) <= 0.9  # pale paint burns out under the room lamp
-    assert 0.0 < k.SIGN_GLOW <= 0.1
+    assert 0.0 < k.SIGN_GLOW <= 1.0
     text = MODULE.read_text(encoding="utf-8")
     assert "golmok.{mod}" in text and '"rain_drops"' in text and '"soundscape"' in text
+    assert "lc.set_intensity(0.5)" in text

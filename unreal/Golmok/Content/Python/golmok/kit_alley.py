@@ -347,7 +347,7 @@ def instance(name, parent, tint=None, scalars=None, vectors=None):
     return mi
 
 
-SIGN_GLOW = 0.05  # QA19: a lit name board: it reads after dark and adds nothing by day
+SIGN_GLOW = 0.5  # QA19: a lit name board: it reads after dark and adds nothing by day
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
@@ -488,7 +488,7 @@ float3 c = Tint;
 if (Stripe > 0.5) c = lerp(Tint, Tint2, step(0.5, frac((P.x + P.y) / Stripe)));
 if (Dado > 0.5 && P.z < Dado) c = Wood * (0.86 + 0.14 * step(0.08, frac((P.x + P.y) / 12.0)));
 if (Dado > 0.5 && abs(P.z - Dado) < 3.0) c = Wood * 0.55;
-return c * 0.62;  // the lamp is close and the scene light scale is low
+return c * 0.42;  // the lamp is close and the scene light scale is low
 """
 ROOM_LIGHTS = [(1.0, 0.82, 0.62), (1.0, 0.93, 0.82), (0.86, 0.93, 1.0)]
 SHELF_THINGS = ("ceramic_vase_01", "ceramic_vase_02", "jug_01", "brass_pot_01", "pot_enamel_01", "alarm_clock_01", "mantel_clock_01",
@@ -609,7 +609,7 @@ def display(eas, rng, at, yaw, lx0, lx1, folder, tag, kind=None):
     lc = lamp.point_light_component
     lc.set_mobility(unreal.ComponentMobility.MOVABLE)
     lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-    lc.set_intensity(1.5)
+    lc.set_intensity(0.5)
     col = rng.choice(ROOM_LIGHTS)
     lc.set_light_color(unreal.LinearColor(col[0], col[1], col[2], 1.0))
     lc.set_attenuation_radius(360.0)
