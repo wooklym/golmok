@@ -199,15 +199,22 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
 
     def goods(prefix, lx, ly, z_top, length, along_x=True):
         # QA7-F: one kind of thing per board, in runs of three of the same colour, like a stocked shelf.
+        # QA21-G: a shelf that repeats one cylinder and one box edge to edge reads as a pattern, not
+        # as stock, so 15% of the spots stay empty and every item gets its own scale (0.92~1.08).
         shape, w, d, h = rng.choice(GOODS_KINDS)
         colors = rng.sample(GOODS, 2)
         pitch = w + 4.0
         n = int(length // pitch)
         for k in range(n):
+            if rng.random() < 0.15:  # QA21-G: leave this spot empty (label k is skipped)
+                continue
+            scale = rng.uniform(0.92, 1.08)
             off = -(n - 1) * pitch / 2.0 + pitch * k
             gx, gy = (lx + off, ly) if along_x else (lx, ly + off)
             sx, sy = (w, d) if along_x else (d, w)
-            box(f"{prefix}_{k}", gx, gy, z_top + h / 2.0, sx, sy, h, colors[(k // 3) % 2], collide=False, shape=shape)
+            gh = h * scale
+            box(f"{prefix}_{k}", gx, gy, z_top + gh / 2.0, sx * scale, sy * scale, gh,
+                colors[(k // 3) % 2], collide=False, shape=shape)
 
     # three shelf units along the north wall, four boards each
     for u, lx in enumerate((230.0, 430.0, 630.0)):

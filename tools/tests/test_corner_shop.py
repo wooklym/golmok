@@ -108,8 +108,18 @@ def test_each_shelf_board_holds_one_kind_of_goods():
     ns = _load_pure()
     parts = [p for p in ns["shop_parts"](0.0, 0.0, 0.0) if p["label"].startswith("Goods_0_0_")]
     assert len(parts) >= 6
-    assert len({(p["shape"], p["sz"]) for p in parts}) == 1
+    # QA21-G: 같은 종류만 놓이지만 크기는 물건마다 조금씩 다르다.
+    assert len({p["shape"] for p in parts}) == 1
     assert len({p["color"] for p in parts}) <= 2
+
+
+def test_goods_have_gaps_and_size_differences():
+    """QA21-G: 선반 상품이 빈틈없이 같은 크기로 줄지어 반복되지 않는다."""
+    ns = _load_pure()
+    parts = ns["shop_parts"](0.0, 0.0, 0.0)
+    goods = [p for p in parts if p["color"] in ns["GOODS"]]
+    assert len(goods) >= 40, len(goods)
+    assert len({p["sz"] for p in goods}) >= 8, len({p["sz"] for p in goods})
 
 
 def test_wall_decor_is_inside_the_room():
