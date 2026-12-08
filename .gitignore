@@ -53,6 +53,8 @@ unreal/Golmok/Content/Golmok/Materials/T_SignAtlas*
 unreal/Golmok/Content/Golmok/Textures/T_CC0_*
 # QA10-B: models that golmok.ph_models imports from Content/Golmok/Props/src/*.glb
 unreal/Golmok/Content/Golmok/Props/PH/
+# QA10-C: decal texture and materials that golmok.alley_decals makes from Content/Golmok/Decals/src/*.png
+unreal/Golmok/Content/Golmok/Decals/*.uasset
 
 # V-03: assets the editor Python (golmok.synthetic_zone) regenerates; never committed (L_ZoneTest map, synthetic zone meshes and the interior sublevel)
 unreal/Golmok/Content/Golmok/Maps/L_ZoneTest.umap

@@ -347,6 +347,12 @@ def run(folder, area_name=None, level=None, spawn=None):
         except Exception as e:  # noqa: BLE001 - props are decoration; the level must still be saved
             unreal.log_warning(f"basemap_import: alley props failed: {e!r}")
         try:
+            from . import alley_decals as _alley_decals  # QA10-C: decals lie on the ground and walls just imported
+
+            _alley_decals.ensure_decals()
+        except Exception as e:  # noqa: BLE001 - decals are decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: alley decals failed: {e!r}")
+        try:
             from . import corner_shop as _corner_shop  # the shop stands on the terrain that was just imported
 
             _corner_shop.ensure_shop()
