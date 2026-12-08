@@ -198,7 +198,7 @@ float3 color = lerp(wallD, glass, win);
 color = lerp(color, wall * 1.15, sill);
 color = lerp(color, wall * 0.55, frame);
 float3 wnr = lerp(pnr, bnr, redWall);
-float rough = lerp(lerp(0.6, 0.95, wnr.z), lerp(lerp(0.12, 0.7, curtain), 0.42, shut), win);
+float rough = lerp(lerp(0.6, 0.95, wnr.z), lerp(lerp(0.26, 0.7, curtain), 0.42, shut), win);
 rough = lerp(rough, 0.6, frame);
 color = lerp(color, lerp(signCol, letterCol, letters), signBand);
 rough = lerp(rough, 0.35, signBand);
@@ -284,7 +284,7 @@ if (signBand > 0.5)
     float inText = step(0.0, tu) * step(tu, 1.0) * step(0.0, tv) * step(tv, 1.0);
     float letters = inText * Texture2DSampleLevel(SignTex, SignTexSampler, float2(tu, (srow + 1.0 - tv) / 16.0), 0).r;
     float3 letterCol = lerp(float3(0.95, 0.95, 0.92), float3(0.08, 0.08, 0.08), step(0.45, dot(signCol, float3(0.333, 0.333, 0.333))));
-    return lerp(signCol, letterCol, letters) * 0.03;  // SIGN_EMISSIVE_NITS
+    return lerp(signCol, letterCol, letters) * 0.12;  // SIGN_EMISSIVE_NITS
 }
 if (win < 0.5)
 {

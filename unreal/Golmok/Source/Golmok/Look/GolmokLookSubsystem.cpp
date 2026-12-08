@@ -151,7 +151,7 @@ bool UGolmokLookSubsystem::LookAtNearest()
 	}
 	FGolmokLookPoint& Point = Points[Near];
 	Point.bSeen = true;
-	CardTitle = FString::Printf(TEXT("%s  (%d/%d)"), *Point.Name, GetSeenCount(), Points.Num());
+	CardTitle = Point.Name;
 	CardBody = FString::Join(Point.Lines, TEXT("\n"));
 	CardRemaining = CardSeconds;
 	UE_LOG(LogGolmok, Log, TEXT("GolmokLook: looked at %s (%d/%d)"), *Point.Id, GetSeenCount(), Points.Num());
@@ -268,8 +268,7 @@ void UGolmokLookSubsystem::Tick(float DeltaTime)
 		}
 	}
 	Hint = (Points.IsValidIndex(Near) && CardRemaining <= 0.f)
-		? FString::Printf(TEXT("E / 패드 X  살펴보기 · %s%s  (%d/%d)"), *Points[Near].Name,
-			Points[Near].bSeen ? TEXT("") : TEXT("  ●"), GetSeenCount(), Points.Num())
+		? FString::Printf(TEXT("E / 패드 X  살펴보기 · %s%s"), *Points[Near].Name, Points[Near].bSeen ? TEXT("") : TEXT("  ●"))
 		: FString();
 	// QA9-A: photo mode and the menu use the same keys; no hint, no card and no look while either is up.
 	const UGolmokMenuSubsystem* Menu = World->GetSubsystem<UGolmokMenuSubsystem>();

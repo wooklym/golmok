@@ -16,6 +16,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Look/GolmokLookSubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
@@ -380,7 +381,11 @@ void UGolmokDiscoverySubsystem::EnsureWidget()
 				{
 					return FText::GetEmpty();
 				}
-				return FText::FromString(FString::Printf(TEXT("발견 %d/%d\n%s"), Self->GetFoundCount(), Self->GetTotalCount(), *Self->GuideLine));
+				// QA10-A: one line for both counts, each with its name.
+				const UWorld* HudWorld = Self->GetWorld();
+				const UGolmokLookSubsystem* Look = HudWorld ? HudWorld->GetSubsystem<UGolmokLookSubsystem>() : nullptr;
+				const FString Looked = (Look && Look->GetTotalCount() > 0) ? FString::Printf(TEXT(" · 살펴봄 %d/%d"), Look->GetSeenCount(), Look->GetTotalCount()) : FString();
+				return FText::FromString(FString::Printf(TEXT("장소 %d/%d%s\n%s"), Self->GetFoundCount(), Self->GetTotalCount(), *Looked, *Self->GuideLine));
 			})
 		.Font(FCoreStyle::GetDefaultFontStyle("Bold", 18))
 		.Justification(ETextJustify::Right)
