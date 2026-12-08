@@ -347,6 +347,7 @@ def instance(name, parent, tint=None, scalars=None, vectors=None):
     return mi
 
 
+SIGN_GLOW = 0.05  # QA19: a lit name board: it reads after dark and adds nothing by day
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
@@ -381,7 +382,7 @@ def sign_parent():
     unreal.MaterialEditingLibrary.connect_material_expressions(row, "", custom, "Row")
     unreal.MaterialEditingLibrary.connect_material_expressions(bg, "RGB", custom, "Bg")
     glow = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -150, 160)
-    glow.set_editor_property("const_b", 0.006)
+    glow.set_editor_property("const_b", SIGN_GLOW)
     unreal.MaterialEditingLibrary.connect_material_expressions(custom, "", glow, "A")
     unreal.MaterialEditingLibrary.connect_material_property(custom, "", unreal.MaterialProperty.MP_BASE_COLOR)
     unreal.MaterialEditingLibrary.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
@@ -432,6 +433,7 @@ def prepare_assets():
         instance(f"MI_Kit_Brick_{k}", mats["MI_RedBrick"], tint)
     for k, tint in FRAME_TINTS.items():
         instance(f"MI_Kit_Frame_{k}", mats["MI_Trim"], tint)
+    room_wall_parent(rebuild=True)
     parent = sign_parent()
     if parent:
         for row in range(16):
@@ -455,8 +457,39 @@ DISPLAYS = [
     ("furniture", 0.0, [], ["drawer_cabinet", "wooden_stool_01", "side_table_01"]),
     ("antique", 0.0, [], ["vintage_cabinet_01", "small_wooden_table_01"]),
 ]
+# QA19: more kinds for the shops that carry a name, and which kind stands behind which name
+# (the names are the rows of tools/scripts/make_sign_atlas.py NAMES).
+SIGN_DISPLAYS = [
+    ("books", 95.0, ["book_encyclopedia_set_01", "standing_picture_frame_01", "alarm_clock_01", "book_encyclopedia_set_01", "Lantern_01"], []),
+    ("photo", 95.0, ["standing_picture_frame_01", "standing_picture_frame_01", "Lantern_01", "horse_statue_01"], ["small_wooden_table_01"]),
+    ("tools", 80.0, ["watering_can_metal_01", "Lantern_01", "brass_pot_01", "pot_enamel_01"], ["utility_box_01", "plastic_crate_01"]),
+    ("laundry", 85.0, ["wicker_basket_01", "jug_01", "wicker_basket_01"], ["wooden_stool_01", "plastic_crate_01"]),
+    ("cafe", 80.0, ["tea_set_01", "potted_plant_04", "ceramic_vase_02", "tea_set_01"], ["potted_plant_01"]),
+    ("pharmacy", 95.0, ["jug_01", "ceramic_vase_02", "alarm_clock_01", "potted_plant_04", "brass_vase_01"], []),
+    ("salon", 95.0, ["standing_picture_frame_01", "ceramic_vase_01", "potted_plant_04", "Lantern_01"], ["wooden_stool_01"]),
+]
+SIGN_THEME = ("fruit", "kitchen", "laundry", "salon", "furniture", "pharmacy", "wine", "tools",
+              "plants", "photo", "books", "kitchen", "cafe", "kitchen", "pottery", "books")
 FRUITS = ["food_apple_01", "food_pomegranate_01", "food_lime_01", "food_kiwi_01", "food_avocado_01"]
-ROOM_TINTS = [(0.95, 0.9, 0.78), (0.8, 0.88, 0.84), (0.9, 0.82, 0.8), (0.84, 0.86, 0.92), (0.96, 0.94, 0.9), (0.78, 0.74, 0.66)]
+# QA19: how the walls of a window room look: (wall colour, second colour of the stripes, stripe width in cm or 0
+# for a plain wall, colour of the wood below the rail, height of the rail in cm or 0 for none)
+ROOM_LOOKS = [
+    ((0.80, 0.74, 0.60), (0.80, 0.74, 0.60), 0.0, (0.30, 0.19, 0.11), 95.0),
+    ((0.62, 0.72, 0.66), (0.70, 0.79, 0.73), 14.0, (0.86, 0.84, 0.78), 90.0),
+    ((0.78, 0.62, 0.58), (0.78, 0.62, 0.58), 0.0, (0.0, 0.0, 0.0), 0.0),
+    ((0.64, 0.68, 0.78), (0.72, 0.75, 0.84), 22.0, (0.0, 0.0, 0.0), 0.0),
+    ((0.86, 0.83, 0.76), (0.86, 0.83, 0.76), 0.0, (0.36, 0.24, 0.14), 110.0),
+    ((0.70, 0.64, 0.52), (0.76, 0.70, 0.58), 9.0, (0.26, 0.17, 0.10), 95.0),
+    ((0.52, 0.60, 0.56), (0.52, 0.60, 0.56), 0.0, (0.82, 0.80, 0.74), 100.0),
+    ((0.84, 0.76, 0.62), (0.78, 0.68, 0.52), 30.0, (0.0, 0.0, 0.0), 0.0),
+]
+ROOM_WALL_HLSL = """
+float3 c = Tint;
+if (Stripe > 0.5) c = lerp(Tint, Tint2, step(0.5, frac((P.x + P.y) / Stripe)));
+if (Dado > 0.5 && P.z < Dado) c = Wood * (0.86 + 0.14 * step(0.08, frac((P.x + P.y) / 12.0)));
+if (Dado > 0.5 && abs(P.z - Dado) < 3.0) c = Wood * 0.55;
+return c * 0.62;  // the lamp is close and the scene light scale is low
+"""
 ROOM_LIGHTS = [(1.0, 0.82, 0.62), (1.0, 0.93, 0.82), (0.86, 0.93, 1.0)]
 SHELF_THINGS = ("ceramic_vase_01", "ceramic_vase_02", "jug_01", "brass_pot_01", "pot_enamel_01", "alarm_clock_01", "mantel_clock_01",
                 "standing_picture_frame_01", "horse_statue_01", "Lantern_01", "potted_plant_04", "wine_bottles_01",
@@ -466,6 +499,32 @@ SHELF_Z = (122.0, 178.0)  # two boards on the back wall
 ROOM_DEPTH = 160.0  # behind the 22 cm of the wall piece
 displays = []  # every theme once before any comes again
 room_rng = random.Random(SEED + 18)
+
+
+def room_wall_parent(rebuild=False):
+    """M_Kit_RoomWall: a painted or papered wall, with wood below a rail when Dado is set."""
+    if not rebuild and unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/M_Kit_RoomWall"):
+        return asset(f"{MAT}/M_Kit_RoomWall")
+    mat = new_material("M_Kit_RoomWall")
+    mel = unreal.MaterialEditingLibrary
+    wp = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -900, 0)
+    nodes = [("P", wp, "")]
+    for k, name in enumerate(("Tint", "Tint2", "Wood")):
+        node = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -900, 150 + 150 * k)
+        node.set_editor_property("parameter_name", name)
+        node.set_editor_property("default_value", unreal.LinearColor(0.8, 0.76, 0.66, 1.0))
+        nodes.append((name, node, "RGB"))
+    for k, name in enumerate(("Stripe", "Dado")):
+        node = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -900, 600 + 100 * k)
+        node.set_editor_property("parameter_name", name)
+        node.set_editor_property("default_value", 0.0)
+        nodes.append((name, node, ""))
+    col = custom(mat, ROOM_WALL_HLSL, nodes, unreal.CustomMaterialOutputType.CMOT_FLOAT3, -500, 0)
+    mel.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(const1(mat, 0.82, -300, 300), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
 
 
 def display_plan(rng, width, theme):
@@ -503,18 +562,22 @@ def display_plan(rng, width, theme):
     return out
 
 
-def display(eas, rng, at, yaw, lx0, lx1, folder, tag):
+def display(eas, rng, at, yaw, lx0, lx1, folder, tag, kind=None):
     """A lit room behind the shop windows between local lx0 and lx1 of a facade: walls, floor, ceiling lamp,
     and real things to look at (Poly Haven models) on a stand by the glass."""
     from golmok import night_light, ph_models
 
-    if not displays:
-        displays.extend(rng.sample(DISPLAYS, len(DISPLAYS)))
-    theme = displays.pop()
+    theme = next((d for d in DISPLAYS + SIGN_DISPLAYS if d[0] == kind), None)  # QA19: what the shop's name says it sells
+    if theme is None:
+        if not displays:
+            displays.extend(rng.sample(DISPLAYS, len(DISPLAYS)))
+        theme = displays.pop()
     width = lx1 - lx0
     mid = (lx0 + lx1) / 2.0
-    tint = rng.randrange(len(ROOM_TINTS))
-    wall = instance(f"MI_Kit_Room_{tint}", asset(f"{MAT}/M_Kit_InteriorWall"), tuple(1.7 * c for c in ROOM_TINTS[tint]))
+    look = rng.randrange(len(ROOM_LOOKS))
+    paint, paint2, stripe, wainscot, dado = ROOM_LOOKS[look]
+    wall = instance(f"MI_Kit_RoomWall_{look}", room_wall_parent(), scalars={"Stripe": stripe, "Dado": dado},
+                    vectors={"Tint": paint, "Tint2": paint2, "Wood": wainscot})
     wood = instance("MI_Kit_Stand", asset(f"{MAT}/M_Kit_InteriorWall"), (0.5, 0.34, 0.2))
     floor = asset(f"{MAT}/M_Kit_InteriorFloor")
 
@@ -546,7 +609,7 @@ def display(eas, rng, at, yaw, lx0, lx1, folder, tag):
     lc = lamp.point_light_component
     lc.set_mobility(unreal.ComponentMobility.MOVABLE)
     lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-    lc.set_intensity(5.0)
+    lc.set_intensity(1.5)
     col = rng.choice(ROOM_LIGHTS)
     lc.set_light_color(unreal.LinearColor(col[0], col[1], col[2], 1.0))
     lc.set_attenuation_radius(360.0)
@@ -629,6 +692,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
     open_over = dict(over)  # QA18: the painted room behind a ground-floor window gives way to a real one
     open_over["MI_FakeInterior"] = asset(f"{MAT}/M_Kit_Hole")
     windows = []
+    kind = None  # QA19: set when the building gets a name board
     for m in range(modules):
         lx = step * (m + 0.5)
         x, y = at(lx, 0.0)
@@ -672,6 +736,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         if not sign_rows:  # every name once before any name comes again
             sign_rows.extend(rng.sample(range(16), 16))
         row = sign_rows.pop()
+        kind = SIGN_THEME[row]
         mat = asset(f"{MAT}/MI_Kit_Sign_{row:02d}_{rng.randrange(len(SIGN_BG))}")
         width = min(modules, 2) * step - 30.0
         centre = min(max(step * (door + 0.5), width / 2.0 + 15.0), step * modules - width / 2.0 - 15.0)
@@ -702,7 +767,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         end = m
         while end < len(windows) and windows[end]:
             end += 1
-        display(eas, room_rng, at, yaw, step * m + 6.0, step * end - 6.0, folder, TAG)  # its own dice: the street stays as it was
+        display(eas, room_rng, at, yaw, step * m + 6.0, step * end - 6.0, folder, TAG, kind)  # its own dice: the street stays as it was
         m = end
     # a solid dark core behind the facade: no light or view passes through the windows from the open back
     cx, cy = at(step * modules / 2.0, -572.0)  # QA18: its front is 192 cm back, behind the window rooms
@@ -885,6 +950,12 @@ def build_level(level=LEVEL):
     building(eas, rng, corner_shop.SHOP_X0 + corner_shop.WIDTH, corner_shop.SHOP_Y0, 180.0, 5, corner_shop.WIDTH / 1000.0,
              "ShopTop", floors=2, style="brick", ground=False, z0=22.0)
     say("shop front", shop_front(eas))
+    for name, mod in (("soundscape", "soundscape"), ("rain drops", "rain_drops")):
+        try:
+            m = __import__(f"golmok.{mod}", fromlist=[mod])
+            say(name, m.run() if mod == "soundscape" else m.ensure())
+        except Exception:
+            say(name, "failed", traceback.format_exc())
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     return count["n"]
 
