@@ -24,6 +24,8 @@ namespace GolmokShopDetail
 	constexpr float InsideFov = 88.f;
 	constexpr float HideBodyCm = 85.f;
 	constexpr float ShowBodyCm = 110.f;
+	constexpr float InsidePitchMaxDeg = 12.f; // QA16-B: looking up indoors drops the camera under the tables
+	constexpr float OutsidePitchMaxDeg = 35.f; // the same limit GolmokCharacter sets when it is possessed
 	const FVector InsideSocketOffset(0.0, 28.0, 32.0);
 	constexpr float DoorOpenWithinCm = 260.f;
 	constexpr float DoorOpenDeg = 85.f;
@@ -213,6 +215,7 @@ void UGolmokShopSubsystem::UpdateBody(APlayerController* PC, APawn* Pawn)
 		return;
 	}
 	const float Distance = FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(), Pawn->GetActorLocation() + FVector(0.0, 0.0, 40.0));
+	PC->PlayerCameraManager->ViewPitchMax = bInside ? GolmokShopDetail::InsidePitchMaxDeg : GolmokShopDetail::OutsidePitchMaxDeg;
 	const bool bHide = bInside && ShouldHideBody(Distance, bBodyHidden);
 	if (bHide != bBodyHidden)
 	{
