@@ -95,3 +95,5 @@ unreal/Golmok/Config/Tags/GASP*.ini
 unreal/Golmok/*.xcworkspace
 .DS_Store
 # [/WP-20 hook]
+# QA19: 저녁 소리 층과 위치 음원의 SoundWave 는 src/*.wav 에서 soundscape.run() 이 만든다
+unreal/Golmok/Content/Golmok/Soundscape/*.uasset
