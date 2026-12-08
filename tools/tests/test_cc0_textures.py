@@ -42,8 +42,16 @@ def test_shaders_sample_the_textures_and_write_a_normal():
     for src in c.values():
         assert "Nrm = normalize(" in src
         # no texture sampling inside a branch: every sample comes before the first `if`
-        first_if = src.index("if (")
+        first_if = src.index("if (") if "if (" in src else len(src)
         assert src.rindex("Texture2DSample(") < first_if or "Texture2DSampleLevel" in src[first_if:]
     src = (PY / "materials.py").read_text(encoding="utf-8")
     assert src.count('mat.set_editor_property("tangent_space_normal", False)') == 2
     assert src.count("unreal.MaterialProperty.MP_NORMAL") == 2
+
+
+def test_surface_names_point_at_known_textures():
+    c = _constants(PY / "cc0_textures.py", ("NAMES", "SURFACES", "SURFACE_HLSL"))
+    assert set(c["SURFACES"].values()) <= set(c["NAMES"])
+    assert all(k.startswith(("MI_Shop_", "MI_Prop_")) for k in c["SURFACES"])
+    for token in ("TILE_U", "TILE_V", "MEAN_RGB", "Nrm = normalize("):
+        assert token in c["SURFACE_HLSL"]

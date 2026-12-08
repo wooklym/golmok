@@ -99,3 +99,111 @@ def custom_output(name):
     out.set_editor_property("output_name", name)
     out.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
     return out
+
+
+# QA8-D: textured surfaces for the shop and the alley props. Material instance name -> texture; the instance's
+# "Color" parameter stays the tint (the texture only adds detail around its mean colour).
+SURFACES = {
+    "MI_Shop_floor": "tiles",
+    "MI_Shop_wall": "plaster",
+    "MI_Shop_wood": "wood",
+    "MI_Shop_roof": "concrete",
+    "MI_Prop_curb": "concrete",
+    "MI_Prop_pole": "concrete",
+}
+SURFACE_DIR = "/Game/Golmok/Materials/Props"
+# Box projection by the dominant axis of the world normal (the props are axis-aligned boxes and cylinders).
+# WP in cm; TILE_U / TILE_V (cm) and MEAN_RGB are written into the text by surface_code().
+SURFACE_HLSL = r"""
+float3 n = normalize(VN);
+float3 a = abs(n);
+float sx = step(a.y, a.x) * step(a.z, a.x);
+float sy = (1.0 - sx) * step(a.z, a.y);
+float sz = 1.0 - sx - sy;
+float2 uv = (sx * float2(WP.y, -WP.z) + sy * float2(WP.x, -WP.z) + sz * WP.xy) / float2(TILE_U, TILE_V);
+float3 c = Texture2DSample(C, CSampler, uv).rgb;
+float3 nr = Texture2DSample(N, NSampler, uv).rgb;
+float3 T = sx * float3(0.0, 1.0, 0.0) + (1.0 - sx) * float3(1.0, 0.0, 0.0);
+float3 B = sz * float3(0.0, -1.0, 0.0) + (1.0 - sz) * float3(0.0, 0.0, 1.0);
+Nrm = normalize(n + (T * (nr.x * 2.0 - 1.0) + B * (nr.y * 2.0 - 1.0)) * 0.8);
+return float4(c / float3(MEAN_RGB) * Tint.rgb, lerp(0.35, 1.0, nr.z));
+"""
+_surface_cache = {}
+
+
+def surface_code(name):
+    """Pure: SURFACE_HLSL with the tile size (cm) and mean colour of `name` written in."""
+    if name not in NAMES:
+        raise ValueError(f"cc0_textures: unknown texture {name!r}")
+    u, v = TILE_M[name]
+    mean = ", ".join(f"{x:.3f}" for x in MEAN[name])
+    return (
+        SURFACE_HLSL.replace("TILE_U", f"{u * 100.0:.1f}").replace("TILE_V", f"{v * 100.0:.1f}").replace("MEAN_RGB", mean)
+    )
+
+
+def surface_material(name):
+    """M_CC0_<name> under Materials/Props: the texture box-projected in world space, tinted by the vector
+    parameter "Color" (the same parameter name as the engine's BasicShapeMaterial). Rebuilt once per session."""
+    if name in _surface_cache:
+        return _surface_cache[name]
+    mel = unreal.MaterialEditingLibrary
+    eal = unreal.EditorAssetLibrary
+    asset = f"M_CC0_{name}"
+    path = f"{SURFACE_DIR}/{asset}"
+    if eal.does_asset_exist(path):
+        mat = eal.load_asset(path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            asset, SURFACE_DIR, unreal.Material, unreal.MaterialFactoryNew()
+        )
+    wp = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -900, -100)
+    vn = mel.create_material_expression(mat, unreal.MaterialExpressionVertexNormalWS, -900, 50)
+    tint = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -900, 200)
+    tint.set_editor_property("parameter_name", "Color")
+    tint.set_editor_property("default_value", unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -550, 0)
+    custom.set_editor_property("code", surface_code(name))
+    custom.set_editor_property("description", f"GolmokCC0_{name}")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    inputs = []
+    for pin in ("WP", "VN", "Tint", "C", "N"):
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", pin)
+        inputs.append(ci)
+    custom.set_editor_property("inputs", inputs)
+    custom.set_editor_property("additional_outputs", [custom_output("Nrm")])
+    mel.connect_material_expressions(wp, "", custom, "WP")
+    mel.connect_material_expressions(vn, "", custom, "VN")
+    mel.connect_material_expressions(tint, "", custom, "Tint")
+    mel.connect_material_expressions(texture_object(mat, name, "color", -900, 350), "", custom, "C")
+    mel.connect_material_expressions(texture_object(mat, name, "nr", -900, 480), "", custom, "N")
+    rgb = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -250, -60)
+    alpha = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -250, 80)
+    for ch in ("r", "g", "b", "a"):
+        rgb.set_editor_property(ch, ch != "a")
+        alpha.set_editor_property(ch, ch == "a")
+    mel.connect_material_expressions(custom, "", rgb, "")
+    mel.connect_material_expressions(custom, "", alpha, "")
+    mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.connect_material_property(custom, "Nrm", unreal.MaterialProperty.MP_NORMAL)
+    mat.set_editor_property("tangent_space_normal", False)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    _surface_cache[name] = mat
+    return mat
+
+
+def surface_parent(instance_name):
+    """The textured parent material for a prop material instance, or None when it stays a flat colour.
+    None too when building the material fails: a flat colour is better than no prop."""
+    name = SURFACES.get(instance_name)
+    if name is None:
+        return None
+    try:
+        return surface_material(name)
+    except Exception as exc:  # noqa: BLE001
+        unreal.log_warning(f"cc0_textures: surface material {name} failed: {exc}")
+        return None

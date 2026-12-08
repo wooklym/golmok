@@ -702,18 +702,28 @@ def test_existing_editor_modules_run_on_the_fake(fake, unreal, zone, monkeypatch
     custom = next(e for e in facade.expressions if e.class_name == "MaterialExpressionCustom")
     # COLOR_0 holds sRGB palette bytes; the shader decodes them (white-walls fix, 2026-12-02)
     assert "pow((tintc + 0.055) / 1.055, 2.4)" in custom.props["code"]
-    assert [c[0] for c in facade.connections] == ["MP_BASE_COLOR", "MP_ROUGHNESS", "MP_EMISSIVE_COLOR"]
+    assert [c[0] for c in facade.connections] == [
+        "MP_NORMAL",
+        "MP_BASE_COLOR",
+        "MP_ROUGHNESS",
+        "MP_EMISSIVE_COLOR",
+    ]
     assert facade.props["used_with_nanite"] is True
-    assert materials.build_facade_material() is facade and len(facade.expressions) == 9  # kept as is
+    assert materials.build_facade_material() is facade and len(facade.expressions) == 16  # kept as is
     deletes = len(fake.calls_of("delete_asset"))
     assert materials.build_facade_material(overwrite=True) is facade  # rebuilt in place, same asset
-    assert len(fake.calls_of("delete_asset")) == deletes and len(facade.expressions) == 9
+    assert len(fake.calls_of("delete_asset")) == deletes and len(facade.expressions) == 16
     assert ("delete_all_material_expressions", (facade,)) in fake.mel_calls
     material = materials.build_terrain_material()
     assert isinstance(material, unreal.Material) and material.props["used_with_nanite"] is True
     assert material.expressions[0].class_name == "MaterialExpressionTextureSampleParameter2D"
     assert material.expressions[0].props["parameter_name"] == "BaseColor"
-    assert [c[0] for c in material.connections] == ["MP_BASE_COLOR", "MP_ROUGHNESS", "MP_SPECULAR"]
+    assert [c[0] for c in material.connections] == [
+        "MP_NORMAL",
+        "MP_BASE_COLOR",
+        "MP_ROUGHNESS",
+        "MP_SPECULAR",
+    ]
     assert ("recompile_material", (material,)) in fake.mel_calls
     texture = fake_unreal.FakeTexture2D(fake, f"{FOLDER}/Textures/T_x")
     fake.registry[texture.path] = texture

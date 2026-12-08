@@ -12,7 +12,7 @@ import random
 
 import unreal
 
-from . import night_light
+from . import cc0_textures, night_light
 
 PROP_TAG = "GolmokProp"
 PROP_FOLDER = "Props/Alley"
@@ -88,6 +88,9 @@ def _materials():
                 unreal.MaterialInstanceConstantFactoryNew(),
             )
             unreal.MaterialEditingLibrary.set_material_instance_parent(mi, base)
+        textured = cc0_textures.surface_parent(f"MI_Prop_{name}")  # QA8-D
+        if textured is not None:
+            unreal.MaterialEditingLibrary.set_material_instance_parent(mi, textured)
         unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(
             mi, "Color", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0)
         )
