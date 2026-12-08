@@ -73,6 +73,12 @@ AGolmokCharacter::AGolmokCharacter()
 	// [/QA3-B hook]
 	// [QA19 hook] how stopping, turning and the camera in narrow places feel
 	CreateDefaultSubobject<UGolmokFeelComponent>(TEXT("Feel"));
+	// QA19-D: the same five movement values on the CDO, so the class default matches what BeginPlay sets.
+	Movement->MaxAcceleration = UGolmokFeelComponent::Acceleration;
+	Movement->BrakingDecelerationWalking = UGolmokFeelComponent::Braking;
+	Movement->BrakingFrictionFactor = UGolmokFeelComponent::BrakingFrictionFactor;
+	Movement->GroundFriction = UGolmokFeelComponent::Friction;
+	Movement->RotationRate = FRotator(0.f, UGolmokFeelComponent::TurnDegreesPerSecond, 0.f);
 	// [/QA19 hook]
 }
 
