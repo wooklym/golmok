@@ -182,6 +182,7 @@ void UGolmokDiscoverySubsystem::Tick(float DeltaTime)
 					if (UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(Comp->GetMaterial(0)))
 					{
 						Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(0.25f, 0.25f, 0.25f));
+						Marker->SetActorHiddenInGame(true); // QA12-B: a found spot no longer shows its plate
 					}
 				}
 			}
@@ -600,6 +601,7 @@ void UGolmokDiscoverySubsystem::SpawnMarkers()
 				Comp->SetMaterial(0, Mid);
 			}
 		}
+		Marker->SetActorHiddenInGame(Spot.bFound); // QA12-B: only spots still to be found show a plate
 		Spot.Marker = Marker;
 
 		if (!Spot.bFound)
