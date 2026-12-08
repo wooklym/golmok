@@ -203,7 +203,7 @@ namespace GolmokAudioTest
 			Test->TestEqual(TEXT("auto returns to live interior"), Audio->GetState(), FString(TEXT("interior")));
 			Tod->ExitInterior(TEXT("audio_test_a"));
 			Audio->SetMuted(true); Test->TestTrue(TEXT("explicit mute"), Audio->IsMuted()); Audio->SetMuted(false);
-			Test->TestTrue(TEXT("runtime credits present"), Audio->GetCredits().Contains(TEXT("Golmok procedural generator")));
+			Test->TestTrue(TEXT("runtime credits present"), Audio->GetCredits().Contains(TEXT("freesound.org")));
 			if (APlayerController* PC = World->GetFirstPlayerController())
 			{
 				APawn* Pawn = PC->GetPawn();
@@ -486,7 +486,8 @@ bool FGolmokAudioFootstepTest::RunTest(const FString& Parameters)
 	const int32 PreviousAssetCount = Config.Assets.Num();
 	for (const TCHAR* Field : {TEXT("loop"), TEXT("placeholder")})
 	{
-		const FString Original = FString::Printf(TEXT("\"%s\": true"), Field);
+		// QA13-D: every asset is adopted audio now, so the manifest only has "placeholder": false
+		const FString Original = FString::Printf(TEXT("\"%s\": %s"), Field, FCString::Strcmp(Field, TEXT("placeholder")) == 0 ? TEXT("false") : TEXT("true"));
 		for (const TCHAR* Value : {TEXT("1"), TEXT("\"true\"")})
 		{
 			const FString Mutated = Manifest.Replace(*Original, *FString::Printf(TEXT("\"%s\": %s"), Field, Value));
@@ -499,7 +500,7 @@ bool FGolmokAudioFootstepTest::RunTest(const FString& Parameters)
 	}
 	for (const TCHAR* Value : {TEXT("123"), TEXT("true")})
 	{
-		const FString Mutated = Manifest.Replace(TEXT("\"author\": \"Golmok procedural generator\""), *FString::Printf(TEXT("\"author\": %s"), Value));
+		const FString Mutated = Manifest.Replace(TEXT("\"author\": \"Kenney (www.kenney.nl)\""), *FString::Printf(TEXT("\"author\": %s"), Value));
 		TestTrue(FString::Printf(TEXT("author=%s mutation changed manifest"), Value), Mutated != Manifest);
 		TestFalse(FString::Printf(TEXT("author=%s rejects coercion"), Value), GolmokAudio::ParseConfig(Mutated, Config, Error));
 		TestTrue(FString::Printf(TEXT("author=%s diagnostic names field/type"), Value), Error.Contains(TEXT(".author: expected single-line string")));
