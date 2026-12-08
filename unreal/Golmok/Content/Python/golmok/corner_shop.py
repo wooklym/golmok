@@ -63,6 +63,7 @@ COLORS = {
     "g_brown": (0.36, 0.24, 0.16),
     "door": (0.13, 0.27, 0.20),  # QA9-C: painted door leaf
     "paper": (0.93, 0.92, 0.88),
+    "dado": (0.20, 0.36, 0.30),
 }
 # QA18: every box, tin and bottle on the shelves carries one cell of the label atlas (tools/scripts/make_goods_atlas.py).
 GOODS_ATLAS_PNG = "Golmok/Signs/goods_atlas.png"  # under Content
@@ -150,6 +151,31 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     # ceiling lamps (lit panels; the lights themselves are spawned by ensure_shop)
     box("Lamp_0", 300.0, 350.0, f + HEIGHT - 3.0, 60.0, 60.0, 4.0, "glow", collide=False)
     box("Lamp_1", 620.0, 350.0, f + HEIGHT - 3.0, 60.0, 60.0, 4.0, "glow", collide=False)
+
+    # QA20: wall decor so the room is not a bare box
+    # (a) painted dado with a wood rail on top, west and east walls
+    box("Dado_W", 17.0, 280.0, f + 45.0, 2.0, 520.0, 90.0, "dado", collide=False)
+    box("DadoRail_W", 17.5, 280.0, f + 93.0, 3.0, 520.0, 6.0, "wood", collide=False)
+    box("Dado_E", 883.0, 350.0, f + 45.0, 2.0, 660.0, 90.0, "dado", collide=False)
+    box("DadoRail_E", 882.5, 350.0, f + 93.0, 3.0, 660.0, 6.0, "wood", collide=False)
+    # (b) three posters with a head band, west wall
+    poster_colors = ("g_red", "g_yellow", "g_blue")
+    for i, ply in enumerate((120.0, 250.0, 380.0)):
+        box(f"Poster_{i}", 16.5, ply, f + 170.0, 1.0, 60.0, 84.0, poster_colors[i], collide=False)
+        box(f"PosterHead_{i}", 17.1, ply, f + 205.0, 1.0, 60.0, 14.0, "cream", collide=False)
+    # (c) a round clock on the east wall (roll=90 tips the cylinder so the disc faces the room)
+    clk_z = f + 215.0
+    box("WallClock", 882.0, 250.0, clk_z, 34.0, 34.0, 4.0, "cream", collide=False, roll=90.0, shape="cyl")
+    box("WallClockFace", 879.0, 250.0, clk_z, 28.0, 28.0, 1.0, "white", collide=False, roll=90.0, shape="cyl")
+    # (d) two fluorescent tubes along the ceiling
+    box("Tube_0", 300.0, 180.0, f + HEIGHT - 8.0, 120.0, 12.0, 5.0, "glow", collide=False)
+    box("Tube_1", 620.0, 520.0, f + HEIGHT - 8.0, 120.0, 12.0, 5.0, "glow", collide=False)
+    # (e) a mat in front of the counter
+    box("Rug", 690.0, 430.0, f + 0.5, 150.0, 90.0, 1.0, "g_brown", collide=False)
+    # (f) an umbrella stand by the door
+    box("UmbrellaStand", 60.0, 60.0, f + 25.0, 26.0, 26.0, 50.0, "dark", shape="cyl")
+    for i, (ux, ucolor) in enumerate(((57.0, "g_blue"), (63.0, "red"))):
+        box(f"Umbrella_{i}", ux, 60.0, f + 40.0, 3.0, 3.0, 80.0, ucolor, collide=False, shape="cyl")
 
     rng = random.Random(SEED)
 

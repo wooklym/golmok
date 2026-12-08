@@ -102,3 +102,28 @@ def test_each_shelf_board_holds_one_kind_of_goods():
     assert len(parts) >= 6
     assert len({(p["shape"], p["sz"]) for p in parts}) == 1
     assert len({p["color"] for p in parts}) <= 2
+
+
+def test_wall_decor_is_inside_the_room():
+    ns = _load_pure()
+    parts = ns["shop_parts"](0.0, 0.0, 0.0)
+    labels = {p["label"] for p in parts}
+    want = {
+        "Dado_W",
+        "Dado_E",
+        "Poster_0",
+        "Poster_1",
+        "Poster_2",
+        "WallClock",
+        "Tube_0",
+        "Tube_1",
+        "Rug",
+        "UmbrellaStand",
+    }
+    assert want <= labels, want - labels
+    prefixes = ("Dado", "Poster", "WallClock", "Tube", "Rug", "Umbrella")
+    decor = [p for p in parts if p["label"].startswith(prefixes)]
+    assert decor
+    for p in decor:
+        assert 0.0 <= p["x"] <= ns["WIDTH"] and 0.0 <= p["y"] <= ns["DEPTH"], p
+        assert p["color"] == "glow" or p["color"] in ns["COLORS"], p
