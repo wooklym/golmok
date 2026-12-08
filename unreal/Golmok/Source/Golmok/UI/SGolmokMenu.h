@@ -53,6 +53,7 @@ public:
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnFocusReceived(const FGeometry& MyGeometry, const FFocusEvent& InFocusEvent) override;
 
 private:
 	EGolmokMenuMode Mode = EGolmokMenuMode::Title;
@@ -73,4 +74,6 @@ private:
 	FSimpleDelegate OnTitle;
 	int32 Quality = 3;
 	bool bFullscreen = true;
+	/** QA14-B: the button that gets focus when the menu opens (start or resume). */
+	TSharedPtr<SWidget> FirstButton;
 };

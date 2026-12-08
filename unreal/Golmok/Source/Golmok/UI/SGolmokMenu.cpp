@@ -18,13 +18,14 @@ namespace GolmokMenuUi
 	constexpr float SliderWidth = 224.f;
 
 	/** One look for every button: same width, dark face, lighter on hover, text centred. */
-	static TSharedRef<SWidget> MakeMenuButton(const TAttribute<FText>& Label, const FSimpleDelegate& Action, const int32 FontSize = 24)
+	static TSharedRef<SWidget> MakeMenuButton(const TAttribute<FText>& Label, const FSimpleDelegate& Action, const int32 FontSize = 24, TSharedPtr<SWidget>* OutButton = nullptr)
 	{
 		const FSimpleDelegate Bound = Action;
-		return SNew(SBox)
+		TSharedPtr<SButton> Button;
+		TSharedRef<SWidget> Row = SNew(SBox)
 			.WidthOverride(ButtonWidth)
 			[
-				SNew(SButton)
+				SAssignNew(Button, SButton)
 					.HAlign(HAlign_Center)
 					.VAlign(VAlign_Center)
 					.ContentPadding(FMargin(12.f, 8.f))
@@ -41,11 +42,22 @@ namespace GolmokMenuUi
 							.Font(FCoreStyle::GetDefaultFontStyle("Regular", FontSize))
 					]
 			];
+		// QA14-B: the button that has keyboard / pad focus is amber, so the selection is visible.
+		Button->SetBorderBackgroundColor(TAttribute<FSlateColor>::CreateLambda([Weak = TWeakPtr<SButton>(Button)]()
+			{
+				const TSharedPtr<SButton> Pinned = Weak.Pin();
+				return FSlateColor(Pinned.IsValid() && Pinned->HasKeyboardFocus() ? FLinearColor(0.5f, 0.36f, 0.1f, 1.f) : FLinearColor(0.16f, 0.17f, 0.2f, 1.f));
+			}));
+		if (OutButton)
+		{
+			*OutButton = Button;
+		}
+		return Row;
 	}
 
-	static TSharedRef<SWidget> MakeMenuButton(const TCHAR* Label, const FSimpleDelegate& Action)
+	static TSharedRef<SWidget> MakeMenuButton(const TCHAR* Label, const FSimpleDelegate& Action, TSharedPtr<SWidget>* OutButton = nullptr)
 	{
-		return MakeMenuButton(TAttribute<FText>(FText::FromString(FString(Label))), Action);
+		return MakeMenuButton(TAttribute<FText>(FText::FromString(FString(Label))), Action, 24, OutButton);
 	}
 
 	/** A settings row: label on the left, slider on the right, as wide as a button. */
@@ -78,6 +90,7 @@ namespace GolmokMenuUi
 									.MinValue(Min)
 									.MaxValue(Max)
 									.Value(FMath::Clamp(Value, Min, Max))
+									.RequiresControllerLock(false) // QA14-B: left / right move it at once, up / down leave it
 									.OnValueChanged(Changed)
 							]
 					]
@@ -150,7 +163,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	{
 		MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
 		[
-			GolmokMenuUi::MakeMenuButton(InArgs._HasProgress ? TEXT("이어하기") : TEXT("시작"), OnStart)
+			GolmokMenuUi::MakeMenuButton(InArgs._HasProgress ? TEXT("이어하기") : TEXT("시작"), OnStart, &FirstButton)
 		];
 		// QA13-G: start over (the found places are forgotten) - only when there is progress to lose.
 		if (InArgs._HasProgress && InArgs._OnNewGame.IsBound())
@@ -165,7 +178,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	{
 		MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 8.f)
 		[
-			GolmokMenuUi::MakeMenuButton(TEXT("계속"), OnResume)
+			GolmokMenuUi::MakeMenuButton(TEXT("계속"), OnResume, &FirstButton)
 		];
 	}
 	if (Mode == EGolmokMenuMode::Pause && OnTitle.IsBound())
@@ -292,4 +305,14 @@ FReply SGolmokMenu::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointe
 {
 	// Clicking the backdrop keeps keyboard focus on the menu (otherwise Esc / Enter stop working).
 	return FReply::Handled().SetUserFocus(SharedThis(this), EFocusCause::Mouse);
+}
+
+FReply SGolmokMenu::OnFocusReceived(const FGeometry& MyGeometry, const FFocusEvent& InFocusEvent)
+{
+	// QA14-B: focus goes on to the first button, so the D-pad and the arrow keys walk the menu from there.
+	if (FirstButton.IsValid())
+	{
+		return FReply::Handled().SetUserFocus(FirstButton.ToSharedRef(), EFocusCause::Navigation);
+	}
+	return FReply::Unhandled();
 }
