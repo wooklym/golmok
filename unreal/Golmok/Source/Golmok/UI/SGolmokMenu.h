@@ -63,6 +63,10 @@ private:
 	bool bConfirmNewGame = false;
 	FText NewGameLabel() const;
 	void PressNewGame();
+	// QA20: the credits take the place of the control hints while shown
+	bool bShowCredits = false;
+	FText HintOrCredits() const;
+	void ToggleCredits();
 	FSimpleDelegate OnResume;
 	FSimpleDelegate OnQuit;
 	// QA2-G
