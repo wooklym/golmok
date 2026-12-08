@@ -12,6 +12,14 @@ DISCOVERIES = REPO / "unreal" / "Golmok" / "Config" / "Golmok" / "discoveries.js
 PURE = ("shop_parts", "light_points", "sign_code")
 
 
+def test_poster_parts_use_the_poster_colors():
+    """QA21-E: Poster_0·1·2 의 color 는 차례로 poster_0·poster_1·poster_2 (포스터 아틀라스 칸)."""
+    ns = _load_pure()
+    parts = ns["shop_parts"](0.0, 0.0, 0.0)
+    by_label = {p["label"]: p for p in parts}
+    assert [by_label[f"Poster_{i}"]["color"] for i in range(3)] == ["poster_0", "poster_1", "poster_2"]
+
+
 def _load_pure():
     tree = ast.parse(SHOP.read_text(encoding="utf-8"))
     wanted = []

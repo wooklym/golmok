@@ -78,6 +78,21 @@ float2 cell = float2(Col, Row);
 float2 uv = (cell + frac(UV) * 0.94 + 0.03) / float2(COLS, ROWS);
 return Texture2DSample(Tex, TexSampler, uv).rgb;
 """
+# QA21-E: the three west-wall posters carry one panel of the poster atlas (QA21-D, three panels side by side).
+POSTER_ATLAS_PNG = "Golmok/Signs/poster_atlas.png"  # under Content
+POSTER_ATLAS = "/Game/Golmok/Materials/T_PosterAtlas"
+POSTER_MATERIAL = "/Game/Golmok/Materials/Props/M_ShopPoster"
+POSTERS = ("poster_0", "poster_1", "poster_2")
+COLORS = {
+    **COLORS,
+    "poster_0": (0.8, 0.3, 0.25),  # the flat colours when the poster atlas is missing
+    "poster_1": (0.5, 0.7, 0.85),
+    "poster_2": (0.9, 0.8, 0.3),
+}
+POSTER_HLSL = """
+float2 uv = float2((Col + frac(UV.x)) / 3.0, frac(UV.y));
+return Texture2DSample(Tex, TexSampler, uv).rgb;
+"""
 # QA7-F: what stands on a shelf board: (shape, width, depth, height) in cm - bottles, cup noodles, bags, boxes, tins.
 GOODS_KINDS = (
     ("cyl", 7.0, 7.0, 22.0),
@@ -159,7 +174,7 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     box("Dado_E", 883.0, 350.0, f + 45.0, 2.0, 660.0, 90.0, "dado", collide=False)
     box("DadoRail_E", 882.5, 350.0, f + 93.0, 3.0, 660.0, 6.0, "wood", collide=False)
     # (b) three posters with a head band, west wall
-    poster_colors = ("g_red", "g_yellow", "g_blue")
+    poster_colors = POSTERS
     for i, ply in enumerate((120.0, 250.0, 380.0)):
         box(f"Poster_{i}", 16.5, ply, f + 170.0, 1.0, 60.0, 84.0, poster_colors[i], collide=False)
         box(f"PosterHead_{i}", 17.1, ply, f + 205.0, 1.0, 60.0, 14.0, "cream", collide=False)
@@ -325,6 +340,57 @@ def _goods_material():
     return mat
 
 
+def _poster_material():
+    """M_ShopPoster: one of three panels (scalar Col) of the poster atlas.  None without the PNG."""
+    eal = unreal.EditorAssetLibrary
+    png = os.path.join(unreal.Paths.project_content_dir(), POSTER_ATLAS_PNG)
+    if not os.path.isfile(png):
+        unreal.log_warning(f"corner_shop: {png} missing - posters in flat colours")
+        return None
+    from . import materials
+
+    folder, name = POSTER_ATLAS.rsplit("/", 1)
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", png)
+    task.set_editor_property("destination_path", folder)
+    task.set_editor_property("destination_name", name)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    atlas = eal.load_asset(POSTER_ATLAS)
+    if atlas is None:
+        unreal.log_warning(f"corner_shop: import of {png} failed - posters in flat colours")
+        return None
+    mel = unreal.MaterialEditingLibrary
+    if eal.does_asset_exist(POSTER_MATERIAL):
+        mat = eal.load_asset(POSTER_MATERIAL)
+        mel.delete_all_material_expressions(mat)
+    else:
+        folder, name = POSTER_MATERIAL.rsplit("/", 1)
+        mat = unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+            name, folder, unreal.Material, unreal.MaterialFactoryNew()
+        )
+    uv = mel.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0)
+    tex = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -700, 160)
+    tex.set_editor_property("texture", atlas)
+    tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    col = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -700, 320)
+    col.set_editor_property("parameter_name", "Col")
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -400, 0)
+    custom.set_editor_property("code", POSTER_HLSL)
+    custom.set_editor_property("description", "GolmokShopPoster")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    custom.set_editor_property("inputs", [materials._custom_input(n) for n in ("UV", "Tex", "Col")])
+    mel.connect_material_expressions(uv, "", custom, "UV")
+    mel.connect_material_expressions(tex, "", custom, "Tex")
+    mel.connect_material_expressions(col, "", custom, "Col")
+    mel.connect_material_property(custom, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.recompile_material(mat)
+    eal.save_loaded_asset(mat)
+    return mat
+
+
 def _materials():
     """One material instance per colour under /Game/Golmok/Materials/Props (created once), plus the lamp glow."""
     base = unreal.EditorAssetLibrary.load_asset(BASIC_MATERIAL)
@@ -361,6 +427,17 @@ def _materials():
             mel.set_material_instance_parent(out[name], goods)
             mel.set_material_instance_scalar_parameter_value(out[name], "Col", float(i % GOODS_COLS))
             mel.set_material_instance_scalar_parameter_value(out[name], "Row", float(i // GOODS_COLS))
+            unreal.EditorAssetLibrary.save_loaded_asset(out[name])
+    try:  # QA21-E: the posters carry the poster atlas
+        posters = _poster_material()
+    except Exception as exc:  # noqa: BLE001 - posters in flat colours are better than no shop
+        unreal.log_warning(f"corner_shop: poster material failed: {exc}")
+        posters = None
+    if posters is not None:
+        for i, name in enumerate(POSTERS):
+            mel = unreal.MaterialEditingLibrary
+            mel.set_material_instance_parent(out[name], posters)
+            mel.set_material_instance_scalar_parameter_value(out[name], "Col", float(i))
             unreal.EditorAssetLibrary.save_loaded_asset(out[name])
     try:
         sign = _sign_material()
