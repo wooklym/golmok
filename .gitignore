@@ -51,6 +51,7 @@ unreal/Golmok/Content/Golmok/Materials/M_GolmokRainScreen*
 unreal/Golmok/Content/Golmok/Materials/M_GolmokLampGlow*
 unreal/Golmok/Content/Golmok/Materials/MI_GolmokClouds*
 unreal/Golmok/Content/Golmok/Materials/T_SignAtlas*
+unreal/Golmok/Content/Golmok/Materials/T_GoodsAtlas*
 unreal/Golmok/Content/Golmok/Textures/T_CC0_*
 # QA10-B: models that golmok.ph_models imports from Content/Golmok/Props/src/*.glb
 unreal/Golmok/Content/Golmok/Props/PH/
