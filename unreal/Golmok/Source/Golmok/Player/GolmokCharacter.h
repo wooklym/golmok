@@ -91,4 +91,8 @@ public:
 	// [QA7-D hook] 메뉴 설정의 시점 감도(1 = 조정한 그대로). UGolmokMenuSubsystem 이 쓴다.
 	float LookSensitivity = 1.f;
 	// [/QA7-D hook]
+	// [QA18 hook] 패드 달리기: L3 을 한 번 누르면 켜지고, 스틱을 놓으면 꺼진다.
+	bool bPadRun = false;
+	void EndMove(const struct FInputActionValue& Value);
+	// [/QA18 hook]
 };

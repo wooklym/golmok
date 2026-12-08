@@ -246,6 +246,9 @@ void AGolmokCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	Input->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	Input->BindAction(RunAction, ETriggerEvent::Started, this, &AGolmokCharacter::StartRun);
 	Input->BindAction(RunAction, ETriggerEvent::Completed, this, &AGolmokCharacter::StopRun);
+	// [QA18 hook]
+	Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &AGolmokCharacter::EndMove);
+	// [/QA18 hook]
 }
 
 void AGolmokCharacter::Move(const FInputActionValue& Value)
@@ -255,6 +258,13 @@ void AGolmokCharacter::Move(const FInputActionValue& Value)
 		return;
 	}
 	const FVector2D Axis = Value.Get<FVector2D>();
+	// [QA18 hook] pad running ends when the stick comes back to the middle
+	if (bPadRun && Axis.SizeSquared() < 0.09f)
+	{
+		bPadRun = false;
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	}
+	// [/QA18 hook]
 	const FRotator YawRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);
 	const FRotationMatrix YawMatrix(YawRotation);
 	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y);
@@ -272,11 +282,26 @@ void AGolmokCharacter::Look(const FInputActionValue& Value)
 
 void AGolmokCharacter::StartRun()
 {
+	// [QA18 hook] pad: one press of the left stick turns running on, the next turns it off
+	const APlayerController* PadPC = Cast<APlayerController>(Controller);
+	if (PadPC && PadPC->IsInputKeyDown(EKeys::Gamepad_LeftThumbstick))
+	{
+		bPadRun = !bPadRun;
+		GetCharacterMovement()->MaxWalkSpeed = bPadRun ? RunSpeed : WalkSpeed;
+		return;
+	}
+	// [/QA18 hook]
 	GetCharacterMovement()->MaxWalkSpeed = RunSpeed;
 }
 
 void AGolmokCharacter::StopRun()
 {
+	// [QA18 hook]
+	if (bPadRun)
+	{
+		return;
+	}
+	// [/QA18 hook]
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
@@ -289,3 +314,14 @@ void AGolmokCharacter::SetMovementSpeeds(float InWalkSpeed, float InRunSpeed)
 	GetCharacterMovement()->MaxWalkSpeed = bWasRunning ? RunSpeed : WalkSpeed;
 }
 // [/WP-18 hook]
+
+// [QA18 hook]
+void AGolmokCharacter::EndMove(const FInputActionValue& Value)
+{
+	if (bPadRun)
+	{
+		bPadRun = false;
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	}
+}
+// [/QA18 hook]
