@@ -1,0 +1,41 @@
+// QA19: Golmok.Feel.Math - the pure parts of UGolmokFeelComponent.
+#include "CoreMinimal.h"
+#include "Misc/AutomationTest.h"
+#include "Player/GolmokFeelComponent.h"
+
+#if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FGolmokFeelMathTest, "Golmok.Feel.Math", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("straight ahead keeps full speed"), UGolmokFeelComponent::TurnScale(0.f), 1.f);
+	TestEqual(TEXT("60 degrees keeps full speed"), UGolmokFeelComponent::TurnScale(60.f), 1.f);
+	TestEqual(TEXT("turning back slows to 0.35"), UGolmokFeelComponent::TurnScale(180.f), 0.35f);
+	TestTrue(TEXT("105 degrees is half way"), FMath::IsNearlyEqual(UGolmokFeelComponent::TurnScale(105.f), 0.675f, 1e-3f));
+	TestEqual(TEXT("left and right are the same"), UGolmokFeelComponent::TurnScale(-120.f), UGolmokFeelComponent::TurnScale(120.f));
+
+	TestTrue(TEXT("angle of a right turn"), FMath::IsNearlyEqual(UGolmokFeelComponent::AngleBetween(FVector2D(1, 0), FVector2D(0, 1)), 90.f, 1e-3f));
+	TestTrue(TEXT("angle of turning back"), FMath::IsNearlyEqual(UGolmokFeelComponent::AngleBetween(FVector2D(1, 0), FVector2D(-3, 0)), 180.f, 1e-3f));
+	TestEqual(TEXT("no input, no angle"), UGolmokFeelComponent::AngleBetween(FVector2D(1, 0), FVector2D::ZeroVector), 0.f);
+
+	TestEqual(TEXT("open street: full boom"), UGolmokFeelComponent::ArmShare(false, false, false), 1.f);
+	TestEqual(TEXT("one wall: full boom"), UGolmokFeelComponent::ArmShare(true, false, false), 1.f);
+	TestEqual(TEXT("two walls: shorter boom"), UGolmokFeelComponent::ArmShare(true, true, false), 0.8f);
+	TestEqual(TEXT("inside: shortest boom"), UGolmokFeelComponent::ArmShare(false, false, true), 0.72f);
+
+	TestEqual(TEXT("room on both sides: stays right"), UGolmokFeelComponent::ShoulderSide(1.f, 170.f, 170.f), 1.f);
+	TestEqual(TEXT("wall on the right, room on the left: goes left"), UGolmokFeelComponent::ShoulderSide(1.f, 170.f, 80.f), -1.f);
+	TestEqual(TEXT("walls on both sides: stays"), UGolmokFeelComponent::ShoulderSide(1.f, 90.f, 80.f), 1.f);
+	TestEqual(TEXT("on the left with room: stays left"), UGolmokFeelComponent::ShoulderSide(-1.f, 170.f, 170.f), -1.f);
+	TestEqual(TEXT("on the left, wall on the left: goes right"), UGolmokFeelComponent::ShoulderSide(-1.f, 70.f, 170.f), 1.f);
+
+	const float Walk = UGolmokFeelComponent::StopSeconds(180.f);
+	const float Run = UGolmokFeelComponent::StopSeconds(500.f);
+	TestTrue(FString::Printf(TEXT("a walk stops in 0.2 to 0.35 s (%.3f)"), Walk), Walk > 0.2f && Walk < 0.35f);
+	TestTrue(FString::Printf(TEXT("a run stops in 0.4 to 0.65 s (%.3f)"), Run), Run > 0.4f && Run < 0.65f);
+	TestEqual(TEXT("standing still stops at once"), UGolmokFeelComponent::StopSeconds(0.f), 0.f);
+	return true;
+}
+
+#endif

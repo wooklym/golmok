@@ -1,0 +1,142 @@
+#include "Player/GolmokFeelComponent.h"
+
+#include "Engine/World.h"
+#include "GameFramework/Character.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "Lighting/GolmokTimeOfDay.h"
+
+UGolmokFeelComponent::UGolmokFeelComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;
+}
+
+float UGolmokFeelComponent::TurnScale(float AngleDegrees)
+{
+	return FMath::GetMappedRangeValueClamped(FVector2f(60.f, 150.f), FVector2f(1.f, 0.35f), FMath::Abs(AngleDegrees));
+}
+
+float UGolmokFeelComponent::AngleBetween(const FVector2D& Facing, const FVector2D& Wanted)
+{
+	if (Facing.SizeSquared() < 1e-6 || Wanted.SizeSquared() < 1e-6)
+	{
+		return 0.f;
+	}
+	const double Dot = FVector2D::DotProduct(Facing.GetSafeNormal(), Wanted.GetSafeNormal());
+	return static_cast<float>(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Dot, -1.0, 1.0))));
+}
+
+float UGolmokFeelComponent::ArmShare(bool bWallLeft, bool bWallRight, bool bInterior)
+{
+	if (bInterior)
+	{
+		return 0.72f;
+	}
+	return bWallLeft && bWallRight ? 0.8f : 1.f;
+}
+
+float UGolmokFeelComponent::ShoulderSide(float Current, float InLeftCm, float InRightCm, float NearCm)
+{
+	const bool bRight = Current >= 0.f;
+	const float Mine = bRight ? InRightCm : InLeftCm;
+	const float Other = bRight ? InLeftCm : InRightCm;
+	if (Mine < NearCm && Other >= Mine + 60.f)
+	{
+		return bRight ? -1.f : 1.f;
+	}
+	return bRight ? 1.f : -1.f;
+}
+
+float UGolmokFeelComponent::StopSeconds(float Speed)
+{
+	// dv/dt = -(k v + b): t = ln((k v + b) / b) / k, with k = friction x braking factor and b = braking.
+	const float K = Friction * BrakingFrictionFactor;
+	return FMath::Loge((K * FMath::Max(Speed, 0.f) + Braking) / Braking) / K;
+}
+
+void UGolmokFeelComponent::BeginPlay()
+{
+	Super::BeginPlay();
+	if (const ACharacter* Character = Cast<ACharacter>(GetOwner()))
+	{
+		if (UCharacterMovementComponent* Movement = Character->GetCharacterMovement())
+		{
+			Movement->MaxAcceleration = Acceleration;
+			Movement->BrakingDecelerationWalking = Braking;
+			Movement->BrakingFrictionFactor = BrakingFrictionFactor;
+			Movement->GroundFriction = Friction;
+			Movement->RotationRate = FRotator(0.f, TurnDegreesPerSecond, 0.f);
+		}
+	}
+	Boom = GetOwner()->FindComponentByClass<USpringArmComponent>();
+	if (Boom)
+	{
+		BaseArm = AppliedArm = Boom->TargetArmLength;
+		BaseOffset = AppliedOffset = Boom->SocketOffset;
+	}
+}
+
+float UGolmokFeelComponent::Probe(const FVector& From, const FVector& Direction) const
+{
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(GolmokFeelProbe), false, GetOwner());
+	if (GetWorld()->LineTraceSingleByChannel(Hit, From, From + Direction * ProbeCm, ECC_Camera, Params))
+	{
+		return Hit.Distance;
+	}
+	return ProbeCm;
+}
+
+void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	const APawn* Pawn = Cast<APawn>(GetOwner());
+	if (!Boom || !Pawn || !Pawn->IsLocallyControlled())
+	{
+		return;
+	}
+	// Someone else (the roster) set the boom since the last tick: that is the new base.
+	if (!FMath::IsNearlyEqual(Boom->TargetArmLength, AppliedArm, 0.01f))
+	{
+		BaseArm = Boom->TargetArmLength;
+	}
+	if (!Boom->SocketOffset.Equals(AppliedOffset, 0.01))
+	{
+		BaseOffset = Boom->SocketOffset;
+	}
+
+	const FRotator View(0.f, Pawn->GetControlRotation().Yaw, 0.f);
+	const FVector Right = FRotationMatrix(View).GetUnitAxis(EAxis::Y);
+	const FVector From = Pawn->GetActorLocation() + FVector(0.f, 0.f, 40.f);
+	LeftCm = Probe(From, -Right);
+	RightCm = Probe(From, Right);
+
+	const AGolmokTimeOfDay* Tod = AGolmokTimeOfDay::Find(GetWorld());
+	const bool bInterior = Tod && Tod->IsInterior();
+	const float WantShare = ArmShare(LeftCm < ProbeCm, RightCm < ProbeCm, bInterior);
+	Share = FMath::FInterpTo(Share, WantShare, DeltaTime, 3.f);
+
+	// The shoulder changes at most once a second, so the view never flickers between the two sides.
+	SideHold = FMath::Max(0.f, SideHold - DeltaTime);
+	if (SideHold <= 0.f)
+	{
+		const float Wanted = ShoulderSide(Side, LeftCm, RightCm);
+		if (Wanted != Side)
+		{
+			Side = Wanted;
+			SideHold = 1.f;
+		}
+	}
+	SideNow = FMath::FInterpTo(SideNow, Side, DeltaTime, 4.f);
+
+	AppliedArm = BaseArm * Share;
+	AppliedOffset = FVector(BaseOffset.X, FMath::Abs(BaseOffset.Y) * SideNow, BaseOffset.Z);
+	Boom->TargetArmLength = AppliedArm;
+	Boom->SocketOffset = AppliedOffset;
+}
+
+FString UGolmokFeelComponent::Describe() const
+{
+	return FString::Printf(TEXT("feel: arm %.0f (x%.2f) shoulder %+.1f walls L %.0f R %.0f"), AppliedArm, Share, SideNow, LeftCm, RightCm);
+}

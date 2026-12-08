@@ -19,6 +19,9 @@
 #include "InputModifiers.h"
 // [QA3-B hook]
 #include "Camera/PlayerCameraManager.h"
+// [QA19 hook]
+#include "Player/GolmokFeelComponent.h"
+// [/QA19 hook]
 
 AGolmokCharacter::AGolmokCharacter()
 {
@@ -68,6 +71,9 @@ AGolmokCharacter::AGolmokCharacter()
 	CameraBoom->bEnableCameraRotationLag = true;
 	CameraBoom->CameraRotationLagSpeed = 16.f;
 	// [/QA3-B hook]
+	// [QA19 hook] how stopping, turning and the camera in narrow places feel
+	CreateDefaultSubobject<UGolmokFeelComponent>(TEXT("Feel"));
+	// [/QA19 hook]
 }
 
 void AGolmokCharacter::PostInitializeComponents()
@@ -267,8 +273,13 @@ void AGolmokCharacter::Move(const FInputActionValue& Value)
 	// [/QA18 hook]
 	const FRotator YawRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);
 	const FRotationMatrix YawMatrix(YawRotation);
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y);
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), Axis.X);
+	// [QA19 hook] a sharp turn slows the feet while the body comes round
+	const FVector Wanted = YawMatrix.GetUnitAxis(EAxis::X) * Axis.Y + YawMatrix.GetUnitAxis(EAxis::Y) * Axis.X;
+	const float Turn = UGolmokFeelComponent::TurnScale(
+		UGolmokFeelComponent::AngleBetween(FVector2D(GetActorForwardVector()), FVector2D(Wanted)));
+	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y * Turn);
+	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), Axis.X * Turn);
+	// [/QA19 hook]
 }
 
 void AGolmokCharacter::Look(const FInputActionValue& Value)

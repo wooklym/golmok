@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "assets": {
+    "outdoor_evening": {
+      "source": "src/outdoor_evening.wav",
+      "asset": "/Game/Golmok/Soundscape/SW_outdoor_evening.SW_outdoor_evening",
+      "title": "Summer Evening Ambience in the Tennessee Suburbs 2 (Freesound)",
+      "author": "RyanKingArt (freesound.org)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://freesound.org/people/RyanKingArt/sounds/702476/",
+      "changes": "Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 40 s from 63 s with a 2 s equal-power loop crossfade; level set to -27 dB RMS.",
+      "verified": "2026-12-08"
+    },
+    "spot_fridge": {
+      "source": "src/spot_fridge.wav",
+      "asset": "/Game/Golmok/Soundscape/SW_spot_fridge.SW_spot_fridge",
+      "title": "Fridge hum, kitchen (2012).wav (Freesound)",
+      "author": "TRP (freesound.org)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://freesound.org/people/TRP/sounds/616830/",
+      "changes": "Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 30 s from 4 s with a 1 s equal-power loop crossfade; level set to -24 dB RMS.",
+      "verified": "2026-12-08"
+    },
+    "spot_aircon": {
+      "source": "src/spot_aircon.wav",
+      "asset": "/Game/Golmok/Soundscape/SW_spot_aircon.SW_spot_aircon",
+      "title": "Underground Air Conditioner Unit (Freesound)",
+      "author": "Ornitorrinco (freesound.org)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://freesound.org/people/Ornitorrinco/sounds/329714/",
+      "changes": "Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 40 s from 18 s with a 2 s equal-power loop crossfade; level set to -24 dB RMS.",
+      "verified": "2026-12-08"
+    },
+    "spot_clock": {
+      "source": "src/spot_clock.wav",
+      "asset": "/Game/Golmok/Soundscape/SW_spot_clock.SW_spot_clock",
+      "title": "clock_ticking_mono.wav (Freesound)",
+      "author": "Greaseball (freesound.org)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://freesound.org/people/Greaseball/sounds/666582/",
+      "changes": "Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 20 s from 8 s with a 0.1 s equal-power loop crossfade; level set to -30 dB RMS.",
+      "verified": "2026-12-08"
+    },
+    "spot_neon": {
+      "source": "src/spot_neon.wav",
+      "asset": "/Game/Golmok/Soundscape/SW_spot_neon.SW_spot_neon",
+      "title": "neon sign buzz hum frizzy mono3.flac (Freesound)",
+      "author": "kyles (freesound.org)",
+      "license": "CC0-1.0",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "source_url": "https://freesound.org/people/kyles/sounds/637729/",
+      "changes": "Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 40 s from 21 s with a 2 s equal-power loop crossfade; level set to -28 dB RMS.",
+      "verified": "2026-12-08"
+    }
+  },
+  "layers": [
+    {
+      "id": "evening",
+      "asset": "outdoor_evening",
+      "presets": ["golden_evening"],
+      "gain": 0.6,
+      "fade_seconds": 3.0,
+      "interior_gain": 0.3
+    }
+  ],
+  "spots": {
+    "fridge": {"asset": "spot_fridge", "gain": 0.7, "inner_cm": 120.0, "outer_cm": 700.0, "where": "interior", "presets": [], "max": 1},
+    "aircon": {"asset": "spot_aircon", "gain": 0.55, "inner_cm": 150.0, "outer_cm": 1100.0, "where": "outdoor", "presets": [], "max": 4},
+    "clock": {"asset": "spot_clock", "gain": 0.8, "inner_cm": 100.0, "outer_cm": 600.0, "where": "outdoor", "presets": [], "max": 3},
+    "neon": {"asset": "spot_neon", "gain": 0.5, "inner_cm": 100.0, "outer_cm": 700.0, "where": "outdoor", "presets": ["golden_evening", "night"], "max": 5}
+  }
+}

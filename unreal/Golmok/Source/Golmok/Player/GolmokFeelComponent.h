@@ -1,0 +1,57 @@
+#pragma once
+#include "Components/ActorComponent.h"
+#include "CoreMinimal.h"
+#include "GolmokFeelComponent.generated.h"
+
+class USpringArmComponent;
+
+/**
+ * QA19: how walking and the camera feel.
+ * Movement: the character takes about a quarter of a second to stop from a walk and half a second from a run
+ * (it used to stop in two frames), and a sharp turn slows the feet down while the body comes round.
+ * Camera: between two close walls and inside a shop the boom shortens; when a wall is close on the camera's
+ * shoulder side the camera moves to the other shoulder. Values set by someone else (the roster) are kept as the base.
+ */
+UCLASS()
+class GOLMOK_API UGolmokFeelComponent : public UActorComponent
+{
+	GENERATED_BODY()
+public:
+	UGolmokFeelComponent();
+	virtual void BeginPlay() override;
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+
+	/** Pure: 1 while the wanted direction is within 60 degrees of where the body faces, down to 0.35 at 150 degrees and more. */
+	static float TurnScale(float AngleDegrees);
+	/** Pure: the angle in degrees between two flat directions (0 when either is too short to tell). */
+	static float AngleBetween(const FVector2D& Facing, const FVector2D& Wanted);
+	/** Pure: boom length as a share of the base length. */
+	static float ArmShare(bool bWallLeft, bool bWallRight, bool bInterior);
+	/**
+	 * Pure: which shoulder the camera sits on (+1 right, -1 left). It changes only when the wall on the current
+	 * side is nearer than NearCm and the other side has at least 60 cm more room.
+	 */
+	static float ShoulderSide(float Current, float LeftCm, float RightCm, float NearCm = 110.f);
+	/** Pure: seconds to stop from Speed with the values BeginPlay sets. */
+	static float StopSeconds(float Speed);
+
+	static constexpr float Acceleration = 900.f;
+	static constexpr float Braking = 500.f;
+	static constexpr float BrakingFrictionFactor = 0.3f;
+	static constexpr float Friction = 8.f;
+	static constexpr float TurnDegreesPerSecond = 420.f;
+	static constexpr float ProbeCm = 170.f;
+
+	float GetArmShare() const { return Share; }
+	float GetShoulder() const { return Side; }
+	FString Describe() const;
+
+private:
+	float Probe(const FVector& From, const FVector& Direction) const;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USpringArmComponent> Boom;
+	float BaseArm = 320.f, AppliedArm = 320.f;
+	FVector BaseOffset = FVector(0.f, 45.f, 2.f), AppliedOffset = FVector(0.f, 45.f, 2.f);
+	float Share = 1.f, Side = 1.f, SideNow = 1.f, SideHold = 0.f, LeftCm = ProbeCm, RightCm = ProbeCm;
+};
