@@ -32,7 +32,7 @@ public:
 
 	/** QA3-C: the level "시작" travels to when the game booted somewhere else; empty = stay. */
 	UPROPERTY(Config)
-	FString StartMap = TEXT("/Game/Golmok/Maps/L_Basemap_Yeonnam");
+	FString StartMap = TEXT("/Game/Golmok/Maps/L_Alley");
 
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;

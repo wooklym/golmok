@@ -193,7 +193,7 @@ void UGolmokDiscoverySubsystem::Tick(float DeltaTime)
 			// QA3-E: the last one in gets the completion toast instead of the spot toast.
 			if (GetTotalCount() > 0 && GetFoundCount() == GetTotalCount())
 			{
-				ShowToast(TEXT("연남동 골목을 모두 걸었다"),
+				ShowToast(TEXT("골목을 모두 걸었다"),
 					FString::Printf(TEXT("발견 %d/%d"), GetFoundCount(), GetTotalCount()), 6.f);
 			}
 		}

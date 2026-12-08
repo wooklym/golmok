@@ -155,7 +155,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 			.Padding(0.f, 4.f, 0.f, 24.f)
 			[
 				SNew(STextBlock)
-					.Text(FText::FromString(TEXT("연남동 산책")))
+					.Text(FText::FromString(TEXT("골목 산책")))
 					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 20))
 			];
 

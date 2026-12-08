@@ -1,0 +1,658 @@
+"""The fictional alley of the game, built from a CC0 modular kit (QA15).
+
+The owner decided on 2026-12-08 that the alley does not have to reproduce the real place, so the level
+/Game/Golmok/Maps/L_Alley is a made-up lane: real window, door, brick and cornice geometry from the
+Quaternius "Downtown City MegaKit [Standard]" (CC0 1.0, see Content/Golmok/Kit/ATTRIBUTION.md) set along
+the walk path of Config/Golmok/discoveries.json, so every discovery spot, look point and the corner shop
+keep their coordinates.  The kit itself is not in git: tools/ue/add-kit.sh checks the zip's sha256,
+unpacks it and calls run() here, which imports the meshes into /Game/GolmokLocal/Kit/Downtown (local,
+always cooked), makes the materials and builds the level.
+
+The pure functions (simplify, offset, chunks, in_opening) are tested without the editor in
+tools/tests/test_kit_alley.py.
+"""
+
+import hashlib
+import math
+import os
+import random
+import traceback
+
+import unreal
+
+ZIP_NAME = "Downtown City MegaKit[Standard].zip"
+ZIP_BYTES = 234753092
+ZIP_SHA256 = "5b1a945576d54cdbb4ccc9c3d52711e6d530da74c74c586407ecc28b165335da"
+KIT_PAGE = "https://quaternius.itch.io/downtown-city-megakit"
+FBX_FOLDER = os.path.join("Exports", "FBX (Unreal Engine)")
+TEX_FOLDER = "Textures"
+ROOT = "/Game/GolmokLocal/Kit/Downtown"
+MESH = ROOT + "/Meshes"
+TEX = ROOT + "/Tex"
+MAT = ROOT + "/Mat"
+LEVEL = "/Game/Golmok/Maps/L_Alley"
+TAG = "GolmokKit"
+HALF = 300.0  # half the lane width (cm): a 6 m lane
+SEED = 20261208
+GROUND_TINT = (0.24, 0.24, 0.255)
+_src = {"tex": ""}  # where the unpacked kit's Textures folder is; set by run()
+
+
+def say(*a):
+    unreal.log("kit_alley: " + " ".join(str(x) for x in a))
+
+
+# ---------------------------------------------------------------- pure geometry
+def simplify(points, tol):
+    """Douglas-Peucker."""
+    if len(points) < 3:
+        return list(points)
+    (ax, ay), (bx, by) = points[0], points[-1]
+    length = math.hypot(bx - ax, by - ay) or 1.0
+    worst, at = 0.0, 0
+    for i in range(1, len(points) - 1):
+        px, py = points[i]
+        d = abs((bx - ax) * (ay - py) - (ax - px) * (by - ay)) / length
+        if d > worst:
+            worst, at = d, i
+    if worst <= tol:
+        return [points[0], points[-1]]
+    return simplify(points[: at + 1], tol)[:-1] + simplify(points[at:], tol)
+
+
+def offset(points, h):
+    """The polyline moved h to the left (mitre joints)."""
+    out = []
+    n = len(points)
+    for i in range(n):
+        dirs = []
+        if i > 0:
+            dirs.append((points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]))
+        if i < n - 1:
+            dirs.append((points[i + 1][0] - points[i][0], points[i + 1][1] - points[i][1]))
+        norms = []
+        for dx, dy in dirs:
+            ln = math.hypot(dx, dy)
+            norms.append((-dy / ln, dx / ln))
+        if len(norms) == 1:
+            nx, ny = norms[0]
+            out.append((points[i][0] + nx * h, points[i][1] + ny * h))
+        else:
+            mx, my = norms[0][0] + norms[1][0], norms[0][1] + norms[1][1]
+            ml = math.hypot(mx, my)
+            mx, my = mx / ml, my / ml
+            cos_half = mx * norms[0][0] + my * norms[0][1]
+            out.append((points[i][0] + mx * h / cos_half, points[i][1] + my * h / cos_half))
+    return out
+
+
+def chunks(n, rng):
+    """Split n modules into buildings of 3-6 modules (a short run stays whole)."""
+    out = []
+    while n > 0:
+        if n <= 6:
+            out.append(n)
+            break
+        size = rng.choice([3, 4, 4, 5, 5, 6])
+        if n - size < 3:
+            size = n - 3
+        out.append(size)
+        n -= size
+    return out
+
+
+# ---------------------------------------------------------------- materials
+# name: (base, orm, normal, tint, kind)
+MATS = {
+    "MI_Asphalt": ("T_Concrete_Asphalt_BaseColor", "T_Concrete_ORM", "T_Concrete_Normal", (0.38, 0.38, 0.4), "pbr"),
+    "MI_Concrete": ("T_Concrete_BaseColor", "T_Concrete_ORM", "T_Concrete_Normal", (1, 1, 1), "pbr"),
+    "MI_Dirt": ("T_Dirt_BaseColor", "T_Dirt_ORM", None, (1, 1, 1), "pbr"),
+    "MI_InteriorFloor": ("T_MarbleFloor_BaseColor", "T_MarbleFloor_ORM", "T_MarbleFloor_Normal", (1, 1, 1), "pbr"),
+    "MI_InteriorRoof": ("T_Concrete_BaseColor", "T_Concrete_ORM", "T_Concrete_Normal", (1, 1, 1), "pbr"),
+    "MI_InteriorWall": ("T_Concrete_BaseColor", "T_Concrete_ORM", "T_Concrete_Normal", (0.25, 0.25, 0.25), "pbr"),
+    "MI_Ornaments": ("T_Ornaments_BaseColor", "T_Ornaments_ORM", "T_Ornaments_Normal", (1, 1, 1), "pbr"),
+    "MI_RedBrick": ("T_RedBrick_BaseColor", "T_RedBrick_ORM", "T_RedBrick_Normal", (1, 1, 1), "pbr"),
+    "MI_RedBrick_Pale": ("T_RedBrick_BaseColor", "T_RedBrick_ORM", "T_RedBrick_Normal", (1.5, 1.35, 1.2), "pbr"),
+    "MI_Roof_Slate": ("T_RoofSlate_BaseColor", "T_RoofSlate_ORM", "T_RoofSlate_Normal", (1, 1, 1), "pbr"),
+    "MI_Trim": ("T_Trim_BaseColor", "T_Trim_ORM", "T_Trim_Normal", (1, 1, 1), "pbr"),
+    "MI_Trim_Dark": ("T_Trim_BaseColor", "T_Trim_ORM", "T_Trim_Normal", (0.22, 0.22, 0.24), "pbr"),
+    "MI_Trim_Green": ("T_Trim_BaseColor", "T_Trim_ORM", "T_Trim_Normal", (0.3, 0.5, 0.38), "pbr"),
+    "MI_Trim_MetalConcrete": ("T_MetalConcrete_BaseColor", "T_MetalConcrete_ORM", "T_MetalConcrete_Normal", (1, 1, 1), "pbr"),
+    "MI_StreetDecals": ("T_Street_Decals", None, None, (1, 1, 1), "decal"),
+    "MI_Glass": (None, None, None, (0.02, 0.025, 0.03), "glass"),
+    "MI_FakeInterior": ("T_lit_interior_1", None, None, (1, 1, 1), "room"),
+    "MI_FakeInterior_1": ("T_lit_interior_1", None, None, (1, 1, 1), "room"),
+    "MI_FakeInterior_2": ("T_lit_interior_2", None, None, (1, 1, 1), "room"),
+    "MI_FakeInterior_3": ("T_lit_interior_1", None, None, (1, 1, 1), "room"),
+    "MI_FakeInterior_4": ("T_dark_interior", None, None, (1, 1, 1), "room"),
+}
+# variants of a slot: name -> tint (a material instance each)
+BRICK_TINTS = {"red": (1, 1, 1), "brown": (0.78, 0.64, 0.52), "dark": (0.5, 0.45, 0.45), "cream": (1.7, 1.55, 1.3),
+               "grey": (1.05, 1.15, 1.25), "ochre": (1.5, 1.2, 0.75)}
+FRAME_TINTS = {"green": (0.3, 0.5, 0.38), "navy": (0.2, 0.27, 0.5), "wine": (0.5, 0.17, 0.18), "mustard": (0.75, 0.55, 0.16),
+               "teal": (0.16, 0.45, 0.48), "black": (0.12, 0.12, 0.13), "white": (1.1, 1.08, 1.0)}
+SIGN_BG = [(0.07, 0.25, 0.17), (0.55, 0.09, 0.08), (0.08, 0.16, 0.4), (0.75, 0.6, 0.12), (0.9, 0.88, 0.8), (0.1, 0.1, 0.11),
+           (0.85, 0.4, 0.1), (0.15, 0.4, 0.42)]
+
+
+def texture(name):
+    path = f"{TEX}/{name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.EditorAssetLibrary.load_asset(path)
+    src = None
+    for folder in (os.path.join(_src['tex'], "Unreal-Normals"), _src['tex']):
+        for ext in (".png", ".jpg"):
+            cand = os.path.join(folder, name + ext)
+            if src is None and os.path.isfile(cand):
+                src = cand
+    if src is None:
+        say("no texture", name)
+        return None
+    t = unreal.AssetImportTask()
+    t.set_editor_property("filename", src)
+    t.set_editor_property("destination_path", TEX)
+    t.set_editor_property("destination_name", name)
+    t.set_editor_property("automated", True)
+    t.set_editor_property("replace_existing", True)
+    t.set_editor_property("save", True)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
+    tex = unreal.EditorAssetLibrary.load_asset(path)
+    if name.endswith("_ORM"):
+        tex.set_editor_property("srgb", False)
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+    if name.endswith("_Normal"):
+        tex.set_editor_property("srgb", False)
+        tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+    unreal.EditorAssetLibrary.save_loaded_asset(tex)
+    return tex
+
+
+def sample(mat, tex, x, y, kind, uv=None):
+    node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionTextureSample, x, y)
+    node.set_editor_property("texture", tex)
+    node.set_editor_property("sampler_type", kind)
+    if uv is not None:
+        unreal.MaterialEditingLibrary.connect_material_expressions(uv, "", node, "UVs")
+    return node
+
+
+def const3(mat, rgb, x, y):
+    node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, x, y)
+    node.set_editor_property("constant", unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+    return node
+
+
+def const1(mat, v, x, y):
+    node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionConstant, x, y)
+    node.set_editor_property("r", v)
+    return node
+
+
+def new_material(mname):
+    path = f"{MAT}/{mname}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        mat = unreal.EditorAssetLibrary.load_asset(path)
+        unreal.MaterialEditingLibrary.delete_all_material_expressions(mat)
+        return mat
+    return unreal.AssetToolsHelpers.get_asset_tools().create_asset(mname, MAT, unreal.Material, unreal.MaterialFactoryNew())
+
+
+def material(name, world_uv=False, mname=None):
+    base, orm, normal, tint, kind = MATS[name]
+    mat = new_material(mname or "M_Kit_" + name[3:])
+    MP = unreal.MaterialProperty
+    S = unreal.MaterialSamplerType
+    if kind == "glass":
+        mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        mat.set_editor_property("translucency_lighting_mode", unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+        unreal.MaterialEditingLibrary.connect_material_property(const3(mat, tint, -300, 0), "", MP.MP_BASE_COLOR)
+        unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.42, -300, 150), "", MP.MP_OPACITY)
+        unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.06, -300, 250), "", MP.MP_ROUGHNESS)
+        unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 1.0, -300, 350), "", MP.MP_SPECULAR)
+    else:
+        uv = None
+        if world_uv:  # the ground: one texture repeat every 6 m of world XY
+            wp = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -1200, 0)
+            mask = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -1050, 0)
+            mask.set_editor_property("r", True)
+            mask.set_editor_property("g", True)
+            mask.set_editor_property("b", False)
+            mask.set_editor_property("a", False)
+            unreal.MaterialEditingLibrary.connect_material_expressions(wp, "", mask, "")
+            uv = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionDivide, -900, 0)
+            uv.set_editor_property("const_b", 600.0)
+            unreal.MaterialEditingLibrary.connect_material_expressions(mask, "", uv, "A")
+        col = sample(mat, texture(base), -600, 0, S.SAMPLERTYPE_COLOR, uv)
+        mul = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, 0)
+        tint_node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -600, 250)
+        tint_node.set_editor_property("parameter_name", "Tint")
+        tint_node.set_editor_property("default_value", unreal.LinearColor(tint[0], tint[1], tint[2], 1.0))
+        unreal.MaterialEditingLibrary.connect_material_expressions(col, "RGB", mul, "A")
+        unreal.MaterialEditingLibrary.connect_material_expressions(tint_node, "RGB", mul, "B")
+        unreal.MaterialEditingLibrary.connect_material_property(mul, "", MP.MP_BASE_COLOR)
+        if kind == "decal":
+            mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+            unreal.MaterialEditingLibrary.connect_material_property(col, "A", MP.MP_OPACITY_MASK)
+            unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.7, -300, 300), "", MP.MP_ROUGHNESS)
+        elif kind == "room":
+            em = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, 300)
+            glow = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -600, 400)
+            glow.set_editor_property("parameter_name", "Glow")
+            glow.set_editor_property("default_value", 0.3)
+            unreal.MaterialEditingLibrary.connect_material_expressions(col, "RGB", em, "A")
+            unreal.MaterialEditingLibrary.connect_material_expressions(glow, "", em, "B")
+            unreal.MaterialEditingLibrary.connect_material_property(em, "", MP.MP_EMISSIVE_COLOR)
+            unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.9, -300, 500), "", MP.MP_ROUGHNESS)
+        else:
+            if orm:
+                o = sample(mat, texture(orm), -600, 500, S.SAMPLERTYPE_MASKS, uv)
+                unreal.MaterialEditingLibrary.connect_material_property(o, "R", MP.MP_AMBIENT_OCCLUSION)
+                unreal.MaterialEditingLibrary.connect_material_property(o, "G", MP.MP_ROUGHNESS)
+                unreal.MaterialEditingLibrary.connect_material_property(o, "B", MP.MP_METALLIC)
+            if normal:
+                n = sample(mat, texture(normal), -600, 800, S.SAMPLERTYPE_NORMAL, uv)
+                unreal.MaterialEditingLibrary.connect_material_property(n, "RGB", MP.MP_NORMAL)
+    unreal.MaterialEditingLibrary.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
+
+
+def instance(name, parent, tint=None, scalars=None, vectors=None):
+    path = f"{MAT}/{name}"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        mi = unreal.EditorAssetLibrary.load_asset(path)
+    else:
+        mi = unreal.AssetToolsHelpers.get_asset_tools().create_asset(name, MAT, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    unreal.MaterialEditingLibrary.set_material_instance_parent(mi, parent)
+    if tint is not None:
+        unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(mi, "Tint", unreal.LinearColor(tint[0], tint[1], tint[2], 1.0))
+    for k, v in (scalars or {}).items():
+        unreal.MaterialEditingLibrary.set_material_instance_scalar_parameter_value(mi, k, v)
+    for k, v in (vectors or {}).items():
+        unreal.MaterialEditingLibrary.set_material_instance_vector_parameter_value(mi, k, unreal.LinearColor(v[0], v[1], v[2], 1.0))
+    unreal.EditorAssetLibrary.save_loaded_asset(mi)
+    return mi
+
+
+SIGN_HLSL = """
+float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
+float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
+return lerp(Bg, ink, a);
+"""
+
+
+def sign_parent():
+    from golmok import materials as gm
+
+    atlas = "/Game/Golmok/Materials/T_SignAtlas"
+    if not unreal.EditorAssetLibrary.does_asset_exist(atlas):
+        say("no sign atlas")
+        return None
+    mat = new_material("M_Kit_Sign")
+    uv = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -700, 0)
+    tex = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionTextureObject, -700, 160)
+    tex.set_editor_property("texture", unreal.EditorAssetLibrary.load_asset(atlas))
+    tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    row = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -700, 320)
+    row.set_editor_property("parameter_name", "Row")
+    bg = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -700, 420)
+    bg.set_editor_property("parameter_name", "Bg")
+    bg.set_editor_property("default_value", unreal.LinearColor(0.07, 0.25, 0.17, 1.0))
+    custom = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionCustom, -400, 0)
+    custom.set_editor_property("code", SIGN_HLSL)
+    custom.set_editor_property("description", "GolmokKitSign")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT3)
+    custom.set_editor_property("inputs", [gm._custom_input(n) for n in ("UV", "Tex", "Row", "Bg")])
+    unreal.MaterialEditingLibrary.connect_material_expressions(uv, "", custom, "UV")
+    unreal.MaterialEditingLibrary.connect_material_expressions(tex, "", custom, "Tex")
+    unreal.MaterialEditingLibrary.connect_material_expressions(row, "", custom, "Row")
+    unreal.MaterialEditingLibrary.connect_material_expressions(bg, "RGB", custom, "Bg")
+    glow = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -150, 160)
+    glow.set_editor_property("const_b", 0.006)
+    unreal.MaterialEditingLibrary.connect_material_expressions(custom, "", glow, "A")
+    unreal.MaterialEditingLibrary.connect_material_property(custom, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    unreal.MaterialEditingLibrary.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    unreal.MaterialEditingLibrary.connect_material_property(const1(mat, 0.6, -150, 320), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    unreal.MaterialEditingLibrary.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
+
+
+def prepare_assets():
+    mats = {name: material(name) for name in MATS}
+    n = 0
+    for p in unreal.EditorAssetLibrary.list_assets(MESH, recursive=False):
+        a = unreal.EditorAssetLibrary.load_asset(p)
+        if not isinstance(a, unreal.StaticMesh):
+            continue
+        for i, sm in enumerate(a.static_materials):
+            m = mats.get(str(sm.material_slot_name))
+            if m:
+                a.set_material(i, m)
+        body = a.get_editor_property("body_setup")
+        if body:
+            body.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        unreal.EditorAssetLibrary.save_loaded_asset(a)
+        n += 1
+    material("MI_Asphalt", world_uv=True, mname="M_Kit_Ground")
+    for k, tint in BRICK_TINTS.items():
+        instance(f"MI_Kit_Brick_{k}", mats["MI_RedBrick"], tint)
+    for k, tint in FRAME_TINTS.items():
+        instance(f"MI_Kit_Frame_{k}", mats["MI_Trim"], tint)
+    parent = sign_parent()
+    if parent:
+        for row in range(16):
+            for c, bg in enumerate(SIGN_BG):
+                instance(f"MI_Kit_Sign_{row:02d}_{c}", parent, scalars={"Row": float(row)}, vectors={"Bg": bg})
+    say("assets ready", n)
+
+
+# ---------------------------------------------------------------- level
+STYLES = {
+    "brick": {"ground": ["Trim_FirstFloor_Window_001", "Trim_FirstFloor_Window_001", "Trim_FirstFloor_Wall"], "door": "DoorFrame_Trim",
+              "upper": ["Brick_Window_Trim", "Brick_Window_Trim_Single", "Brick_Window_Trim_Single", "Brick_Plain_3"],
+              "cornice": "Cornice_Trim", "side": "Brick_Plain_3"},
+    "pale": {"ground": ["Trim_Window", "Trim_Plain_3", "Trim_Window"], "door": "DoorFrame_Trim",
+             "upper": ["Brick_Window_Square_Single", "Brick_Window_Square_Single", "Brick_TopTrim"],
+             "cornice": "Cornice_Brick", "side": "Brick_Plain_3"},
+    "metal": {"ground": ["Metal_FirstFloor_Window", "Metal_FirstFloor_Window", "Metal_FirstFloor_Wall"], "door": "DoorFrame_Metal_Single",
+              "upper": ["Metal_Window_Half", "Metal_FullWindow", "Metal_Window_Half", "Metal_Plain_3"],
+              "cornice": "Cornice_Metal", "side": "Metal_Plain_3"},
+}
+count = {"n": 0, "lights": 0, "signs": 0}
+cache = {}
+
+
+def asset(path):
+    if path not in cache:
+        cache[path] = unreal.EditorAssetLibrary.load_asset(path)
+    return cache[path]
+
+
+def put(eas, name, x, y, z, yaw, folder, sx=1.0, over=None):
+    mesh = asset(f"{MESH}/{name}")
+    if mesh is None:
+        say("missing mesh", name)
+        return None
+    actor = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+    comp = actor.static_mesh_component
+    comp.set_static_mesh(mesh)
+    if sx != 1.0:
+        actor.set_actor_scale3d(unreal.Vector(sx, 1.0, 1.0))
+    if over:
+        for i, sm in enumerate(mesh.static_materials):
+            m = over.get(str(sm.material_slot_name))
+            if m:
+                comp.set_material(i, m)
+    actor.set_folder_path(folder)
+    actor.set_actor_label(f"{name}_{count['n']:04d}")
+    actor.set_editor_property("tags", [unreal.Name(TAG)])
+    count["n"] += 1
+    return actor
+
+
+def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None):
+    """A building whose facade starts at (ox, oy) and runs `modules` pieces of 200 * sx cm along the local +X of yaw;
+    the front is local +Y.  Returns its number of floors."""
+    style = style or rng.choice(["brick", "brick", "pale", "pale", "metal"])
+    floors = floors or rng.choice([2, 3, 3, 3, 4, 4, 5])
+    st = STYLES[style]
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    folder = f"Kit/{label}"
+    step = 200.0 * sx
+    brick = asset(f"{MAT}/MI_Kit_Brick_{rng.choice(list(BRICK_TINTS))}")
+    frame = asset(f"{MAT}/MI_Kit_Frame_{rng.choice(list(FRAME_TINTS))}")
+    over = {"MI_RedBrick": brick, "MI_RedBrick_Pale": brick, "MI_Trim_Green": frame}
+    if style == "metal":
+        over["MI_Trim_Dark"] = frame
+    over["MI_FakeInterior"] = asset(f"{MAT}/M_Kit_FakeInterior{rng.choice(['', '_1', '_2', '_4', '_2'])}")
+
+    def at(lx, ly):
+        return ox + c * lx - s * ly, oy + s * lx + c * ly
+
+    door = rng.randrange(modules)
+    for m in range(modules):
+        lx = step * (m + 0.5)
+        x, y = at(lx, 0.0)
+        put(eas, st["door"] if m == door else rng.choice(st["ground"]), x, y, 0.0, yaw, folder, sx, over)
+        if m == door:
+            dx, dy = at(lx + 50.0 * sx, -10.0)
+            put(eas, rng.choice(["Door_2", "Door_3"]) if style == "metal" else "Door_1", dx, dy, 0.0, yaw, folder, sx, over)
+            lx2, ly2 = at(lx, 60.0)  # a warm light over the door
+            lamp = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(lx2, ly2, 265.0), unreal.Rotator(0, 0, 0))
+            lc = lamp.point_light_component
+            lc.set_mobility(unreal.ComponentMobility.MOVABLE)
+            lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+            lc.set_intensity(2.5)
+            lc.set_light_color(unreal.LinearColor(1.0, 0.78, 0.55, 1.0))
+            lc.set_attenuation_radius(650.0)
+            lc.set_cast_shadows(False)
+            lamp.set_folder_path(folder)
+            lamp.set_actor_label(f"DoorLight_{count['lights']:03d}")
+            lamp.set_editor_property("tags", [unreal.Name(TAG)])
+            count["lights"] += 1
+        for f in range(1, floors):
+            put(eas, rng.choice(st["upper"]), x, y, 300.0 * f, yaw, folder, sx, over)
+        part = "L" if m == 0 else ("R" if m == modules - 1 else "Center")
+        put(eas, f"{st['cornice']}_{part}", x, y, 300.0 * floors, yaw, folder, sx, over)
+    if shop and rng.random() < 0.75 and unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/MI_Kit_Sign_00_0"):
+        row = int(hashlib.sha256(f"{label}".encode()).hexdigest(), 16) % 16
+        mat = asset(f"{MAT}/MI_Kit_Sign_{row:02d}_{rng.randrange(len(SIGN_BG))}")
+        width = min(modules, 2) * step - 30.0
+        centre = min(max(step * (door + 0.5), width / 2.0 + 15.0), step * modules - width / 2.0 - 15.0)
+        x, y = at(centre, 9.0)
+        board = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x, y, 318.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw + 180.0))
+        board.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        board.set_actor_scale3d(unreal.Vector(width / 100.0, 0.1, 0.46))
+        board.static_mesh_component.set_material(0, mat)
+        board.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        board.set_folder_path(folder)
+        board.set_actor_label(f"Sign_{count['signs']:03d}")
+        board.set_editor_property("tags", [unreal.Name(TAG)])
+        count["signs"] += 1
+    # a solid dark core behind the facade: no light or view passes through the windows from the open back
+    cx, cy = at(step * modules / 2.0, -410.0)
+    core = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, 150.0 * floors), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
+    core.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+    core.set_actor_scale3d(unreal.Vector(step * modules / 100.0 - 0.1, 7.6, 3.0 * floors - 0.1))
+    core.static_mesh_component.set_material(0, asset(f"{MAT}/MI_Kit_Core"))
+    core.set_folder_path(folder)
+    core.set_actor_label(f"Core_{label}")
+    core.set_editor_property("tags", [unreal.Name(TAG)])
+    depth = 4  # side walls and roof, 8 m back
+    for f in range(floors):
+        for d in range(depth):
+            for end, side_yaw in ((0.0, yaw + 90.0), (step * modules, yaw - 90.0)):
+                x, y = at(end, -100.0 - 200.0 * d)
+                put(eas, st["side"], x, y, 300.0 * f, side_yaw, folder, 1.0, over)
+    for m in range(0, modules, 2):
+        for d in range(0, depth, 2):
+            x, y = at(step * (m + 1.0), -200.0 - 200.0 * d)
+            put(eas, "Roof_4x4", x, y, 300.0 * floors + 20.0, yaw, folder, sx)
+    return floors
+
+
+def in_opening(x, y, openings):
+    for kind, a, b, c, d in openings:
+        if kind == "rect" and a <= x <= c and b <= y <= d:
+            return True
+        if kind == "circle" and math.hypot(x - a, y - b) <= c:
+            return True
+    return False
+
+
+def facade_line(eas, rng, ax, ay, bx, by, yaw, openings, label):
+    """Buildings from (ax, ay) to (bx, by); their fronts are local +Y of yaw (local +X runs a -> b)."""
+    length = math.hypot(bx - ax, by - ay)
+    n = max(1, int(round(length / 200.0)))
+    sx = length / (200.0 * n)
+    ux, uy = (bx - ax) / length, (by - ay) / length
+    free = [not in_opening(ax + ux * 200.0 * sx * (k + 0.5), ay + uy * 200.0 * sx * (k + 0.5), openings) for k in range(n)]
+    k = 0
+    b = 0
+    ends = []
+    while k < n:
+        if not free[k]:
+            k += 1
+            continue
+        run = k
+        while run < n and free[run]:
+            run += 1
+        for size in chunks(run - k, rng):
+            floors = building(eas, rng, ax + ux * 200.0 * sx * k, ay + uy * 200.0 * sx * k, yaw, size, sx, f"{label}_{b:02d}")
+            ends.append(floors)
+            k += size
+            b += 1
+    return ends
+
+
+def build_level(level=LEVEL):
+    from golmok import alley_decals, alley_props, basemap_import, corner_shop, night_light, rain_screen, setup_dev_level, sky_clouds
+
+    instance("MI_Kit_Core", asset(f"{MAT}/M_Kit_Trim"), (0.012, 0.012, 0.014))
+    basemap_import._open_level(level)
+    count.update(n=0, lights=0, signs=0)
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    if not any(isinstance(x, unreal.SkyLight) for x in eas.get_all_level_actors()):
+        setup_dev_level._build_lighting()
+    night_light.ensure_moon()
+    rain_screen.ensure_rain_screen()
+    sky_clouds.ensure_clouds()
+    for actor in eas.get_all_level_actors():
+        if any(str(t) == TAG for t in actor.get_editor_property("tags")) or isinstance(actor, unreal.PlayerStart):
+            eas.destroy_actor(actor)
+    rng = random.Random(SEED)
+    walk = night_light.walk_path()
+    last = walk[-1]
+    prev = walk[-2]
+    ln = math.hypot(last[0] - prev[0], last[1] - prev[1])
+    tail = (last[0] + (last[0] - prev[0]) / ln * 900.0, last[1] + (last[1] - prev[1]) / ln * 900.0)
+    path = simplify([(-7700.0, walk[0][1])] + walk + [tail], 160.0)
+    say("path", [(round(x), round(y)) for x, y in path])
+    # the ground: one slab, top at z = 0
+    cx = (min(p[0] for p in path) + max(p[0] for p in path)) / 2.0
+    cy = (min(p[1] for p in path) + max(p[1] for p in path)) / 2.0
+    ground = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx, cy, -50.0), unreal.Rotator(0, 0, 0))
+    ground.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+    ground.set_actor_scale3d(unreal.Vector(260.0, 140.0, 1.0))
+    ground.static_mesh_component.set_material(0, instance("MI_Kit_Ground", asset(f"{MAT}/M_Kit_Ground"), GROUND_TINT))
+    ground.set_actor_label("KitGround")
+    ground.set_folder_path("Kit/Street")
+    ground.set_editor_property("tags", [unreal.Name(TAG)])
+    cross = next((s for s in night_light.lamp_positions() if s["id"] == "crossroads"), None)
+    openings = [("rect", corner_shop.SHOP_X0 - 150.0, corner_shop.SHOP_Y0 - 300.0, corner_shop.SHOP_X0 + corner_shop.WIDTH + 150.0, corner_shop.SHOP_Y0 + 900.0)]
+    if cross:
+        openings.append(("circle", float(cross["x"]), float(cross["y"]), 520.0, 0.0))
+    left = offset(path, HALF)
+    right = offset(path, -HALF)
+    for i in range(len(path) - 1):
+        bearing = math.degrees(math.atan2(path[i + 1][1] - path[i][1], path[i + 1][0] - path[i][0]))
+        # left side: the facade runs from the segment's end back to its start and faces the lane
+        facade_line(eas, rng, left[i + 1][0], left[i + 1][1], left[i][0], left[i][1], bearing + 180.0, openings, f"L{i:02d}")
+        facade_line(eas, rng, right[i][0], right[i][1], right[i + 1][0], right[i + 1][1], bearing, openings, f"R{i:02d}")
+    # a column over every joint of the two facade lines
+    for line in (left, right):
+        for j in range(1, len(line) - 1):
+            x, y = line[j]
+            turn = math.degrees(math.atan2(path[j + 1][1] - path[j][1], path[j + 1][0] - path[j][0]) - math.atan2(path[j][1] - path[j - 1][1], path[j][0] - path[j - 1][0]))
+            if in_opening(x, y, openings) or abs(turn) < 4.0:
+                continue
+            for f in range(4):
+                put(eas, "Metal_Column_Small_Center", x, y, 300.0 * f, 0.0, "Kit/Joints")
+    # both ends of the lane are closed by a building across it
+    for at, nxt, turn, label in ((0, 1, -90.0, "EndW"), (len(path) - 1, len(path) - 2, 90.0, "EndE")):
+        dx, dy = path[nxt][0] - path[at][0], path[nxt][1] - path[at][1]
+        if at != 0:
+            dx, dy = -dx, -dy
+        ln = math.hypot(dx, dy)
+        dx, dy = dx / ln, dy / ln
+        bearing = math.degrees(math.atan2(dy, dx))
+        nx, ny = -dy, dx
+        sign = 1.0 if at == 0 else -1.0  # the facade's local +X starts on the left at the west end, on the right at the east end
+        ox, oy = path[at][0] + nx * HALF * sign, path[at][1] + ny * HALF * sign
+        building(eas, rng, ox, oy, bearing + turn, 4, 1.0, label, floors=4)
+    # the side lanes of the crossroads end in a building 11 m from the centre line
+    if cross:
+        def seg_dist(i):
+            (x1, y1), (x2, y2) = path[i], path[i + 1]
+            t = ((cross["x"] - x1) * (x2 - x1) + (cross["y"] - y1) * (y2 - y1)) / ((x2 - x1) ** 2 + (y2 - y1) ** 2)
+            t = min(1.0, max(0.0, t))
+            return math.hypot(x1 + t * (x2 - x1) - cross["x"], y1 + t * (y2 - y1) - cross["y"])
+
+        best = min(range(len(path) - 1), key=seg_dist)
+        dx, dy = path[best + 1][0] - path[best][0], path[best + 1][1] - path[best][1]
+        ln = math.hypot(dx, dy)
+        dx, dy = dx / ln, dy / ln
+        bearing = math.degrees(math.atan2(dy, dx))
+        nx, ny = -dy, dx
+        px, py = float(cross["x"]), float(cross["y"])
+        building(eas, rng, px + nx * 1230.0 + dx * 600.0, py + ny * 1230.0 + dy * 600.0, bearing + 180.0, 6, 1.0, "CrossN", floors=3)
+        building(eas, rng, px - nx * 1230.0 - dx * 600.0, py - ny * 1230.0 - dy * 600.0, bearing, 6, 1.0, "CrossS", floors=4)
+    start = eas.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(walk[0][0], walk[0][1], 120.0),
+                                       unreal.Rotator(roll=0.0, pitch=0.0, yaw=math.degrees(math.atan2(walk[1][1] - walk[0][1], walk[1][0] - walk[0][0]))))
+    start.set_actor_label("PlayerStart_Alley")
+    say("kit actors", count)
+    night_light.LAMP_OFFSET_CM = HALF - 45.0  # the pole stands by the wall
+    def lamps():
+        n = night_light.ensure_streetlights()
+        if n == 0:  # the first traces of a session can miss the new slab: the ground of this level is flat at 0
+            night_light._ground_z = lambda world, x, y: 0.0
+            n = night_light.ensure_streetlights()
+        return n
+    for name, fn in (("props", alley_props.ensure_props), ("lamps", lamps),
+                     ("decals", alley_decals.ensure_decals), ("shop", corner_shop.ensure_shop)):
+        try:
+            say(name, fn())
+        except Exception:
+            say(name, "failed", traceback.format_exc())
+    # the kit's own outdoor unit in place of the plain boxes, and no pale asphalt patches on the new ground
+    swapped = 0
+    for actor in list(eas.get_all_level_actors()):
+        label = actor.get_actor_label()
+        if label.startswith("Decal_asphalt_patch"):
+            eas.destroy_actor(actor)
+        elif label.startswith("Prop_AC_"):
+            loc, yaw = actor.get_actor_location(), actor.get_actor_rotation().yaw
+            nx, ny = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+            eas.destroy_actor(actor)
+            put(eas, "Prop_ACUnit", loc.x - nx * 22.0, loc.y - ny * 22.0, loc.z - 30.0, yaw - 90.0, "Kit/Props")
+            swapped += 1
+    say("ac units", swapped)
+    unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
+    return count["n"]
+
+
+def import_meshes(fbx_dir):
+    """Import every FBX of the kit into MESH.  Returns the number of files."""
+    tasks = []
+    for f in sorted(os.listdir(fbx_dir)):
+        if not f.lower().endswith(".fbx"):
+            continue
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", os.path.join(fbx_dir, f))
+        t.set_editor_property("destination_path", MESH)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", True)
+        tasks.append(t)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tasks)
+    return len(tasks)
+
+
+def run(src, level=LEVEL, force=False):
+    """Build the alley level from the unpacked kit in folder `src` (the folder that holds Exports and
+    Textures).  The meshes and materials are made once; force=True makes them again.  Returns the number
+    of kit actors in the level."""
+    _src["tex"] = os.path.join(src, TEX_FOLDER)
+    try:
+        if force or not unreal.EditorAssetLibrary.does_asset_exist(f"{MESH}/Roof_4x4"):
+            say("imported", import_meshes(os.path.join(src, FBX_FOLDER)), "fbx files")
+            prepare_assets()
+        elif not unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/MI_Kit_Sign_00_0"):
+            prepare_assets()
+        n = build_level(level)
+    except Exception:
+        unreal.log_error("kit_alley: failed: " + traceback.format_exc())
+        raise
+    say("done -", n, "kit actors in", level)
+    return n
