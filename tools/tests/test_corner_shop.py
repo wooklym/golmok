@@ -24,7 +24,7 @@ def _load_pure():
     tree = ast.parse(SHOP.read_text(encoding="utf-8"))
     wanted = []
     for node in tree.body:
-        if isinstance(node, ast.Import) and any(a.name == "random" for a in node.names):
+        if isinstance(node, ast.Import) and any(a.name in ("math", "random") for a in node.names):
             wanted.append(node)
         elif isinstance(node, ast.FunctionDef) and node.name in PURE:
             wanted.append(node)
@@ -120,6 +120,18 @@ def test_goods_have_gaps_and_size_differences():
     goods = [p for p in parts if p["color"] in ns["GOODS"]]
     assert len(goods) >= 40, len(goods)
     assert len({p["sz"] for p in goods}) >= 8, len({p["sz"] for p in goods})
+
+
+def test_clock_face_has_twelve_ticks():
+    """QA21-H: 벽시계 문자판에 눈금 열두 개가 판 안에 있다."""
+    ns = _load_pure()
+    parts = ns["shop_parts"](0.0, 0.0, 0.0)
+    ticks = [p for p in parts if p["label"].startswith("WallClockTick_")]
+    assert len(ticks) == 12, len(ticks)
+    face = next(p for p in parts if p["label"] == "WallClockFace")
+    for p in ticks:
+        assert abs(p["y"] - 250.0) <= 14.0, p
+        assert abs(p["z"] - face["z"]) <= 14.0, p
 
 
 def test_wall_decor_is_inside_the_room():

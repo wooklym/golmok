@@ -6,6 +6,7 @@ shelves with goods, a counter, a fridge, a table with stools and two warm ceilin
 Everything is tagged GolmokShop and rebuilt from scratch on every call (same seed, same result).
 """
 
+import math
 import os
 import random
 
@@ -185,6 +186,14 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     box("WallClockFace", 879.5, 250.0, clk_z, 1.0, 28.0, 28.0, "white", collide=False)
     box("WallClockHand_0", 878.8, 250.0, clk_z + 5.0, 0.6, 1.5, 11.0, "dark", collide=False)
     box("WallClockHand_1", 878.8, 254.0, clk_z, 0.6, 9.0, 1.5, "dark", collide=False)
+    # QA21-H: twelve tick marks around the dial centre (y 250.0, clk_z) at radius 11.5, so the
+    # face reads as a clock; every third mark (3·6·9·12시) is thicker.
+    for k in range(12):
+        a = math.radians(30.0 * k)
+        ty = 250.0 + 11.5 * math.sin(a)
+        tz = clk_z + 11.5 * math.cos(a)
+        ts = 2.6 if k % 3 == 0 else 1.6
+        box(f"WallClockTick_{k}", 878.9, ty, tz, 0.4, ts, ts, "dark", collide=False)
     # (d) two fluorescent tubes along the ceiling
     box("Tube_0", 300.0, 180.0, f + HEIGHT - 8.0, 120.0, 12.0, 5.0, "glow", collide=False)
     box("Tube_1", 620.0, 520.0, f + HEIGHT - 8.0, 120.0, 12.0, 5.0, "glow", collide=False)
