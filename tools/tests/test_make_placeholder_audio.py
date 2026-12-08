@@ -18,6 +18,19 @@ generator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generator)
 
 
+SEEDS = {"outdoor_day": 1300, "outdoor_night": 1301, "interior": 1302, "rain": 1307}
+
+
+def generated_config():
+    """QA13-C: the four ambience beds are adopted CC0 recordings now.  The generator is still kept for new
+    placeholders, so these tests turn the beds back into project-generated ones (rain as a 24 s texture)."""
+    data = generator.load_config()
+    for key, seed in SEEDS.items():
+        data["assets"][key].update(placeholder=True, license="project-generated", license_url="", seed=seed)
+    data["assets"]["rain"].update(synthesis="rain", seconds=24)
+    return data
+
+
 def test_deterministic_seed_and_pcm():
     a = generator.samples(13, True)
     assert a == generator.samples(13, True)
@@ -28,7 +41,7 @@ def test_deterministic_seed_and_pcm():
 
 
 def test_generation_budget_and_preserve_real_audio(tmp_path):
-    data = generator.load_config()
+    data = generated_config()
     item = data["assets"]["interior"]  # QA9-A: the footsteps are adopted CC0 files now
     item.update(
         placeholder=False, license="CC0-1.0", license_url="https://creativecommons.org/publicdomain/zero/1.0/"
@@ -85,7 +98,7 @@ def test_rain_texture_spectrum_and_repeated_seams(seed, tmp_path):
 
 @pytest.mark.parametrize("value", [None, True, 42, [], "Rain", "unknown"])
 def test_invalid_synthesis_rejected_before_writes(value, tmp_path):
-    data = generator.load_config()
+    data = generated_config()
     data["assets"]["rain"]["synthesis"] = value
     config = tmp_path / "audio.json"
     config.write_text(json.dumps(data), encoding="utf-8")
@@ -95,7 +108,7 @@ def test_invalid_synthesis_rejected_before_writes(value, tmp_path):
 
 
 def test_rain_synthesis_requires_generated_loop(tmp_path):
-    data = generator.load_config()
+    data = generated_config()
     generated = {k: data["assets"]["rain"][k] for k in ("placeholder", "license", "license_url")}
     data["assets"]["tile"].update(generated, seed=7)  # QA9-A: tile is adopted; make it generated again
     data["assets"]["tile"]["synthesis"] = "rain"
@@ -140,7 +153,7 @@ def test_generated_wavs_match_committed_lfs(tmp_path):
 
 @pytest.mark.parametrize("field", ["Source", "Seed", "Synthesis", "Seconds"])
 def test_python_only_aliases_rejected(field, tmp_path):
-    data = generator.load_config()
+    data = generated_config()
     data["assets"]["rain"][field] = data["assets"]["rain"][field.lower()]
     config = tmp_path / "audio.json"
     config.write_text(json.dumps(data), encoding="utf-8")
@@ -150,7 +163,7 @@ def test_python_only_aliases_rejected(field, tmp_path):
 
 
 def test_rain_k_weighted_gain_target():
-    data = generator.load_config()
+    data = generated_config()
     weighted = {}
     for name in ("rain", "outdoor_day"):
         item = data["assets"][name]
@@ -182,7 +195,7 @@ def test_weighting_reference_tones(frequency, expected_a):
 
 @pytest.mark.parametrize("value", [None, True, 4, 15, 31, 24.0, "24"])
 def test_invalid_rain_seconds_before_writes(value, tmp_path):
-    data = generator.load_config()
+    data = generated_config()
     data["assets"]["rain"]["seconds"] = value
     config = tmp_path / "audio.json"
     config.write_text(json.dumps(data), encoding="utf-8")
@@ -192,7 +205,7 @@ def test_invalid_rain_seconds_before_writes(value, tmp_path):
 
 
 def test_seconds_restricted_to_generated_rain(tmp_path):
-    data = generator.load_config()
+    data = generated_config()
     data["assets"]["outdoor_day"]["seconds"] = 24
     config = tmp_path / "audio.json"
     config.write_text(json.dumps(data), encoding="utf-8")
@@ -224,7 +237,7 @@ def test_rain_schedule_properties(seed):
 
 
 def test_decreasing_rain_gain_rejected(tmp_path):
-    data = generator.load_config()
+    data = generated_config()
     data["rain"]["gain_curve"] = [[0, 0], [0.5, 0.8], [1, 0.7]]
     config = tmp_path / "audio.json"
     config.write_text(json.dumps(data), encoding="utf-8")

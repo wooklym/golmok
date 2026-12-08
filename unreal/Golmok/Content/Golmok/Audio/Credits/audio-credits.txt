@@ -4,41 +4,41 @@ Generated from Config/Golmok/audio.json; do not edit by hand.
 
 Project-generated means synthetic test audio, not a third-party license or CC0 dedication.
 
-## outdoor_day: outdoor_day synthetic placeholder
+## outdoor_day: Residential street - mid day - Israel suburbs.wav (Freesound)
 
-Author: Golmok procedural generator
-Source: https://github.com/wooklym/golmok/blob/main/tools/scripts/make_placeholder_audio.py
-License: project-generated
-Verified: 2026-09-28
-Changes: Deterministic filtered noise/tone; not a field recording.
-Placeholder: True
+Author: khenshom (freesound.org)
+Source: https://freesound.org/people/khenshom/sounds/481079/
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 40 s from 29 s with a 2 s equal-power loop crossfade; level set to the earlier placeholder's RMS.
+Placeholder: False
 
-## outdoor_night: outdoor_night synthetic placeholder
+## outdoor_night: Brunswick crickets sunset Summer solstice (Freesound)
 
-Author: Golmok procedural generator
-Source: https://github.com/wooklym/golmok/blob/main/tools/scripts/make_placeholder_audio.py
-License: project-generated
-Verified: 2026-09-28
-Changes: Deterministic filtered noise/tone; not a field recording.
-Placeholder: True
+Author: AppleCorey (freesound.org)
+Source: https://freesound.org/people/AppleCorey/sounds/689087/
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 40 s from 32 s with a 2 s equal-power loop crossfade; level set to the earlier placeholder's RMS.
+Placeholder: False
 
-## interior: interior synthetic placeholder
+## interior: Room Tone, Empty Ice Cafe (Freesound)
 
-Author: Golmok procedural generator
-Source: https://github.com/wooklym/golmok/blob/main/tools/scripts/make_placeholder_audio.py
-License: project-generated
-Verified: 2026-09-28
-Changes: Deterministic filtered noise/tone; not a field recording.
-Placeholder: True
+Author: Kinoton (freesound.org)
+Source: https://freesound.org/people/Kinoton/sounds/568356/
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 40 s from 81 s with a 2 s equal-power loop crossfade; level set to the earlier placeholder's RMS.
+Placeholder: False
 
-## rain: rain synthetic placeholder
+## rain: Summer rain on quiet city street (Freesound)
 
-Author: Golmok procedural generator
-Source: https://github.com/wooklym/golmok/blob/main/tools/scripts/make_placeholder_audio.py
-License: project-generated
-Verified: 2026-10-05
-Changes: Deterministic 24 s periodic 1–8 kHz noise with 216 raindrops (log-uniform amplitude 0.6–3.3, 3–15 ms decay, 1–4 kHz, minimum circular gap 30 ms); synthetic test texture, not a field recording.
-Placeholder: True
+Author: tarasyoung (freesound.org)
+Source: https://freesound.org/people/tarasyoung/sounds/399685/
+License: CC0-1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Verified: 2026-12-08
+Changes: Freesound HQ preview (MP3) decoded, mixed to mono 48 kHz PCM16; 40 s from 39 s with a 2 s equal-power loop crossfade; level set to the earlier placeholder's RMS.
+Placeholder: False
 
 ## asphalt: footstep_concrete_000.ogg (Impact Sounds 1.0)
 
