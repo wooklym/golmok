@@ -409,6 +409,10 @@
       "uefn_gasp": {
         "walk": 67,
         "run": 146
+      },
+      "walker": {
+        "walk": 67,
+        "run": 146
       }
     },
     "driver": "auto"

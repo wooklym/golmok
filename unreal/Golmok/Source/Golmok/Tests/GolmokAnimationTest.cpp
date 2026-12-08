@@ -558,13 +558,19 @@ namespace GolmokAnimationTest
 				}
 				if (UGolmokCharacterSubsystem* Roster = World->GetSubsystem<UGolmokCharacterSubsystem>())
 				{
-					if (FPackageName::DoesPackageExist(FSoftObjectPath(MannyMesh).GetLongPackageName()))
+					const FGolmokCharacterRoster& Entries = Roster->GetRoster();
+					const FGolmokCharacterEntry* AbpDefault = Entries.Find(Entries.DefaultForMode(TEXT("abp")));
+					const bool bAbpDefaultInstalled = AbpDefault
+						&& FPackageName::DoesPackageExist(FSoftObjectPath(AbpDefault->MeshPath).GetLongPackageName())
+						&& FPackageName::DoesPackageExist(FSoftClassPath(AbpDefault->AnimPath).GetLongPackageName());
+					if (bAbpDefaultInstalled || FPackageName::DoesPackageExist(FSoftObjectPath(MannyMesh).GetLongPackageName()))
 					{
-						Test->TestEqual(TEXT("roster applied manny to the fallback pawn"), Roster->GetCurrentId(), FString(TEXT("manny")));
+						const FString& ExpectedId = bAbpDefaultInstalled ? AbpDefault->Id : Entries.DefaultId;
+						Test->TestEqual(TEXT("roster applied an ABP entry to the fallback pawn"), Roster->GetCurrentId(), ExpectedId);
 					}
 					else
 					{
-						Test->AddInfo(TEXT("mannequin pack missing: roster manny check skipped"));
+						Test->AddInfo(TEXT("ABP default and mannequin pack missing: roster check skipped"));
 					}
 				}
 				SameMovementAsAbpPawn(Test, Movement, TEXT("fallback pawn"));
