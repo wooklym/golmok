@@ -17,6 +17,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
+#include "Lighting/GolmokTimeOfDay.h"
 #include "Look/GolmokLookSubsystem.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
@@ -207,6 +208,14 @@ void UGolmokDiscoverySubsystem::Tick(float DeltaTime)
 
 	// QA4-C: guide line to the first unfound spot: an arrow relative to the view, its name and the distance.
 	GuideLine.Reset();
+	// [QA20 hook] indoors the guide names the way out
+	AGolmokTimeOfDay* TimeOfDay = AGolmokTimeOfDay::Find(GetWorld());
+	if (TimeOfDay && TimeOfDay->IsInterior())
+	{
+		GuideLine = TEXT("가게 안 · 문으로 나가면 골목");
+		return;
+	}
+	// [/QA20 hook]
 	for (const FGolmokDiscoverySpot& Spot : Spots)
 	{
 		if (Spot.bFound)
