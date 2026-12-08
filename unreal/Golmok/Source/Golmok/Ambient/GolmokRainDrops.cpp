@@ -92,7 +92,7 @@ void UGolmokRainDropsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	StreakMesh = AddLayer(TEXT("Streaks"), TEXT("/Engine/BasicShapes/Cube.Cube"), TEXT("/Game/Golmok/Weather/M_GolmokRainDrop.M_GolmokRainDrop"),
 		Streaks, FVector(0.006, 0.006, 0.42), StreakMid);
 	RingMesh = AddLayer(TEXT("Rings"), TEXT("/Engine/BasicShapes/Plane.Plane"), TEXT("/Game/Golmok/Weather/M_GolmokRainSplash.M_GolmokRainSplash"),
-		Rings, FVector(0.16, 0.16, 1.0), RingMid);
+		Rings, FVector(0.3, 0.3, 1.0), RingMid);
 	if (!StreakMesh || !RingMesh)
 	{
 		UE_LOG(LogGolmok, Log, TEXT("rain drops: %s (golmok.rain_drops.ensure() makes it)"), *Missing);
