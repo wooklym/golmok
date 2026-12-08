@@ -10,7 +10,7 @@ import random
 
 import unreal
 
-from . import cc0_textures, night_light
+from . import cc0_textures, night_light, ph_models
 
 SHOP_TAG = "GolmokShop"
 SHOP_FOLDER = "Props/Shop"
@@ -283,6 +283,23 @@ def ensure_shop():
     mats = _materials()
     tags = [unreal.Name(SHOP_TAG)]
     count = 0
+    # QA12-A: real plastic chairs (Poly Haven CC0) stand where the two cylinder stools are; the cylinders stay
+    # as unseen blockers.  A chair, crates and a pot plant stand outside by the front wall.
+    chairs = bool(ph_models.meshes("plastic_monobloc_chair_01"))
+    floor = ground + 10.0
+    models = (
+        ("plastic_monobloc_chair_01", 525.0, 180.0, floor, 200.0),
+        ("plastic_monobloc_chair_01", 635.0, 180.0, floor, 160.0),
+        ("plastic_monobloc_chair_01", 720.0, -48.0, ground, 10.0),
+        ("plastic_crate_01", 60.0, -34.0, ground, 90.0),
+        ("plastic_crate_01", 60.0, -34.0, ground + 26.0, 78.0),
+        ("cardboard_box_01", 110.0, -38.0, ground, 100.0),
+        ("potted_plant_02", 340.0, -44.0, ground, 0.0),
+        ("potted_plant_01", 820.0, -40.0, ground, 40.0),
+    )
+    for k, (name, lx, ly, z, turn) in enumerate(models):
+        count += len(ph_models.spawn(eas, name, f"Shop_Model_{k}", unreal.Vector(SHOP_X0 + lx, SHOP_Y0 + ly, z), turn,
+                                     SHOP_FOLDER, SHOP_TAG))
     for p in shop_parts(SHOP_X0, SHOP_Y0, ground):
         actor = eas.spawn_actor_from_class(
             unreal.StaticMeshActor, unreal.Vector(p["x"], p["y"], p["z"]), unreal.Rotator(p["roll"], 0.0, 0.0)
@@ -296,6 +313,9 @@ def ensure_shop():
         comp.set_material(0, mats[p["color"]])
         comp.set_mobility(unreal.ComponentMobility.MOVABLE if p["label"] == "Door" else unreal.ComponentMobility.STATIC)
         comp.set_collision_profile_name("BlockAll" if p["collide"] else "NoCollision")
+        if chairs and p["label"].startswith("Stool"):
+            comp.set_visibility(False)
+            actor.set_actor_hidden_in_game(True)
         actor.set_actor_scale3d(unreal.Vector(p["sx"] / 100.0, p["sy"] / 100.0, p["sz"] / 100.0))
         count += 1
     for i, (x, y, z) in enumerate(light_points(SHOP_X0, SHOP_Y0, ground)):

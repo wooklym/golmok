@@ -181,10 +181,8 @@ def ensure_props():
         ground = night_light._ground_z(world, x, y)
         if ground is None:
             continue
-        if i % MANHOLE_EVERY == 2:  # QA7-G: manhole cover on the walk line
-            _part(eas, cyl, f"Prop_Manhole_{i:03d}", unreal.Vector(x + dx * 150.0, y + dy * 150.0, ground + 0.6), zero,
-                  unreal.Vector(0.62, 0.62, 0.012), mats["iron"])
-            count += 1
+        # QA12-A: the plain iron disc that stood for a manhole cover is gone; alley_decals lays a real cover
+        # (a CC0 decal) at the same place, every MANHOLE_EVERY-th probe.
         for side in (1.0, -1.0):
             sx, sy = -dy * side, dx * side  # unit vector to this side of the walk line
             wall = _wall(world, x, y, ground + 150.0, sx, sy)
