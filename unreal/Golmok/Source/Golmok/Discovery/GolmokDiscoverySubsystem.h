@@ -53,6 +53,18 @@ public:
 	FString Describe() const;
 	/** Mark every spot unfound again and rewrite the saved file. */
 	void ResetFound();
+	/** QA17-C: for the map. True once the spot with this id has been found. */
+	bool IsSpotFound(const FString& Id) const
+	{
+		for (const FGolmokDiscoverySpot& Spot : Spots)
+		{
+			if (Spot.Id == Id)
+			{
+				return Spot.bFound;
+			}
+		}
+		return false;
+	}
 
 private:
 	/** Read Config/Golmok/discoveries.json; missing/bad file leaves Spots empty. */
