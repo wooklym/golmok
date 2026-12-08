@@ -99,6 +99,18 @@ if (commercial > 0.5 && storey < 0.5)
     vlo = 0.04;
     vhi = 0.86;
 }
+// QA13-H: house and office panes sit 14 cm behind the wall face. A pixel of the opening shows the pane where
+// the view ray reaches it (fu and fv move along the ray); where the ray meets the side of the opening first,
+// it shows the reveal. Ground-floor shop glass stays flush.
+float recShop = commercial * step(storey, 0.5);
+float2 recSh = rd.xy / max(rd.z, 0.3) * 0.14 * (1.0 - recShop);
+float recIn0 = step(lo, fu) * step(fu, hi) * step(vlo, fv) * step(fv, vhi);
+float fuR = fu + recSh.x / bay;
+float fvR = fv + recSh.y / fh;
+float recIn1 = step(lo, fuR) * step(fuR, hi) * step(vlo, fvR) * step(fvR, vhi);
+float reveal = recIn0 * (1.0 - recIn1);
+fu = lerp(fu, fuR, recIn0 * recIn1);
+fv = lerp(fv, fvR, recIn0 * recIn1);
 float inWin = step(lo, fu) * step(fu, hi) * step(vlo, fv) * step(fv, vhi);
 float dU = min(fu - lo, hi - fu) / (hi - lo);
 float dV = min(fv - vlo, vhi - fv) / (vhi - vlo);
@@ -207,10 +219,13 @@ float3 color = lerp(wallD, glass, win);
 color = lerp(color, wall * 1.15, sill);
 // QA11-C: the frame is aluminium on most houses and painted in the wall's dark tone on the rest.
 color = lerp(color, lerp(float3(0.52, 0.53, 0.52), wall * 0.55, step(0.7, h6)), frame);
+// QA13-H: the reveal is the wall's own surface: the top and the sides in shade, the bottom catching the light.
+color = lerp(color, wallD * lerp(0.55, 0.95, step(fvR, vlo)), reveal);
 float3 wnr = lerp(pnr, bnr, redWall);
 float rough = lerp(lerp(0.6, 0.95, wnr.z), lerp(lerp(0.26, 0.7, curtain), 0.42, shut), win);
 rough = lerp(rough, 0.45, win * saturate(sash + bars) * (1.0 - shut));
 rough = lerp(rough, 0.6, frame);
+rough = lerp(rough, 0.85, reveal);
 color = lerp(color, lerp(signCol, letterCol, letters), signBand);
 rough = lerp(rough, 0.35, signBand);
 // Weather (QA1-W): MPC_GolmokWeather Wetness darkens and glosses the walls, sills and frames; the
@@ -275,6 +290,20 @@ if (commercial > 0.5 && storey < 0.5)
     hi = 0.94;
     vlo = 0.04;
     vhi = 0.86;
+}
+// QA13-H: the same recess as FACADE_HLSL, so the light sits on the pane and the reveal stays dark.
+float recShop = commercial * step(storey, 0.5);
+float2 recSh = rd.xy / max(rd.z, 0.3) * 0.14 * (1.0 - recShop);
+float recIn0 = step(lo, fu) * step(fu, hi) * step(vlo, fv) * step(fv, vhi);
+float fuR = fu + recSh.x / bay;
+float fvR = fv + recSh.y / fh;
+float recIn1 = step(lo, fuR) * step(fuR, hi) * step(vlo, fvR) * step(fvR, vhi);
+float reveal = recIn0 * (1.0 - recIn1);
+fu = lerp(fu, fuR, recIn0 * recIn1);
+fv = lerp(fv, fvR, recIn0 * recIn1);
+if (reveal > 0.5)
+{
+    return float3(0, 0, 0);
 }
 // QA7-C: the sign band glows a little so shop names read at night (same band, colours and atlas row as FACADE_HLSL).
 float signBand = commercial * step(storey, 0.5) * step(0.86, fv) * step(0.03, fu) * step(fu, 0.97);
