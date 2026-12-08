@@ -586,9 +586,9 @@ void UGolmokDiscoverySubsystem::SpawnMarkers()
 		}
 		if (UStaticMeshComponent* Comp = Marker->GetStaticMeshComponent())
 		{
+			Comp->SetMobility(EComponentMobility::Movable); // QA11-A: before the mesh, or the engine warns
 			Comp->SetStaticMesh(Cylinder);
 			Comp->SetWorldScale3D(FVector(0.6f, 0.6f, 0.004f)); // Thin plate, not a pedestal.
-			Comp->SetMobility(EComponentMobility::Movable);
 			Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Comp->SetCastShadow(false);
 			if (BaseMaterial)

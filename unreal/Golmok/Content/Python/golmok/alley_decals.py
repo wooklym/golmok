@@ -19,9 +19,10 @@ SRC_DIR = "Golmok/Decals/src"  # under Content
 ASSET_DIR = "/Game/Golmok/Decals"
 MATERIAL_NAME = "M_GolmokDecal"
 SEED = 20261210
-DEPTH_CM = 30.0  # how far a decal reaches into the surface (half extent)
+GROUND_DEPTH_CM = 14.0  # how far a ground decal reaches up and down (half extent); the alley slopes
+WALL_DEPTH_CM = 5.0  # QA11-A: thin on walls, so the picture no longer smears over things in front of the wall
 ROUGHNESS = 0.8
-DARKEN = 0.62  # the scanned pictures are paler than the asphalt and plaster they lie on
+DARKEN = 0.5  # the scanned pictures are paler than the asphalt and plaster they lie on
 # name: (width cm, height cm) of the picture on the surface
 DECALS = {
     "manhole_round": (72.0, 72.0),
@@ -123,14 +124,14 @@ def _materials():
     return out
 
 
-def _decal(eas, material, label, location, rotation, width, height):
+def _decal(eas, material, label, location, rotation, width, height, depth):
     actor = eas.spawn_actor_from_class(unreal.DecalActor, location, rotation)
     actor.set_actor_label(label)
     actor.set_folder_path(DECAL_FOLDER)
     actor.set_editor_property("tags", [unreal.Name(DECAL_TAG)])
     comp = actor.get_component_by_class(unreal.DecalComponent)
     comp.set_decal_material(material)
-    comp.set_editor_property("decal_size", unreal.Vector(DEPTH_CM, width / 2.0, height / 2.0))
+    comp.set_editor_property("decal_size", unreal.Vector(depth, width / 2.0, height / 2.0))
     comp.set_fade_screen_size(0.002)
     return actor
 
@@ -163,7 +164,8 @@ def ensure_decals():
             else:  # on the iron disc of alley_props
                 gx, gy, yaw, gz = x + dx * 150.0, y + dy * 150.0, along, ground
             w, h = DECALS[kind]
-            _decal(eas, mats[kind], f"Decal_{kind}_{i:03d}", unreal.Vector(gx, gy, gz), unreal.Rotator(0.0, -90.0, yaw), w, h)
+            _decal(eas, mats[kind], f"Decal_{kind}_{i:03d}", unreal.Vector(gx, gy, gz), unreal.Rotator(0.0, -90.0, yaw), w, h,
+                   GROUND_DEPTH_CM)
             count += 1
         for side in (1.0, -1.0):
             sx, sy = -dy * side, dx * side
@@ -180,7 +182,7 @@ def ensure_decals():
             w, h = DECALS[kind]
             # the decal looks into the wall (against the wall normal); the picture's top is up
             _decal(eas, mats[kind], f"Decal_{kind}_{i:03d}_{int(side)}", unreal.Vector(wx, wy, ground + height),
-                   unreal.Rotator(WALL_ROLL_DEG, 0.0, normal_yaw + 180.0), w, h)
+                   unreal.Rotator(WALL_ROLL_DEG, 0.0, normal_yaw + 180.0), w, h, WALL_DEPTH_CM)
             count += 1
     unreal.log(f"alley_decals: {count} decals")
     return count

@@ -225,7 +225,10 @@ def ensure_props():
                       unreal.Vector(wx - sx * 6.0, wy - sy * 6.0, ground + 160.0), zero,
                       unreal.Vector(0.05, 0.05, 3.2), mats["gas"])
                 count += 1
-            elif roll < 0.90:  # plant pot by the wall
+            # QA11-A: things on the ground no longer take turns with the things on the wall, so three walls in
+            # four have pots or crates at their foot
+            ground_roll = rng.random()
+            if ground_roll < 0.45:  # plant pot by the wall
                 bx, by = wx - sx * 35.0, wy - sy * 35.0
                 # QA10-B: real pot plants (Poly Haven CC0) with a smaller thing beside them; shapes only as a fallback
                 plant = rng.choice(("potted_plant_01", "potted_plant_02", "potted_plant_02"))
@@ -247,7 +250,7 @@ def ensure_props():
                           zero, unreal.Vector(dia / 100.0, dia / 100.0, dia * 0.9 / 100.0), mats["plant" if k % 2 == 0 else "leaf"])
                     count += 1
                 count += 1
-            else:  # QA7-G: two stacked plastic crates and a rubbish bag by the wall
+            elif ground_roll < 0.75:  # QA7-G: two stacked plastic crates and a rubbish bag by the wall
                 bx, by = wx - sx * 38.0, wy - sy * 38.0
                 # QA10-B: stacked plastic crates, a box or a wooden crate, now and then a plastic chair (Poly Haven CC0)
                 made = _model(eas, "plastic_crate_01", f"Prop_Crate_{i:03d}_{int(side)}_0", bx, by, ground, yaw + 90.0)
@@ -260,9 +263,6 @@ def ensure_props():
                     turn = yaw + 180.0 if second == "plastic_monobloc_chair_01" else yaw + 90.0
                     count += _model(eas, second, f"Prop_CrateExtra_{i:03d}_{int(side)}", bx + dx * 80.0 - sx * 6.0,
                                     by + dy * 80.0 - sy * 6.0, ground, turn + rng.uniform(-10.0, 10.0))
-                    _part(eas, sphere, f"Prop_Bag_{i:03d}_{int(side)}", unreal.Vector(bx - dx * 55.0, by - dy * 55.0, ground + 17.0),
-                          zero, unreal.Vector(0.42, 0.38, 0.34), mats["bag"])
-                    count += 1
                     continue
                 for k, color in enumerate(("crate_r", "crate_b")):
                     _part(eas, cube, f"Prop_Crate_{i:03d}_{int(side)}_{k}", unreal.Vector(bx, by, ground + 15.0 + 31.0 * k),

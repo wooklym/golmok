@@ -42,6 +42,18 @@ def _static_meshes(folder):
     return found
 
 
+def _plain(mesh):
+    """QA11-A: turn Nanite off for a small prop mesh.  The glTF importer gives it instances of an engine
+    material that is not compiled for Nanite, so a packaged game drew the default material instead."""
+    settings = mesh.get_editor_property("nanite_settings")
+    if not settings.enabled:
+        return
+    settings.enabled = False
+    mesh.modify()
+    mesh.set_editor_property("nanite_settings", settings)
+    unreal.EditorAssetLibrary.save_loaded_asset(mesh, False)  # False: save even when not marked dirty
+
+
 def meshes(name):
     """The static meshes of a model, imported on first use.  [] when the GLB is missing or the import gave nothing."""
     if name in _cache:
@@ -63,6 +75,8 @@ def meshes(name):
             unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
             found = _static_meshes(folder)
             unreal.log(f"ph_models: imported {name}: {len(found)} meshes")
+        for mesh in found:
+            _plain(mesh)
     _cache[name] = found
     return found
 
