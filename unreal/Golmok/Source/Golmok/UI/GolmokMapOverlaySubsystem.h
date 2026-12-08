@@ -44,6 +44,8 @@ public:
 	static FVector2D ToCanvas(const FVector2D& Level, const FBox2D& Bounds, const FVector2D& CanvasSize, float Padding);
 
 	bool IsOpen() const { return bOpen; }
+	/** Open or close the map (what the M key does). */
+	UFUNCTION(BlueprintCallable, Category = "Golmok|Map")
 	void SetOpen(bool bValue);
 	const TArray<FVector2D>& GetPath() const { return Path; }
 	const TArray<FGolmokMapSpot>& GetSpots() const { return Spots; }
