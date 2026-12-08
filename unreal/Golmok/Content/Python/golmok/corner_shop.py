@@ -60,6 +60,8 @@ COLORS = {
     "g_orange": (0.76, 0.46, 0.22),
     "g_cream": (0.86, 0.82, 0.72),
     "g_brown": (0.36, 0.24, 0.16),
+    "door": (0.13, 0.27, 0.20),  # QA9-C: painted door leaf
+    "paper": (0.93, 0.92, 0.88),
 }
 GOODS = ("g_red", "g_yellow", "g_green", "g_blue", "g_orange", "g_cream", "g_brown")
 # QA7-F: what stands on a shelf board: (shape, width, depth, height) in cm - bottles, cup noodles, bags, boxes, tins.
@@ -103,17 +105,33 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     box("Awning", 580.0, -55.0, f + 236.0, 430.0, 115.0, 5.0, "awning", collide=False, roll=-18.0)
     box("Mat", 195.0, 70.0, f + 0.5, 120.0, 70.0, 1.0, "mat", collide=False)
     # QA8-B: the door leaf fills the opening when closed; no collision, so it never traps the player
-    box("Door", 195.0, WALL / 2.0, f + 112.5, 150.0, 4.0, 225.0, "wood", collide=False)
+    box("Door", 195.0, WALL / 2.0, f + 112.5, 150.0, 4.0, 225.0, "door", collide=False)
     # counter by the east wall, with a till
     box("Counter", 770.0, 430.0, f + 47.5, 60.0, 220.0, 95.0, "wood")
     box("CounterTop", 770.0, 430.0, f + 97.0, 70.0, 230.0, 4.0, "cream", collide=False)
     box("Till", 770.0, 380.0, f + 110.0, 30.0, 36.0, 22.0, "dark", collide=False)
+    # QA9-C: what the look cards describe: candy jar and coin dish by the till, last year's calendar on the wall
+    box("CandyJar", 770.0, 335.0, f + 108.0, 13.0, 13.0, 18.0, "g_red", collide=False, shape="cyl")
+    box("CandyLid", 770.0, 335.0, f + 118.5, 14.0, 14.0, 3.0, "dark", collide=False, shape="cyl")
+    box("CoinDish", 762.0, 425.0, f + 100.0, 14.0, 14.0, 2.0, "g_cream", collide=False, shape="cyl")
+    box("Calendar", WIDTH - WALL - 1.5, 430.0, f + 175.0, 2.0, 34.0, 46.0, "paper", collide=False)
+    box("CalendarHead", WIDTH - WALL - 2.8, 430.0, f + 192.0, 1.0, 34.0, 10.0, "red", collide=False)
     # fridge in the north-west corner with a lit front
     box("Fridge", 55.0, 600.0, f + 95.0, 70.0, 80.0, 190.0, "white")
     box("FridgeGlow", 91.0, 600.0, f + 105.0, 2.0, 66.0, 150.0, "glow", collide=False)
+    # QA9-C: banana milk and cider on three racks behind the fridge door
+    for r, rz in enumerate((40.0, 90.0, 140.0)):
+        box(f"FridgeRack_{r}", 93.0, 600.0, f + rz, 4.0, 66.0, 1.5, "dark", collide=False)
+        for k in range(7):
+            drink = "g_yellow" if (k + r) % 2 == 0 else "g_green"
+            box(f"FridgeDrink_{r}_{k}", 95.0, 573.0 + 9.0 * k, f + rz + 8.0, 6.0, 6.0, 14.0, drink, collide=False, shape="cyl")
     # table and two stools by the window
     box("TableTop", 580.0, 110.0, f + 72.0, 110.0, 60.0, 4.0, "wood", collide=False)
     box("TableLeg", 580.0, 110.0, f + 35.0, 8.0, 8.0, 70.0, "dark", shape="cyl")
+    # QA9-C: a cup of noodles waiting on the window table, chopsticks across it
+    box("CupNoodle", 560.0, 105.0, f + 79.5, 10.0, 10.0, 11.0, "g_cream", collide=False, shape="cyl")
+    box("CupNoodleLid", 560.0, 105.0, f + 85.5, 10.5, 10.5, 1.0, "red", collide=False, shape="cyl")
+    box("Chopsticks", 560.0, 105.0, f + 86.5, 16.0, 1.2, 0.6, "wood", collide=False)
     box("Stool_0", 525.0, 180.0, f + 22.0, 30.0, 30.0, 44.0, "awning", shape="cyl")
     box("Stool_1", 635.0, 180.0, f + 22.0, 30.0, 30.0, 44.0, "awning", shape="cyl")
     # ceiling lamps (lit panels; the lights themselves are spawned by ensure_shop)
@@ -141,6 +159,9 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
             box(f"ShelfBoard_{u}_{b}", lx, DEPTH - WALL - 25.0, f + h, 180.0, 38.0, 4.0, "wood")
             goods(f"Goods_{u}_{b}", lx, DEPTH - WALL - 25.0, f + h + 2.0, 170.0)
             box(f"ShelfTag_{u}_{b}", lx, DEPTH - WALL - 44.5, f + h, 176.0, 1.0, 3.0, "white", collide=False)
+    # QA9-C: the dusty matchboxes at the front of the lowest board
+    for k in range(3):
+        box(f"Matchbox_{k}", 160.0 + 7.0 * k, DEPTH - WALL - 41.0, f + 23.0, 5.0, 3.5, 1.6, "g_brown", collide=False)
     # a low stand in the middle of the room
     box("Stand", 350.0, 330.0, f + 45.0, 240.0, 55.0, 90.0, "wood")
     goods("StandGoods", 350.0, 330.0, f + 90.0, 230.0)
