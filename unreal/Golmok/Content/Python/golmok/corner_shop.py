@@ -46,6 +46,7 @@ COLORS = {
     "roof": (0.20, 0.21, 0.23),
     "sign": (0.07, 0.25, 0.17),
     "cream": (0.90, 0.86, 0.72),
+    "counter_top": (0.42, 0.38, 0.33),  # QA50-B: the cream top blew out to white
     "awning": (0.62, 0.14, 0.10),
     "wood": (0.33, 0.21, 0.12),
     "white": (0.88, 0.89, 0.90),
@@ -141,7 +142,7 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     box("Door", 195.0, WALL / 2.0, f + 112.5, 150.0, 4.0, 225.0, "door", collide=False)
     # counter by the east wall, with a till
     box("Counter", 770.0, 430.0, f + 47.5, 60.0, 220.0, 95.0, "wood")
-    box("CounterTop", 770.0, 430.0, f + 97.0, 70.0, 230.0, 4.0, "cream", collide=False)
+    box("CounterTop", 770.0, 430.0, f + 97.0, 70.0, 230.0, 4.0, "counter_top", collide=False)
     box("Till", 770.0, 380.0, f + 110.0, 30.0, 36.0, 22.0, "dark", collide=False)
     # QA9-C: what the look cards describe: candy jar and coin dish by the till, last year's calendar on the wall
     box("CandyJar", 770.0, 335.0, f + 108.0, 13.0, 13.0, 18.0, "g_red", collide=False, shape="cyl")
