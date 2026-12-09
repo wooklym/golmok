@@ -910,6 +910,8 @@ bool FGolmokLightingPresetsFileTest::RunTest(const FString& Parameters)
 	// QA30-C/QA31-B: SignGlow — dim floor by day, 0.9 at night (QA46-C), linear in NightScale.
 	TestEqual(TEXT("SignGlow(0) == 0.15"), AGolmokTimeOfDay::SignGlow(0.f), 0.15f, 0.001f);
 	TestEqual(TEXT("SignGlow(1) == 0.9"), AGolmokTimeOfDay::SignGlow(1.f), 0.9f, 0.001f);
+	TestEqual(TEXT("NightContrast(0) == 1"), AGolmokTimeOfDay::NightContrast(0.f), 1.f, 0.001f);
+	TestEqual(TEXT("NightContrast(1) == 1.25"), AGolmokTimeOfDay::NightContrast(1.f), 1.25f, 0.001f);
 	return true;
 }
 

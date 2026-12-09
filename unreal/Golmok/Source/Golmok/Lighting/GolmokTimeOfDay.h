@@ -230,6 +230,9 @@ public:
 	 *  linear in NightScale. */
 	static float SignGlow(float NightScale);
 
+	/** Pure (QA48-B): the picture's contrast for this night scale: 1 by day, 1.25 at full night. */
+	static float NightContrast(float NightScale);
+
 	/** "overcast_morning" | "overcast_morning -> night 45%" | + " [interior: door_1]" | "(no presets)". */
 	FString Describe() const;
 

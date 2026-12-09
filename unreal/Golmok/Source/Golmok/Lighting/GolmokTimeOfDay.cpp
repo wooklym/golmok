@@ -1175,6 +1175,11 @@ float AGolmokTimeOfDay::SignGlow(float NightScale)
 	return 0.15f + 0.75f * FMath::Clamp(NightScale, 0.f, 1.f);
 }
 
+float AGolmokTimeOfDay::NightContrast(float NightScale)
+{
+	return 1.f + 0.25f * FMath::Clamp(NightScale, 0.f, 1.f);
+}
+
 void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 {
 	if (AActor* Actor = SunActor.Get())
@@ -1226,7 +1231,12 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		Volume->Settings.bOverride_LocalExposureHighlightContrastScale = true;
 		Volume->Settings.LocalExposureHighlightContrastScale = 0.6f;
 		Volume->Settings.bOverride_LocalExposureShadowContrastScale = true;
-		Volume->Settings.LocalExposureShadowContrastScale = 0.85f;
+		// QA48-B: at night the lifted shadows made a flat grey picture - no shadow lift and more contrast after dark.
+		const float NightNow = NightLightScale(S.Lux);
+		Volume->Settings.LocalExposureShadowContrastScale = FMath::Lerp(0.85f, 1.f, NightNow);
+		const float Contrast = NightContrast(NightNow);
+		Volume->Settings.bOverride_ColorContrast = true;
+		Volume->Settings.ColorContrast = FVector4(Contrast, Contrast, Contrast, 1.0);
 	}
 	Applied = S;
 
