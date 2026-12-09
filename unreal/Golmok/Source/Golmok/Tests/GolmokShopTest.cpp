@@ -27,6 +27,12 @@ bool FGolmokShopRoomTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("camera 100 cm away leaves a visible body visible"), UGolmokShopSubsystem::ShouldHideBody(100.f, false));
 	TestTrue(TEXT("and keeps a hidden body hidden (hysteresis)"), UGolmokShopSubsystem::ShouldHideBody(100.f, true));
 	TestFalse(TEXT("camera 120 cm away shows it again"), UGolmokShopSubsystem::ShouldHideBody(120.f, true));
+	// QA47-B: props between the camera and the player.
+	const FBox Fridge(FVector(90.0, -40.0, 0.0), FVector(150.0, 40.0, 180.0));
+	TestTrue(TEXT("a fridge between the camera and the chest blocks the view"), UGolmokShopSubsystem::BlocksCamera(Fridge, FVector(0.0, 0.0, 120.0), FVector(250.0, 0.0, 100.0)));
+	TestFalse(TEXT("a camera off to the side of the fridge sees the chest"), UGolmokShopSubsystem::BlocksCamera(Fridge, FVector(0.0, 200.0, 120.0), FVector(250.0, 200.0, 100.0)));
+	TestFalse(TEXT("a wall-sized box never counts as a prop"), UGolmokShopSubsystem::BlocksCamera(FBox(FVector(90.0, -400.0, 0.0), FVector(110.0, 400.0, 300.0)), FVector(0.0, 0.0, 120.0), FVector(250.0, 0.0, 100.0)));
+	TestFalse(TEXT("the player standing inside the fridge is not blocking"), UGolmokShopSubsystem::BlocksCamera(Fridge, FVector(0.0, 0.0, 120.0), FVector(120.0, 0.0, 100.0)));
 	// QA8-B: the door.
 	TestEqual(TEXT("far away the door is closed"), UGolmokShopSubsystem::DoorTargetAngle(600.f), 0.f);
 	TestTrue(TEXT("at the doorstep it opens"), UGolmokShopSubsystem::DoorTargetAngle(120.f) > 80.f);

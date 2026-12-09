@@ -68,6 +68,23 @@ bool UGolmokShopSubsystem::ShouldHideBody(const float CameraDistanceCm, const bo
 	return CameraDistanceCm < (bCurrentlyHidden ? ShowBodyCm : HideBodyCm);
 }
 
+bool UGolmokShopSubsystem::BlocksCamera(const FBox& Prop, const FVector& Camera, const FVector& Chest)
+{
+	if (!Prop.IsValid)
+	{
+		return false;
+	}
+	if (Prop.GetExtent().GetMax() > 150.0)
+	{
+		return false;
+	}
+	if (Prop.IsInsideOrOn(Chest))
+	{
+		return false;
+	}
+	return FMath::LineBoxIntersection(Prop.ExpandBy(10.0), Camera, Chest, Chest - Camera);
+}
+
 float UGolmokShopSubsystem::DoorTargetAngle(const float DistanceCm)
 {
 	using namespace GolmokShopDetail;

@@ -36,6 +36,8 @@ public:
 	static float DoorTargetAngle(float DistanceCm);
 	/** Pure: centre of a door leaf HalfWidthCm from its hinge, swung AngleDeg inwards (+Y) from closed (+X). */
 	static FVector DoorCentre(const FVector& Hinge, float HalfWidthCm, float AngleDeg);
+	/** Pure (QA47-B): does a prop with these bounds stand between Camera and Chest? Big boxes (walls, floor: any half extent over 150 cm) never count. */
+	static bool BlocksCamera(const FBox& Prop, const FVector& Camera, const FVector& Chest);
 
 private:
 	void UpdateBody(class APlayerController* PC, class APawn* Pawn);
