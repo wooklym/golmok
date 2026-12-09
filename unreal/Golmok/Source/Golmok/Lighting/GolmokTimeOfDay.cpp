@@ -1206,6 +1206,11 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		{
 			Volume->Settings.AutoExposureBias = static_cast<float>(S.ExposureBias);
 		}
+		// QA29-C: the alley's shade set the exposure and the sky burned white - local exposure pulls highlights back.
+		Volume->Settings.bOverride_LocalExposureHighlightContrastScale = true;
+		Volume->Settings.LocalExposureHighlightContrastScale = 0.6f;
+		Volume->Settings.bOverride_LocalExposureShadowContrastScale = true;
+		Volume->Settings.LocalExposureShadowContrastScale = 0.85f;
 	}
 	Applied = S;
 
