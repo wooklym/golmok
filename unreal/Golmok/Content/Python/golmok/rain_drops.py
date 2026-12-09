@@ -41,13 +41,14 @@ return float3(xy, GroundZ + 1.5) - Obj;
 """
 # QA29-A: thinner, fainter rings - QA read the thick white rings as UI markers.
 # QA31-C: softer, fainter rings with per-ring strength - QA still read them as chalk circles.
+# QA32-B: raise strength to the middle - rings were barely visible in round 31 (reviewers B, C).
 SPLASH_ALPHA_HLSL = f"""
 float phase = frac(D2 + T / {RING_SECONDS});
 float pick = frac(D0 * 5.71 + D1 * 9.13 + D2 * 2.39);
 float r = length(UV - 0.5) * 2.0;
 float ring = smoothstep(0.11, 0.0, abs(r - 0.15 - 0.8 * phase));
 ring *= ring;
-return pick < saturate(Rain) ? ring * (1.0 - phase) * (1.0 - phase) * (0.10 * (0.4 + 0.6 * pick)) : 0.0;
+return pick < saturate(Rain) ? ring * (1.0 - phase) * (1.0 - phase) * (0.20 * (0.4 + 0.6 * pick)) : 0.0;
 """
 
 
