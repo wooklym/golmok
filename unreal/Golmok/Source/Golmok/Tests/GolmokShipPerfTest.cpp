@@ -1,6 +1,7 @@
 // QA41-B: Golmok.Debug.ShipPerf - 출시 빌드 프레임 기록의 순수 계산 부분
 // (평균 fps, 느린 1% fps, 최대 프레임 시간, 걸음 부호).
 #include "Debug/GolmokShipPerf.h"
+#include "UI/GolmokMenuSubsystem.h"
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 
@@ -61,6 +62,18 @@ bool FGolmokShipPerfTest::RunTest(const FString& Parameters)
 		FMath::IsNearlyEqual(UGolmokShipPerfSubsystem::MeanGap({3.f}), 0.f));
 	TestTrue(TEXT("{1,2,4}: 간격 평균 1.5"),
 		FMath::IsNearlyEqual(UGolmokShipPerfSubsystem::MeanGap({1.f, 2.f, 4.f}), 1.5f, 0.001f));
+
+	// (바) 프레임 상한: 0 이하는 끔, 그 밖은 30~240
+	TestTrue(TEXT("FrameCap(0) = 0"),
+		FMath::IsNearlyEqual(UGolmokMenuSubsystem::FrameCap(0), 0.f));
+	TestTrue(TEXT("FrameCap(-5) = 0"),
+		FMath::IsNearlyEqual(UGolmokMenuSubsystem::FrameCap(-5), 0.f));
+	TestTrue(TEXT("FrameCap(60) = 60"),
+		FMath::IsNearlyEqual(UGolmokMenuSubsystem::FrameCap(60), 60.f));
+	TestTrue(TEXT("FrameCap(10) = 30"),
+		FMath::IsNearlyEqual(UGolmokMenuSubsystem::FrameCap(10), 30.f));
+	TestTrue(TEXT("FrameCap(1000) = 240"),
+		FMath::IsNearlyEqual(UGolmokMenuSubsystem::FrameCap(1000), 240.f));
 
 	return true;
 }
