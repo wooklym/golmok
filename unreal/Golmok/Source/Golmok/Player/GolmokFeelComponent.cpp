@@ -394,7 +394,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	// QA27-F: 2.5 cd → 1.6 cd — the old strength still spilled onto the ground in front of the feet.
 	if (BodyLight)
 	{
-		const float NightIntensity = (Tod && !bInterior) ? 1.6f * Tod->GetNightLightScale() : 0.f;
+		// QA49-B: 1.6 -> 4.5 - with the darker night (QA47-A, QA48-B) the body fell to a black silhouette.
+		const float NightIntensity = (Tod && !bInterior) ? 4.5f * Tod->GetNightLightScale() : 0.f;
 		BodyLight->SetIntensity(NightIntensity);
 	}
 }
