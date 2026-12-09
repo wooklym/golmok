@@ -54,6 +54,11 @@ public:
 	 *  of the target length while the target is over 1 cm. TickComponent rests the QA25-D back-follow turn for a
 	 *  tick when this is true, so the camera is not driven into the character while the arm is compressed. */
 	static bool IsArmSquashed(float ActualCm, float TargetCm);
+	/** QA26-C: Pure: camera yaw one tick later on the QA25-D back-around. Sign 0 turns the nearest way at 60 deg/s
+	 *  (what BackFollowStep does). Sign +1/-1 turns only that way at 60 deg/s, taking the long way round when that
+	 *  is the only way left, so a camera pressed against a wall turns to the open side instead of stalling at 30 deg
+	 *  on the character's face (QA26-C: QA saw the turn stop at 30 deg and stay there while the arm stayed squashed). */
+	static float BackTurnStep(float ViewYaw, float MoveYaw, float Sign, float DeltaSeconds);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
 	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
 	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);
@@ -98,6 +103,8 @@ private:
 	float LastViewYaw = 0.f, ViewIdleSeconds = 0.f;
 	float BackSeconds = 0.f; // QA25-D: seconds walked toward the camera with the view left alone
 	bool bBackFollowing = false; // QA25-D: the slow turn-around is running
+	float BackSign = 0.f; // QA26-C: forced turn direction (+1/-1) chosen after a 0.3 s squash, 0 = nearest way
+	float SquashSeconds = 0.f; // QA26-C: seconds the arm has been squashed while the back-follow turn is running
 	float SlideSeconds = 0.f; // QA25-E: seconds the body has been sliding along a wall
 	bool bSlideFacing = false; // QA25-E: the body faces where it actually moves while sliding
 };

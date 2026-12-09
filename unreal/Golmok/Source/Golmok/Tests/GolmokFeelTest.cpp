@@ -66,6 +66,12 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestTrue("an arm at 100 cm under a 320 cm target is squashed", UGolmokFeelComponent::IsArmSquashed(100.f, 320.f));
 	TestFalse("an arm at 250 cm under a 320 cm target is not squashed", UGolmokFeelComponent::IsArmSquashed(250.f, 320.f));
 	TestFalse("an unset boom (0 cm target) is not squashed", UGolmokFeelComponent::IsArmSquashed(0.f, 0.f));
+
+	// QA26-C: a back-follow turn pressed against a wall goes round the open side instead of stalling.
+	TestEqual(TEXT("sign 0 turns the nearest way 6 degrees a tick"), UGolmokFeelComponent::BackTurnStep(0.f, 170.f, 0.f, 0.1f), 6.f, 0.01f);
+	TestEqual(TEXT("sign -1 turns the far way 6 degrees a tick"), UGolmokFeelComponent::BackTurnStep(0.f, 170.f, -1.f, 0.1f), -6.f, 0.01f);
+	TestEqual(TEXT("sign -1 stops at the remaining 3 degrees"), UGolmokFeelComponent::BackTurnStep(0.f, -3.f, -1.f, 0.1f), -3.f, 0.01f);
+	TestEqual(TEXT("a 1 degree gap is left alone"), UGolmokFeelComponent::BackTurnStep(0.f, 1.f, 1.f, 0.1f), 0.f, 0.01f);
 	return true;
 }
 

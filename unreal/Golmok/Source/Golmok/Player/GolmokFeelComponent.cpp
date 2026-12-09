@@ -64,6 +64,25 @@ float UGolmokFeelComponent::BackFollowStep(float ViewYaw, float MoveYaw, float B
 	return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
 }
 
+float UGolmokFeelComponent::BackTurnStep(float ViewYaw, float MoveYaw, float Sign, float DeltaSeconds)
+{
+	// QA26-C: a back-follow turn pressed against a wall must go round the open side. Sign 0 is the nearest way
+	// (what BackFollowStep does); Sign +1/-1 turns only that way at 60 deg/s, the remaining angle in that
+	// direction measured the long way round when the nearest way goes the other direction.
+	const float D = FMath::FindDeltaAngleDegrees(ViewYaw, MoveYaw);
+	if (FMath::Abs(D) < 2.f)
+	{
+		return ViewYaw;
+	}
+	if (Sign == 0.f)
+	{
+		return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
+	}
+	const float Remaining = Sign > 0.f ? (D >= 0.f ? D : D + 360.f) : (D <= 0.f ? -D : 360.f - D);
+	const float Step = FMath::Min(60.f * DeltaSeconds, Remaining);
+	return ViewYaw + Sign * Step;
+}
+
 bool UGolmokFeelComponent::IsWallSlide(float InputYaw, float VelocityYaw, float SpeedCm)
 {
 	// QA25-E: a walk slow enough is just a stop, and past 80 deg the player is turning around, not sliding.
@@ -241,6 +260,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		ViewIdleSeconds = 0.f; // the player moved the view
 		bBackFollowing = false; // QA25-D: the player took the view back — stop the slow turn-around
 		BackSeconds = 0.f;
+		BackSign = 0.f; // QA26-C: a fresh back-walk starts from the nearest way again
+		SquashSeconds = 0.f;
 	}
 	else
 	{
@@ -274,9 +295,22 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		if (bBackFollowing)
 		{
 			// QA26-B: turning the camera toward the wall the arm is already pressed against just buries the
-			// camera in the character — rest the turn this tick (the follow state is kept for the next one).
+			// camera in the character. QA26-C: QA saw QA26-B's rest stall the turn at 30 deg — the arm stayed
+			// squashed, so the turn never moved again and the camera kept showing the character's front.
+			// A squash held for 0.3 s now picks the opposite (open) side and the turn keeps going that way.
 			const float ActualArm = FVector::Dist(Boom->GetComponentLocation(), Boom->GetSocketLocation(USpringArmComponent::SocketName));
-			if (!IsArmSquashed(ActualArm, Boom->TargetArmLength))
+			const bool bSquashed = IsArmSquashed(ActualArm, Boom->TargetArmLength);
+			SquashSeconds = bSquashed ? SquashSeconds + DeltaTime : 0.f;
+			if (BackSign == 0.f && SquashSeconds >= 0.3f)
+			{
+				BackSign = D >= 0.f ? -1.f : 1.f; // QA26-C: turn away from the squashed side
+				SquashSeconds = 0.f;
+			}
+			if (BackSign != 0.f)
+			{
+				Control.Yaw = BackTurnStep(Control.Yaw, TargetYaw, BackSign, DeltaTime);
+			}
+			else if (!bSquashed)
 			{
 				Control.Yaw = BackFollowStep(Control.Yaw, TargetYaw, BackSeconds, DeltaTime);
 			}
@@ -284,6 +318,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 			{
 				bBackFollowing = false;
 				BackSeconds = 0.f;
+				BackSign = 0.f; // QA26-C
+				SquashSeconds = 0.f;
 			}
 		}
 	}
@@ -292,6 +328,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		// QA25-D: stopped, no input, or the follow is off — the turn-around waits for a fresh back-walk.
 		bBackFollowing = false;
 		BackSeconds = 0.f;
+		BackSign = 0.f; // QA26-C
+		SquashSeconds = 0.f;
 	}
 	Controller->SetControlRotation(Control);
 	LastViewYaw = Control.Yaw; // what we turned is not counted as player input
