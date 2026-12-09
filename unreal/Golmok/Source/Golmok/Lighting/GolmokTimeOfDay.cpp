@@ -968,6 +968,11 @@ FGolmokLightingState AGolmokTimeOfDay::ComposeBase() const
 	return Base;
 }
 
+double AGolmokTimeOfDay::InteriorExposureBias(double PresetBias, bool bNightBase)
+{
+	return bNightBase ? PresetBias - 1.1 : PresetBias;
+}
+
 FGolmokLightingState AGolmokTimeOfDay::ComposeTarget() const
 {
 	// WP-16a design 5-3: base -> weather -> interior overlay (IsNight / CurrentPreset look at the base only).
@@ -978,6 +983,8 @@ FGolmokLightingState AGolmokTimeOfDay::ComposeTarget() const
 		if (FindPreset(InteriorPreset, Overlay))
 		{
 			Base = StateFromPreset(Overlay, Base);
+			// QA40-B
+			Base.ExposureBias = InteriorExposureBias(Base.ExposureBias, IsNight());
 		}
 	}
 	return Base;

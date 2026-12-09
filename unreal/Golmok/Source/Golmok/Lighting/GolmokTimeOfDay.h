@@ -253,6 +253,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Golmok|Lighting")
 	bool IsNight() const { return bNight; }
 
+	/** QA40-B: the interior preset's exposure bias, lowered at night so a shop at night does not look like day. */
+	static double InteriorExposureBias(double PresetBias, bool bNightBase);
+
 	/** One clock step (Tick calls it; tests call it directly): Clock adds rate x DeltaSeconds, Realtime reads the local time. No-op in Fixed. */
 	void AdvanceClock(double DeltaSeconds);
 
