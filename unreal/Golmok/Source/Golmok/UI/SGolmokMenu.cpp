@@ -257,7 +257,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				}),
 			16)
 	];
-	// QA22-C: camera auto-follow on/off, wired to the console variable only (not saved to the config file).
+	// QA22-C: camera auto-follow on/off, wired to the console variable only (saved by UGolmokMenuSubsystem::bCameraAutoFollow).
 	auto FindAutoFollowCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")); };
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[

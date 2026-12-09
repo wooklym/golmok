@@ -56,6 +56,9 @@ private:
 	/** QA2-G, QA7-D: push MasterVolume onto the audio device and LookSensitivity onto the player's character. */
 	void ApplySettings();
 
+	/** QA24-A: refresh bCameraAutoFollow from the console variable, so ApplySettings cannot revert the toggle. */
+	void ReadAutoFollow();
+
 	/** QA3-C: "시작" — close the menu and travel to StartMap unless we are already there. */
 	void StartGame();
 

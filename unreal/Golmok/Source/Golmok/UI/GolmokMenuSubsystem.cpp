@@ -228,6 +228,15 @@ void UGolmokMenuSubsystem::ApplySettings()
 	}
 }
 
+void UGolmokMenuSubsystem::ReadAutoFollow()
+{
+	// QA24-A: re-read the console variable the menu button flips, so callers never write back a stale value.
+	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")))
+	{
+		bCameraAutoFollow = (CVar->GetInt() != 0);
+	}
+}
+
 void UGolmokMenuSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
@@ -353,17 +362,24 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		.OnResume(FSimpleDelegate::CreateWeakLambda(this, [this]() { CloseMenu(); }))
 		.OnQuit(FSimpleDelegate::CreateWeakLambda(this, [this]()
 			{
+				// QA24-A: save the menu settings on quit too, not only on CloseMenu.
+				ReadAutoFollow();
+				SaveConfig();
 				UWorld* OuterWorld = GetWorld();
 				APlayerController* QuitPC = OuterWorld ? OuterWorld->GetFirstPlayerController() : nullptr;
 				UKismetSystemLibrary::QuitGame(OuterWorld, QuitPC, EQuitPreference::Quit, false);
 			}))
 		.OnVolumeChanged(FOnFloatValueChanged::CreateWeakLambda(this, [this](float V)
 			{
+				// QA24-A: sync the toggle before ApplySettings, so the slider cannot switch it back on.
+				ReadAutoFollow();
 				MasterVolume = V;
 				ApplySettings();
 			}))
 		.OnSensitivityChanged(FOnFloatValueChanged::CreateWeakLambda(this, [this](float V)
 			{
+				// QA24-A: sync the toggle before ApplySettings, so the slider cannot switch it back on.
+				ReadAutoFollow();
 				LookSensitivity = V;
 				ApplySettings();
 			}))
@@ -471,10 +487,7 @@ void UGolmokMenuSubsystem::CloseMenu()
 	if (!GIsAutomationTesting)
 	{
 		// QA23-C: capture the console variable's current value first, so the toggle persists.
-		if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")))
-		{
-			bCameraAutoFollow = (CVar->GetInt() != 0);
-		}
+		ReadAutoFollow();
 		SaveConfig();
 	}
 
