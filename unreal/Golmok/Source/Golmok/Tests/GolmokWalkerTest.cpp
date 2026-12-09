@@ -45,10 +45,12 @@ bool FGolmokWalkerTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("길이 3이면 빈 배열"), UGolmokWalkerSubsystem::StartIndices(3, 3).Num(), 0);
 	TestEqual(TEXT("행인 0이면 빈 배열"), UGolmokWalkerSubsystem::StartIndices(56, 0).Num(), 0);
 
-	// QA27-J: 행인은 주인공과 같은 아바타를 쓰지 않는다 — Variant 를 2 로 나눈 나머지로 메시 경로를 고른다.
-	TestEqual(TEXT("0 과 2 는 같은 메시"), AGolmokWalker::MeshPathFor(0), AGolmokWalker::MeshPathFor(2));
+	// QA28-E: 행인은 주인공과 같은 아바타를 쓰지 않는다 — Variant 를 4 로 나눈 나머지로 메시 경로를 고른다.
+	TestEqual(TEXT("0 과 4 는 같은 메시"), AGolmokWalker::MeshPathFor(0), AGolmokWalker::MeshPathFor(4));
 	TestTrue(TEXT("1 은 Male_Adult_08"), AGolmokWalker::MeshPathFor(1).Contains(TEXT("Male_Adult_08")));
-	for (int32 Variant = 0; Variant <= 5; ++Variant)
+	TestTrue(TEXT("2 는 Female_Adult_05"), AGolmokWalker::MeshPathFor(2).Contains(TEXT("Female_Adult_05")));
+	TestTrue(TEXT("3 은 Male_Adult_03"), AGolmokWalker::MeshPathFor(3).Contains(TEXT("Male_Adult_03")));
+	for (int32 Variant = 0; Variant <= 7; ++Variant)
 	{
 		TestFalse(*FString::Printf(TEXT("Variant %d 는 SKM_Walker 아님"), Variant),
 			AGolmokWalker::MeshPathFor(Variant).Contains(TEXT("SKM_Walker")));

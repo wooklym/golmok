@@ -65,14 +65,18 @@ void AGolmokWalker::SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, 
 
 FString AGolmokWalker::MeshPathFor(int32 Variant)
 {
-	// QA27-J: 종류는 두 개뿐이다 — 주인공 메시 SKM_Walker 는 고르지 않는다.
-	const int32 Kind = (Variant < 0) ? 0 : Variant % 2;
+	// QA28-E: 종류는 넷이다 — 주인공 메시 SKM_Walker 는 고르지 않는다.
+	const int32 Kind = (Variant < 0) ? 0 : Variant % 4;
 	switch (Kind)
 	{
 	case 0:
 		return TEXT("/Game/GolmokLocal/Characters/Female_Adult_01/SKM_Female_Adult_01.SKM_Female_Adult_01");
-	default:
+	case 1:
 		return TEXT("/Game/GolmokLocal/Characters/Male_Adult_08/SKM_Male_Adult_08.SKM_Male_Adult_08");
+	case 2:
+		return TEXT("/Game/GolmokLocal/Characters/Female_Adult_05/SKM_Female_Adult_05.SKM_Female_Adult_05");
+	default:
+		return TEXT("/Game/GolmokLocal/Characters/Male_Adult_03/SKM_Male_Adult_03.SKM_Male_Adult_03");
 	}
 }
 

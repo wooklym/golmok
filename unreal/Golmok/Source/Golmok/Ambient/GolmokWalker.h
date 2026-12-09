@@ -32,7 +32,7 @@ public:
 	/** QA27-D: 아바타를 갈아입힌다. QA27-L: Variant 를 Look 에 기억하고, BeginPlay 이후라면 곧바로 ApplyLook 을 부른다. */
 	void SetLook(int32 Variant);
 
-	/** QA27-D: Variant 를 2 로 나눈 나머지에 해당하는 아바타 메시 경로 (0 은 Female_Adult_01, 1 은 Male_Adult_08; 주인공 메시 SKM_Walker 는 고르지 않는다). 음수는 0 으로 본다. */
+	/** QA27-D: QA28-E: Variant 를 4 로 나눈 나머지에 해당하는 아바타 메시 경로 (0 은 Female_Adult_01, 1 은 Male_Adult_08, 2 는 Female_Adult_05, 3 은 Male_Adult_03; 주인공 메시 SKM_Walker 는 고르지 않는다). 음수는 0 으로 본다. */
 	static FString MeshPathFor(int32 Variant);
 
 	virtual void BeginPlay() override;
