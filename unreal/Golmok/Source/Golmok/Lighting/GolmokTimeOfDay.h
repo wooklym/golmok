@@ -226,7 +226,7 @@ public:
 	 *  T = Clamp((6 - SunLux) / 6, 0, 1) squared in between — off in daytime, full at night. */
 	static float NightLightScale(double SunLux);
 
-	/** QA30-C: "Glow" material parameter value for actors tagged "GolmokNightSign": 0.15 daytime .. 1.5 night,
+	/** QA30-C/QA31-B: "Glow" material parameter value for actors tagged "GolmokNightSign": 0.15 daytime .. 0.6 night,
 	 *  linear in NightScale. */
 	static float SignGlow(float NightScale);
 

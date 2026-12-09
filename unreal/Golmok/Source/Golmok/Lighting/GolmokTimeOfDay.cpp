@@ -1163,7 +1163,8 @@ float AGolmokTimeOfDay::NightLightScale(double SunLux)
 
 float AGolmokTimeOfDay::SignGlow(float NightScale)
 {
-	return 0.15f + 1.35f * FMath::Clamp(NightScale, 0.f, 1.f);
+	// QA31-B: night max lowered 1.5 -> 0.6 — pale sign backgrounds (sky blue, cream) blew out to white.
+	return 0.15f + 0.45f * FMath::Clamp(NightScale, 0.f, 1.f);
 }
 
 void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
