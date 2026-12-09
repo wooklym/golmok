@@ -293,11 +293,12 @@ return normalize(lerp(Nrm, float3(0.0, 0.0, 1.0), p));
 GROUND_PATCH_HLSL = """
 // QA40-A: rectangular concrete repair slabs in the asphalt
 // QA40-E: 0.135 - at 0.27 the slabs read as white paint
+// QA40-F: 0.05 - still near white at 0.135 (the asphalt is about 0.03)
 float2 cell = floor(P.xy / float2(900.0, 500.0));
 float2 f = frac(P.xy / float2(900.0, 500.0));
 float h = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
 float on = step(0.62, h);
-float3 slab = Slab / 0.482 * 0.135;
+float3 slab = Slab / 0.482 * 0.05;
 float seam = (f.x < 0.012 || f.x > 0.988 || f.y < 0.012 || f.y > 0.988) ? 0.75 : 1.0;
 return lerp(Base, slab * seam, on);
 """
