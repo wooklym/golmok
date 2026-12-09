@@ -15,7 +15,7 @@ namespace GolmokWalkerSubsystemDetail
 {
 	TAutoConsoleVariable<int32> CVarWalkers(
 		TEXT("golmok.Walkers"),
-		3,
+		5, // QA27-F: 셋은 긴 골목에 드물다 — 기본값을 다섯으로.
 		TEXT("골목 길에 세우는 행인의 수. 0 이하이면 세우지 않는다."),
 		ECVF_Default);
 }

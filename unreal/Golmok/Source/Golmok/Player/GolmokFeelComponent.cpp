@@ -194,11 +194,11 @@ void UGolmokFeelComponent::BeginPlay()
 		// QA26-E: a very weak warm light follows the body at night so the player is not a black silhouette in dark alleys.
 		BodyLight = NewObject<UPointLightComponent>(Owner);
 		BodyLight->SetupAttachment(Owner->GetRootComponent());
-		BodyLight->SetRelativeLocation(FVector(-60.f, 0.f, 90.f));
+		BodyLight->SetRelativeLocation(FVector(-90.f, 0.f, 60.f)); // QA27-F: lower and further behind the body — at (-60, 0, 90) the light reached the ground and left a flashlight-like bright circle under the feet
 		BodyLight->SetMobility(EComponentMobility::Movable);
 		BodyLight->SetIntensityUnits(ELightUnits::Candelas);
 		BodyLight->SetIntensity(0.f);
-		BodyLight->SetAttenuationRadius(260.f);
+		BodyLight->SetAttenuationRadius(170.f); // QA27-F: 260 reached the ground below — a tighter radius keeps the body lit without the pool of light on the floor
 		BodyLight->SetLightColor(FLinearColor(1.f, 0.86f, 0.7f));
 		BodyLight->SetCastShadows(false);
 		BodyLight->RegisterComponent();
@@ -377,10 +377,11 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		}
 	}
 
-	// QA26-E: outdoors at night the body gets a weak warm light (2.5 cd at full night, 0 by day and indoors).
+	// QA26-E: outdoors at night the body gets a weak warm light (0 by day and indoors).
+	// QA27-F: 2.5 cd → 1.6 cd — the old strength still spilled onto the ground in front of the feet.
 	if (BodyLight)
 	{
-		const float NightIntensity = (Tod && !bInterior) ? 2.5f * Tod->GetNightLightScale() : 0.f;
+		const float NightIntensity = (Tod && !bInterior) ? 1.6f * Tod->GetNightLightScale() : 0.f;
 		BodyLight->SetIntensity(NightIntensity);
 	}
 }
