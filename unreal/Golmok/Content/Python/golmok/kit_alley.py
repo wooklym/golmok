@@ -348,6 +348,7 @@ def instance(name, parent, tint=None, scalars=None, vectors=None):
 
 
 SIGN_GLOW = 0.15  # QA19/QA20-H: a lit name board, dimmed so the letters still read after dark
+SIGN_SPILL_CANDELA = 7.0  # QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
@@ -785,7 +786,8 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
             sign_rows.extend(rng.sample(range(16), 16))
         row = sign_rows.pop()
         kind = SIGN_THEME[row]
-        mat = asset(f"{MAT}/MI_Kit_Sign_{row:02d}_{rng.randrange(len(SIGN_BG))}")
+        bg_i = rng.randrange(len(SIGN_BG))
+        mat = asset(f"{MAT}/MI_Kit_Sign_{row:02d}_{bg_i}")
         width = min(modules, 2) * step - 30.0
         centre = min(max(step * (door + 0.5), width / 2.0 + 15.0), step * modules - width / 2.0 - 15.0)
         bx, by = at(centre, 8.0)  # a dark box behind the name: the sign has depth and an edge
@@ -806,6 +808,21 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         board.set_folder_path(folder)
         board.set_actor_label(f"Sign_{count['signs']:03d}")
         board.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightSign")])
+        lx, ly = at(centre, 60.0)  # a small lamp in the sign's own color, in front of the board
+        glow = eas.spawn_actor_from_class(
+            unreal.PointLight, unreal.Vector(lx, ly, 290.0), unreal.Rotator(0.0, 0.0, 0.0)
+        )
+        gc = glow.get_component_by_class(unreal.PointLightComponent)
+        gc.set_mobility(unreal.ComponentMobility.MOVABLE)
+        gc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+        gc.set_intensity(SIGN_SPILL_CANDELA)
+        r, g, b = SIGN_BG[bg_i]  # keep the light visible even on a dark background
+        gc.set_light_color(unreal.LinearColor(0.35 + 0.65 * r, 0.35 + 0.65 * g, 0.35 + 0.65 * b, 1.0))
+        gc.set_attenuation_radius(380.0)
+        gc.set_cast_shadows(False)
+        glow.set_folder_path(folder)
+        glow.set_actor_label(f"Sign_Glow_{count['signs']:03d}")
+        glow.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])
         count["signs"] += 1
     m = 0
     while m < len(windows):  # one room behind every run of shop windows
