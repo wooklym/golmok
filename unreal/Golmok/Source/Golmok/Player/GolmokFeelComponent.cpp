@@ -205,9 +205,10 @@ void UGolmokFeelComponent::BeginPlay()
 		BodyLight->SetMobility(EComponentMobility::Movable);
 		BodyLight->SetIntensityUnits(ELightUnits::Candelas);
 		BodyLight->SetIntensity(0.f);
-		BodyLight->SetAttenuationRadius(170.f); // QA27-F: 260 reached the ground below — a tighter radius keeps the body lit without the pool of light on the floor
+		BodyLight->SetAttenuationRadius(260.f); // QA27-F: 260 reached the ground below — a tighter radius keeps the body lit without the pool of light on the floor QA51-A: 260 again, the ground is no longer lit (channel 1).
 		BodyLight->SetLightColor(FLinearColor(1.f, 0.86f, 0.7f));
 		BodyLight->SetCastShadows(false);
+		BodyLight->SetLightingChannels(false, true, false); // QA51-A: channel 1 only - lights the hero, not the ground
 		BodyLight->RegisterComponent();
 	}
 }
@@ -390,13 +391,26 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		}
 	}
 
-	// QA26-E: outdoors at night the body gets a weak warm light (0 by day and indoors).
+	// QA26-E: outdoors at night the body gets a weak warm light (0 by day).
 	// QA27-F: 2.5 cd → 1.6 cd — the old strength still spilled onto the ground in front of the feet.
 	if (BodyLight)
 	{
-		// QA49-B: 1.6 -> 4.5 - with the darker night (QA47-A, QA48-B) the body fell to a black silhouette.
-		const float NightIntensity = (Tod && !bInterior) ? 4.5f * Tod->GetNightLightScale() : 0.f;
+		// QA50-C / QA51-A: 14 cd outdoors, 6 indoors, and the light sits on the camera side of the body.
+		const float NightIntensity = Tod ? (bInterior ? 6.f : 14.f) * Tod->GetNightLightScale() : 0.f;
 		BodyLight->SetIntensity(NightIntensity);
+		if (NightIntensity > 0.f)
+		{
+			const FVector Back = -FRotationMatrix(View).GetUnitAxis(EAxis::X);
+			BodyLight->SetWorldLocation(Pawn->GetActorLocation() + Back * 110.f + FVector(0.f, 0.f, 45.f));
+			TInlineComponentArray<UMeshComponent*> Meshes(Pawn);
+			for (UMeshComponent* Mesh : Meshes)
+			{
+				if (Mesh && !Mesh->LightingChannels.bChannel1)
+				{
+					Mesh->SetLightingChannels(true, true, false);
+				}
+			}
+		}
 	}
 }
 
