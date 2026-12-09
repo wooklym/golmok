@@ -33,7 +33,7 @@ LEVEL = "/Game/Golmok/Maps/L_Alley"
 TAG = "GolmokKit"
 HALF = 300.0  # half the lane width (cm): a 6 m lane
 SEED = 20261208
-GROUND_TINT = (0.24, 0.24, 0.255)
+GROUND_TINT = (0.36, 0.36, 0.38)  # QA25-A: 밤에 빛 웅덩이가 보이게 밝힘
 _src = {"tex": ""}  # where the unpacked kit's Textures folder is; set by run()
 
 
