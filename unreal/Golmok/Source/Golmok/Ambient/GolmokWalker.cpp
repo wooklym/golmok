@@ -44,9 +44,16 @@ int32 AGolmokWalker::NextIndex(int32 Index, int32 Count, int32& Dir)
 	return Next;
 }
 
-bool AGolmokWalker::ShouldWait(float DistToPlayerCm)
+// QA28-C: 가까이 지나가는 것까지는 멈추지 않고, 앞이 정말로 막혔을 때만 멈춘다.
+bool AGolmokWalker::ShouldWait(float DistToPlayerCm, float FrontDot)
 {
-	return DistToPlayerCm < 160.f;
+	return DistToPlayerCm < 110.f && FrontDot > 0.6f;
+}
+
+// QA28-C: 가까이 지나갈 때는 멈추지 않고 속도만 늦춘다.
+float AGolmokWalker::PassSpeed(float DistToPlayerCm)
+{
+	return DistToPlayerCm < 250.f ? 90.f : 125.f;
 }
 
 void AGolmokWalker::SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, int32 InDir)
@@ -140,12 +147,6 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 		return;
 	}
 
-	const APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0);
-	if (PlayerPawn && ShouldWait(FVector::Dist2D(GetActorLocation(), PlayerPawn->GetActorLocation())))
-	{
-		return;
-	}
-
 	const FVector Here = GetActorLocation();
 	// QA28-B: 목표는 가장자리 점이 아니라 그 점으로 가는 방향의 오른쪽으로 70cm 비킨 곳 (우측 통행).
 	const int32 Prev = FMath::Clamp(Target - Dir, 0, Path.Num() - 1);
@@ -158,5 +159,25 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 	}
 
 	const FVector2D Dir2D = To.GetSafeNormal();
+
+	// QA28-C: 앞이 정말로 막혔을 때만 멈추고, 가까이 지나갈 때는 속도만 늦춘다.
+	const APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0);
+	if (PlayerPawn)
+	{
+		const FVector PlayerLoc = PlayerPawn->GetActorLocation();
+		const FVector2D ToPlayer(PlayerLoc.X - Here.X, PlayerLoc.Y - Here.Y);
+		const float Dist = ToPlayer.Size();
+		const float FrontDot = FVector2D::DotProduct(Dir2D, ToPlayer.GetSafeNormal());
+		if (ShouldWait(Dist, FrontDot))
+		{
+			return;
+		}
+		GetCharacterMovement()->MaxWalkSpeed = PassSpeed(Dist);
+	}
+	else
+	{
+		GetCharacterMovement()->MaxWalkSpeed = 125.f;
+	}
+
 	AddMovementInput(FVector(Dir2D.X, Dir2D.Y, 0.f), 1.f);
 }

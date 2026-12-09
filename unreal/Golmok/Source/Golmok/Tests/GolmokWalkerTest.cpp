@@ -26,8 +26,12 @@ bool FGolmokWalkerTest::RunTest(const FString& Parameters)
 	Dir = 1;
 	TestEqual(TEXT("길이 없으면 제자리"), AGolmokWalker::NextIndex(0, 1, Dir), 0);
 
-	TestTrue(TEXT("플레이어 앞에서는 멈춤"), AGolmokWalker::ShouldWait(100.f));
-	TestFalse(TEXT("플레이어가 멀면 걸음"), AGolmokWalker::ShouldWait(200.f));
+	// QA28-C: 앞이 정말로 막혔을 때만 멈추고, 가까이 지나갈 때는 속도만 늦춘다.
+	TestTrue(TEXT("가까이 앞을 막으면 멈춤"), AGolmokWalker::ShouldWait(100.f, 0.9f));
+	TestFalse(TEXT("가까워도 옆쪽이면 걸음"), AGolmokWalker::ShouldWait(100.f, 0.2f));
+	TestFalse(TEXT("150cm 앞이면 걸음"), AGolmokWalker::ShouldWait(150.f, 0.9f));
+	TestEqual(TEXT("250cm 미만은 늦춘 속도"), AGolmokWalker::PassSpeed(200.f), 90.f);
+	TestEqual(TEXT("250cm 이상은 제속도"), AGolmokWalker::PassSpeed(300.f), 125.f);
 
 	// QA27-B: 행인을 길에 고르게 나누어 세우는 시작 지수.
 	const TArray<int32> Indices = UGolmokWalkerSubsystem::StartIndices(56, 3);

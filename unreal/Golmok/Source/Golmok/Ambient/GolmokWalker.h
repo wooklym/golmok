@@ -1,5 +1,5 @@
 // QA27-A: 길을 따라 걷는 행인 액터.
-// 경로는 2D 점 목록이고 그 위를 왕복한다. 플레이어 앞(160cm 미만)에서는 멈춰 선다.
+// 경로는 2D 점 목록이고 그 위를 왕복한다. QA28-C: 주인공이 앞을 막았을 때(110cm 미만이고 앞쪽)만 멈추고, 가까이 지나갈 때는 속도만 늦춘다.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -17,8 +17,11 @@ public:
 	/** 길의 점을 왕복한다. Count < 2 이면 0. 끝에서는 Dir 를 뒤집고 한 칸 물러선다. */
 	static int32 NextIndex(int32 Index, int32 Count, int32& Dir);
 
-	/** 플레이어 앞에서는 멈춰 선다. */
-	static bool ShouldWait(float DistToPlayerCm);
+	/** QA28-C: 주인공이 정말 앞을 막았을 때만 true — 110cm 미만이고 FrontDot(진행 방향과 주인공 방향의 내적)가 0.6 초과일 때. */
+	static bool ShouldWait(float DistToPlayerCm, float FrontDot);
+
+	/** QA28-C: 가까이 지나갈 때 늦추는 걷기 속도 — 250cm 미만이면 90, 아니면 125. */
+	static float PassSpeed(float DistToPlayerCm);
 
 	/** QA28-B: 진행 방향 From→To 의 오른쪽으로 OffsetCm 만큼 비킨 점. From 과 To 가 거의 같으면 To 를 그대로 돌려준다. */
 	static FVector2D LanePoint(const FVector2D& From, const FVector2D& To, float OffsetCm);
