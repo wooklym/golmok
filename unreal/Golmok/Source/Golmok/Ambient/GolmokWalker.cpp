@@ -57,6 +57,27 @@ float AGolmokWalker::PassSpeed(float DistToPlayerCm)
 	return DistToPlayerCm < 250.f ? 90.f : 125.f;
 }
 
+// QA34-B: 주인공이 앞쪽 가까이에 있으면 주인공 반대쪽으로 약 42도 비킨 방향을 돌려준다.
+FVector2D AGolmokWalker::Sidestep(const FVector2D& Dir, const FVector2D& ToPlayer)
+{
+	if (ToPlayer.Size() >= 260.f)
+	{
+		return Dir;
+	}
+	const float Dot = FVector2D::DotProduct(Dir, ToPlayer.GetSafeNormal());
+	if (Dot <= 0.2f)
+	{
+		return Dir;
+	}
+	// 주인공 방향에서 걷는 방향 성분을 뺀 옆 성분. 거의 0 이면 오른쪽을 쓴다.
+	FVector2D Side = ToPlayer.GetSafeNormal() - Dir * Dot;
+	if (Side.IsNearlyZero())
+	{
+		Side = FVector2D(-Dir.Y, Dir.X);
+	}
+	return (Dir - Side.GetSafeNormal() * 0.9f).GetSafeNormal();
+}
+
 void AGolmokWalker::SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, int32 InDir)
 {
 	Path = InPath;
@@ -183,6 +204,8 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 	}
 
 	const FVector2D Dir2D = To.GetSafeNormal();
+	// QA34-B: 주인공 때문에 비킬 수 있는 걷기 방향 (Dir2D 는 const 이므로 복사본을 쓴다).
+	FVector2D Step = Dir2D;
 
 	// QA28-C: 앞이 정말로 막혔을 때만 멈추고, 가까이 지나갈 때는 속도만 늦춘다.
 	const APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0);
@@ -196,6 +219,8 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 		{
 			return;
 		}
+		// QA34-B: 앞쪽 가까이에 주인공이 있으면 비킨 방향을 걷기 입력에 쓴다.
+		Step = Sidestep(Dir2D, ToPlayer);
 		GetCharacterMovement()->MaxWalkSpeed = PassSpeed(Dist);
 	}
 	else
@@ -203,5 +228,5 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 		GetCharacterMovement()->MaxWalkSpeed = 125.f;
 	}
 
-	AddMovementInput(FVector(Dir2D.X, Dir2D.Y, 0.f), 1.f);
+	AddMovementInput(FVector(Step.X, Step.Y, 0.f), 1.f);
 }
