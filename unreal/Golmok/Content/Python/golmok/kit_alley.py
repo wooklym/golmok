@@ -348,7 +348,9 @@ def instance(name, parent, tint=None, scalars=None, vectors=None):
 
 
 SIGN_GLOW = 0.15  # QA19/QA20-H: a lit name board, dimmed so the letters still read after dark
-SIGN_SPILL_CANDELA = 120.0  # QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor; QA32-D: 7 was invisible
+# QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor; QA32-D: 7 was invisible
+# QA33-A: a spot below the board, aimed down, so the board itself is not lit
+SIGN_SPILL_CANDELA = 160.0
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
@@ -808,17 +810,19 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         board.set_folder_path(folder)
         board.set_actor_label(f"Sign_{count['signs']:03d}")
         board.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightSign")])
-        lx, ly = at(centre, 60.0)  # a small lamp in the sign's own color, in front of the board
+        lx, ly = at(centre, 45.0)  # a spot under the board in the sign's own color, aimed straight down
         glow = eas.spawn_actor_from_class(
-            unreal.PointLight, unreal.Vector(lx, ly, 290.0), unreal.Rotator(0.0, 0.0, 0.0)
+            unreal.SpotLight, unreal.Vector(lx, ly, 255.0), unreal.Rotator(0.0, -90.0, 0.0)
         )
-        gc = glow.get_component_by_class(unreal.PointLightComponent)
+        gc = glow.spot_light_component
         gc.set_mobility(unreal.ComponentMobility.MOVABLE)
         gc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
         gc.set_intensity(SIGN_SPILL_CANDELA)
         r, g, b = SIGN_BG[bg_i]  # keep the light visible even on a dark background
-        gc.set_light_color(unreal.LinearColor(0.35 + 0.65 * r, 0.35 + 0.65 * g, 0.35 + 0.65 * b, 1.0))
+        gc.set_light_color(unreal.LinearColor(0.15 + 0.85 * r, 0.15 + 0.85 * g, 0.15 + 0.85 * b, 1.0))
         gc.set_attenuation_radius(450.0)
+        gc.set_editor_property("outer_cone_angle", 62.0)
+        gc.set_editor_property("inner_cone_angle", 30.0)
         gc.set_cast_shadows(False)
         glow.set_folder_path(folder)
         glow.set_actor_label(f"Sign_Glow_{count['signs']:03d}")
