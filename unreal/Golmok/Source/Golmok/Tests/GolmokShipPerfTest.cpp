@@ -2,6 +2,7 @@
 // (평균 fps, 느린 1% fps, 최대 프레임 시간, 걸음 부호).
 #include "Debug/GolmokShipPerf.h"
 #include "UI/GolmokMenuSubsystem.h"
+#include "UI/SGolmokMenu.h"
 #include "CoreMinimal.h"
 #include "Misc/AutomationTest.h"
 
@@ -74,6 +75,17 @@ bool FGolmokShipPerfTest::RunTest(const FString& Parameters)
 		FMath::IsNearlyEqual(UGolmokMenuSubsystem::FrameCap(10), 30.f));
 	TestTrue(TEXT("FrameCap(1000) = 240"),
 		FMath::IsNearlyEqual(UGolmokMenuSubsystem::FrameCap(1000), 240.f));
+
+	// (사) 설정 화면의 프레임 상한 단추: 30 -> 60 -> 120 -> 제한 없음 -> 30
+	TestEqual(TEXT("NextFrameCap(30) = 60"), SGolmokMenu::NextFrameCap(30), 60);
+	TestEqual(TEXT("NextFrameCap(60) = 120"), SGolmokMenu::NextFrameCap(60), 120);
+	TestEqual(TEXT("NextFrameCap(120) = 0"), SGolmokMenu::NextFrameCap(120), 0);
+	TestEqual(TEXT("NextFrameCap(0) = 30"), SGolmokMenu::NextFrameCap(0), 30);
+	TestEqual(TEXT("NextFrameCap(75) = 60"), SGolmokMenu::NextFrameCap(75), 60);
+	TestEqual(TEXT("FrameCapLabel(0) = 제한 없음"),
+		SGolmokMenu::FrameCapLabel(0), FString(TEXT("제한 없음")));
+	TestEqual(TEXT("FrameCapLabel(60) = 60"),
+		SGolmokMenu::FrameCapLabel(60), FString(TEXT("60")));
 
 	return true;
 }
