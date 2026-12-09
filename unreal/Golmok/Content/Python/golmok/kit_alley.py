@@ -382,7 +382,13 @@ def sign_parent():
     unreal.MaterialEditingLibrary.connect_material_expressions(row, "", custom, "Row")
     unreal.MaterialEditingLibrary.connect_material_expressions(bg, "RGB", custom, "Bg")
     glow = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -150, 160)
-    glow.set_editor_property("const_b", SIGN_GLOW)
+    # QA30-B: Glow is a parameter so the game can raise it at night.
+    glow_param = unreal.MaterialEditingLibrary.create_material_expression(
+        mat, unreal.MaterialExpressionScalarParameter, -400, 320
+    )
+    glow_param.set_editor_property("parameter_name", "Glow")
+    glow_param.set_editor_property("default_value", SIGN_GLOW)
+    unreal.MaterialEditingLibrary.connect_material_expressions(glow_param, "", glow, "B")
     unreal.MaterialEditingLibrary.connect_material_expressions(custom, "", glow, "A")
     unreal.MaterialEditingLibrary.connect_material_property(custom, "", unreal.MaterialProperty.MP_BASE_COLOR)
     unreal.MaterialEditingLibrary.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
@@ -799,7 +805,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         board.static_mesh_component.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
         board.set_folder_path(folder)
         board.set_actor_label(f"Sign_{count['signs']:03d}")
-        board.set_editor_property("tags", [unreal.Name(TAG)])
+        board.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightSign")])
         count["signs"] += 1
     m = 0
     while m < len(windows):  # one room behind every run of shop windows
