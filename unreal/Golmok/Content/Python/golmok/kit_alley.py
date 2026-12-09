@@ -348,7 +348,7 @@ def instance(name, parent, tint=None, scalars=None, vectors=None):
 
 
 SIGN_GLOW = 0.15  # QA19/QA20-H: a lit name board, dimmed so the letters still read after dark
-SIGN_SPILL_CANDELA = 7.0  # QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor
+SIGN_SPILL_CANDELA = 30.0  # QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor; QA32-D: 7 was invisible
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);

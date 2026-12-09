@@ -48,7 +48,7 @@ float pick = frac(D0 * 5.71 + D1 * 9.13 + D2 * 2.39);
 float r = length(UV - 0.5) * 2.0;
 float ring = smoothstep(0.11, 0.0, abs(r - 0.15 - 0.8 * phase));
 ring *= ring;
-return pick < saturate(Rain) ? ring * (1.0 - phase) * (1.0 - phase) * (0.20 * (0.4 + 0.6 * pick)) : 0.0;
+return pick < saturate(Rain) ? ring * (1.0 - phase) * (1.0 - phase) * (0.45 * (0.4 + 0.6 * pick)) : 0.0;
 """
 
 
