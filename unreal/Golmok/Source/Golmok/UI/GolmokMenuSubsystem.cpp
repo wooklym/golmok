@@ -266,6 +266,13 @@ void UGolmokMenuSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UGolmokMenuSubsystem::Deinitialize()
 {
+	// QA25-C: the run can end without CloseMenu (window close, Cmd+Q), so save the settings here too.
+	if (!GIsAutomationTesting)
+	{
+		ReadAutoFollow();
+		SaveConfig();
+	}
+
 	UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
 	if (MenuWidget.IsValid() && Viewport)
 	{
@@ -363,8 +370,12 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		.OnQuit(FSimpleDelegate::CreateWeakLambda(this, [this]()
 			{
 				// QA24-A: save the menu settings on quit too, not only on CloseMenu.
-				ReadAutoFollow();
-				SaveConfig();
+				// QA25-C: same automation guard as CloseMenu, so test runs never write the config.
+				if (!GIsAutomationTesting)
+				{
+					ReadAutoFollow();
+					SaveConfig();
+				}
 				UWorld* OuterWorld = GetWorld();
 				APlayerController* QuitPC = OuterWorld ? OuterWorld->GetFirstPlayerController() : nullptr;
 				UKismetSystemLibrary::QuitGame(OuterWorld, QuitPC, EQuitPreference::Quit, false);
