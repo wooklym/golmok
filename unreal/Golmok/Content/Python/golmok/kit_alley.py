@@ -732,6 +732,21 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         strip.set_editor_property("tags", [unreal.Name(TAG)])
         dx, dy = at(step * (modules - 0.5 if door < modules / 2 else 0.5), 66.0)
         put(eas, "Prop_Drain", dx, dy, 0.5, yaw, folder)
+        # QA23-B: invisible flat blocker over the whole front so the capsule cannot catch on doorway corners
+        bx, by = at(step * modules / 2.0, 15.0)
+        blocker = eas.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(bx, by, 120.0),
+            unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw),
+        )
+        blocker.static_mesh_component.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        blocker.set_actor_scale3d(unreal.Vector(step * modules / 100.0, 0.3, 2.4))
+        blocker.static_mesh_component.set_hidden_in_game(True)
+        blocker.static_mesh_component.set_visibility(False)
+        blocker.static_mesh_component.set_cast_shadow(False)
+        blocker.set_folder_path(folder)
+        blocker.set_actor_label(f"Blocker_{label}")
+        blocker.set_editor_property("tags", [unreal.Name(TAG)])
     if ground and shop and rng.random() < 0.75 and unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/MI_Kit_Sign_00_0"):
         if not sign_rows:  # every name once before any name comes again
             sign_rows.extend(rng.sample(range(16), 16))
