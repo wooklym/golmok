@@ -228,6 +228,7 @@ def material(name, world_uv=False, mname=None):
             # height joins both axes, so the upright faces of a kerb get texture too instead of stretched lines
             uv = custom(mat, "return float2(P.x + P.z, P.y + P.z) / 600.0;", [("P", mask, "")],
                         unreal.CustomMaterialOutputType.CMOT_FLOAT2, -900, 0)
+            ground_p = mask  # QA40-A: the world position, kept for the repair-slab patch below
         col = sample(mat, texture(base), -600, 0, S.SAMPLERTYPE_COLOR, uv)
         mul = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, 0)
         tint_node = unreal.MaterialEditingLibrary.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -600, 250)
@@ -255,7 +256,17 @@ def material(name, world_uv=False, mname=None):
                 unreal.MaterialEditingLibrary.connect_material_property(o, "R", MP.MP_AMBIENT_OCCLUSION)
                 unreal.MaterialEditingLibrary.connect_material_property(o, "B", MP.MP_METALLIC)
             n = sample(mat, texture(normal), -600, 800, S.SAMPLERTYPE_NORMAL, uv) if normal else None
-            weather(mat, mul, o, n, ground=world_uv)
+            if world_uv:  # QA40-A: concrete repair slabs replace the asphalt here and there
+                from golmok import cc0_textures
+                uv2 = custom(mat, "return P.xy / 400.0;", [("P", ground_p, "")],
+                             unreal.CustomMaterialOutputType.CMOT_FLOAT2, -900, 1700)
+                slab = sample(mat, cc0_textures.color("concrete"), -600, 1700, S.SAMPLERTYPE_COLOR, uv2)
+                base_node = custom(mat, GROUND_PATCH_HLSL,
+                                   [("Base", mul, ""), ("P", ground_p, ""), ("Slab", slab, "RGB")],
+                                   unreal.CustomMaterialOutputType.CMOT_FLOAT3, -300, 1700)
+            else:
+                base_node = mul
+            weather(mat, base_node, o, n, ground=world_uv)
     mat.set_editor_property("used_with_nanite", kind != "glass")  # Nanite cannot draw translucent glass
     unreal.MaterialEditingLibrary.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
@@ -278,6 +289,16 @@ PUDDLE_NORMAL_HLSL = """
 float edge = 1.0 - 0.3 * Puddle;
 float p = smoothstep(edge - 0.07, edge, Noise) * saturate(Puddle * 4.0);
 return normalize(lerp(Nrm, float3(0.0, 0.0, 1.0), p));
+"""
+GROUND_PATCH_HLSL = """
+// QA40-A: rectangular concrete repair slabs in the asphalt
+float2 cell = floor(P.xy / float2(900.0, 500.0));
+float2 f = frac(P.xy / float2(900.0, 500.0));
+float h = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
+float on = step(0.62, h);
+float3 slab = Slab / 0.482 * 0.27;
+float seam = (f.x < 0.012 || f.x > 0.988 || f.y < 0.012 || f.y > 0.988) ? 0.55 : 1.0;
+return lerp(Base, slab * seam, on);
 """
 
 
