@@ -287,7 +287,8 @@ void AGolmokCharacter::Move(const FInputActionValue& Value)
 	float Start = 1.f;
 	if (UGolmokFeelComponent* Feel = FindComponentByClass<UGolmokFeelComponent>())
 	{
-		Start = Feel->NoteMoveInput(GetWorld()->GetTimeSeconds());
+		// QA21-L: pass the pressed stick angle (front 0°, right +90°) so the camera follow judges by it, not by velocity
+		Start = Feel->NoteMoveInput(GetWorld()->GetTimeSeconds(), FMath::RadiansToDegrees(FMath::Atan2(Axis.X, Axis.Y)));
 	}
 	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y * Turn * Start);
 	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), Axis.X * Turn * Start);

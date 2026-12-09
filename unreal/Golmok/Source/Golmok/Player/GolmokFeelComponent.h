@@ -40,8 +40,9 @@ public:
 	 *  QA21-J: follows only within 60 deg of the view — sidesteps (90 deg) and backsteps (180 deg) must not rotate the camera, or the path bends and pushes the character off the alley center.
 	 *  QA21-K: the limit is 60, not 80 — velocity lags the input, so a sidestep's angle shrinks just under 90 deg; past a higher limit the camera starts turning, the input turns with it, velocity keeps lagging, and the rotation never stops. */
 	static float FollowYawStep(float ViewYaw, float MoveYaw, float IdleSeconds, float SpeedCm, float DeltaSeconds);
-	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp. */
-	float NoteMoveInput(float NowSeconds);
+	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
+	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
+	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);
 
 	// Engine default: at lower values (900/1200) the character climbs a 40 cm block and
 	// Golmok.Character.Locomotion fails with "40 cm block is not climbed" reversed. The weight
@@ -61,6 +62,7 @@ private:
 	float Probe(const FVector& From, const FVector& Direction) const;
 
 	float LastInputSeconds = -100.f, StartSeconds = -100.f;
+	float LastStickAngle = 0.f; // QA21-L: the direction the player is pressing (deg from forward)
 
 	UPROPERTY(Transient)
 	TObjectPtr<USpringArmComponent> Boom;

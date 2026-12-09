@@ -49,13 +49,14 @@ float UGolmokFeelComponent::FollowYawStep(float ViewYaw, float MoveYaw, float Id
 	return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
 }
 
-float UGolmokFeelComponent::NoteMoveInput(float NowSeconds)
+float UGolmokFeelComponent::NoteMoveInput(float NowSeconds, float StickAngleDegrees)
 {
 	if (NowSeconds - LastInputSeconds > 0.15f)
 	{
 		StartSeconds = NowSeconds;
 	}
 	LastInputSeconds = NowSeconds;
+	LastStickAngle = StickAngleDegrees; // QA21-L: the camera follow judges by the pressed direction
 	return StartScale(NowSeconds - StartSeconds);
 }
 
@@ -194,9 +195,11 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	}
 	FVector Velocity = Pawn->GetVelocity();
 	Velocity.Z = 0.f;
-	if (GolmokFeelCVars::CVarAutoFollow.GetValueOnGameThread() != 0 && !Velocity.IsNearlyZero())
+	// QA21-L: follow judges by the pressed stick angle, not by velocity — velocity sweeps the 60 deg limit on its way from one key to the next, and the camera turns just that much, bending the path.
+	const bool bInputRecent = GetWorld()->GetTimeSeconds() - LastInputSeconds < 0.15f;
+	if (GolmokFeelCVars::CVarAutoFollow.GetValueOnGameThread() != 0 && !Velocity.IsNearlyZero() && bInputRecent)
 	{
-		Control.Yaw = FollowYawStep(Control.Yaw, Velocity.Rotation().Yaw, ViewIdleSeconds, Velocity.Size(), DeltaTime);
+		Control.Yaw = FollowYawStep(Control.Yaw, Control.Yaw + LastStickAngle, ViewIdleSeconds, Velocity.Size(), DeltaTime);
 	}
 	Controller->SetControlRotation(Control);
 	LastViewYaw = Control.Yaw; // what we turned is not counted as player input
