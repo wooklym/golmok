@@ -11,6 +11,8 @@
 #include "InputCoreTypes.h"
 // QA21-C: the credits header reads the project version from the game ini instead of a literal.
 #include "Misc/ConfigCacheIni.h"
+// QA22-C: the camera auto-follow toggle reads and writes a console variable.
+#include "HAL/IConsoleManager.h"
 
 // QA1-U, QA7-D. Named namespace: this file is part of the unity build.
 namespace GolmokMenuUi
@@ -252,6 +254,26 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				{
 					Quality = NextQuality(Quality);
 					OnQualityChanged.ExecuteIfBound(Quality);
+				}),
+			16)
+	];
+	// QA22-C: camera auto-follow on/off, wired to the console variable only (not saved to the config file).
+	auto FindAutoFollowCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")); };
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	[
+		GolmokMenuUi::MakeMenuButton(
+			TAttribute<FText>::CreateLambda([FindAutoFollowCVar]()
+				{
+					const IConsoleVariable* CVar = FindAutoFollowCVar();
+					const bool bOn = !CVar || CVar->GetInt() != 0;
+					return FText::FromString(bOn ? TEXT("카메라 따라가기: 켬") : TEXT("카메라 따라가기: 끔"));
+				}),
+			FSimpleDelegate::CreateLambda([FindAutoFollowCVar]()
+				{
+					if (IConsoleVariable* CVar = FindAutoFollowCVar())
+					{
+						CVar->Set(CVar->GetInt() == 0 ? 1 : 0, ECVF_SetByGameSetting);
+					}
 				}),
 			16)
 	];
