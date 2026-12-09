@@ -68,6 +68,12 @@ FVector2D AGolmokWalker::Sidestep(const FVector2D& Dir, const FVector2D& ToPlaye
 	const float Dot = FVector2D::DotProduct(Dir, ToPlayer.GetSafeNormal());
 	if (Dot <= 0.2f)
 	{
+		// QA35-B: 150cm 안에서 나란하거나 뒤에 있어도 주인공 반대쪽으로 밀려 비킨다.
+		if (ToPlayer.Size() < 150.f)
+		{
+			const FVector2D Pushed = (Dir - ToPlayer.GetSafeNormal() * 0.6f).GetSafeNormal();
+			return Pushed.IsNearlyZero() ? Dir : Pushed;
+		}
 		return Dir;
 	}
 	// 주인공 방향에서 걷는 방향 성분을 뺀 옆 성분. 거의 0 이면 오른쪽을 쓴다.
@@ -181,10 +187,10 @@ void AGolmokWalker::BeginPlay()
 	}
 }
 
-// QA34-A: 선분 Camera→Player 와 Walker 사이의 거리가 70cm 미만이면 가림. QA34-D: 또는 카메라에서 160cm 안.
+// QA34-A: 선분 Camera→Player 와 Walker 사이의 거리가 70cm 미만이면 가림. QA34-D: 또는 카메라에서 240cm 안 (QA35-B: 160cm → 240cm).
 bool AGolmokWalker::BlocksView(const FVector& Camera, const FVector& Player, const FVector& Walker)
 {
-	return FMath::PointDistToSegment(Walker, Camera, Player) < 70.f || FVector::Dist(Walker, Camera) < 160.f;
+	return FMath::PointDistToSegment(Walker, Camera, Player) < 70.f || FVector::Dist(Walker, Camera) < 240.f;
 }
 
 // QA35-A: 카메라까지 1500cm 이상이면 0, 아니면 A = 1 - Dist/1500 으로 0.35 * A * A (거리 0 에서 0.35).
