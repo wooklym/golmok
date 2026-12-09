@@ -43,7 +43,12 @@ def test_constants_come_from_human_character():
 
 def test_avatars_are_two_avatars_of_eight_files_pinned_by_sha256():
     w = _load()
-    assert sorted(w.AVATARS) == ["Female_Adult_01", "Male_Adult_08"]
+    assert sorted(w.AVATARS) == [
+        "Female_Adult_01",
+        "Female_Adult_05",
+        "Male_Adult_03",
+        "Male_Adult_08",
+    ]
     for avatar, files in w.AVATARS.items():
         assert len(files) == 8, avatar
         assert f"{avatar}.fbx" in files, avatar

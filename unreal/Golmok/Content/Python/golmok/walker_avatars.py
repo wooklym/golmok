@@ -1,7 +1,7 @@
-"""QA27-E: two extra Microsoft Rocketbox avatars for the walkers of the alley (MIT licence - see
+"""QA27-E: four extra Microsoft Rocketbox avatars for the walkers of the alley (MIT licence - see
 Content/Golmok/Characters/ATTRIBUTION.md).
 
-Both avatars come from the same repository and commit as the player avatar (human_character), so their
+All of them come from the same repository and commit as the player avatar (human_character), so their
 meshes share the skeleton SKM_Walker already has: this module makes no rig and runs no retarget, it only
 puts a skeletal mesh on that skeleton.  The caller downloads each avatar's files into <src>/<avatar>/
 (checking every file against the sha256 of AVATARS) and calls run(); SKM_Walker must exist already
@@ -79,6 +79,68 @@ AVATARS = {
         "m014_opacity_color.tga": (
             "Textures",
             "282684b09dd7e3b7b521387240855773f419a90c67ba58ff9ad478a7ec01cc93",
+        ),
+    },
+    "Female_Adult_05": {
+        "Female_Adult_05.fbx": ("Export", "fffbb46af5f0f0323abad47f04f6067ec6f8757a345d5e53804601bbb77feca4"),
+        "f005_body_color.tga": (
+            "Textures",
+            "e15c1c5c0a7fca62be865c426c69ecad703da904d2456d040bbba73cedae8e81",
+        ),
+        "f005_body_normal.tga": (
+            "Textures",
+            "ec9178c102448266f0c910a5ba9b0e87ee4d57c8d3428a6db5cdb4e28e5d15c2",
+        ),
+        "f005_body_specular.tga": (
+            "Textures",
+            "c3787081a845994f8852e83a8b4e6ec71a9b96c811f08466c52293f806999aba",
+        ),
+        "f005_head_color.tga": (
+            "Textures",
+            "4e3be559aab4a52d5b55c65447daa8922e633cac049361386a185753d072f1e6",
+        ),
+        "f005_head_normal.tga": (
+            "Textures",
+            "9a700fa27b8d840c22b42534a34e69e47d919524885e589dba2394e055ae2c25",
+        ),
+        "f005_head_specular.tga": (
+            "Textures",
+            "3bb55a2332d762e319620e30b4c53c98c5b6e1dd284c69335009ba8c2707d8b6",
+        ),
+        "f005_opacity_color.tga": (
+            "Textures",
+            "8573246d70931d4a2b0fc330024c2b3df4f450de368b4eedd21bb3276855d456",
+        ),
+    },
+    "Male_Adult_03": {
+        "Male_Adult_03.fbx": ("Export", "7064a9f50c95975c6d64ab0c5f5504364bad4ac987750728d0b5f1788fd59dcf"),
+        "m004_body_color.tga": (
+            "Textures",
+            "13686c52f5a8552a7263545f22d79aeef7269112f8b48fc1e7864a13de0b045b",
+        ),
+        "m004_body_normal.tga": (
+            "Textures",
+            "27cba209d0091dc9865a08f0e5e8cf9521c673c68fddbdf9feca9a3dd2f14b05",
+        ),
+        "m004_body_specular.tga": (
+            "Textures",
+            "8aaa39ab5c7dd4b55d456c3268996f62cbb929d1916ffdf6ae3ca0c43c9f3e05",
+        ),
+        "m004_head_color.tga": (
+            "Textures",
+            "96130ef4c94702d8ee6004ce7d1c48f4b5fb6383ad70410f7316ff4031b031e4",
+        ),
+        "m004_head_normal.tga": (
+            "Textures",
+            "bd2b02627b56103f33e8c74b5ac1ac6f32fd396884869dcb6d3d2bcca5173a6a",
+        ),
+        "m004_head_specular.tga": (
+            "Textures",
+            "5ef06d4323549e77c0d2e267d44e6ef9e2b83292d387d87eeb1c21500466c391",
+        ),
+        "m004_opacity_color.tga": (
+            "Textures",
+            "7b7255ae4042577edbf3dff253b2a32231db6fe281cd8781306d9e26fcf9d03a",
         ),
     },
 }
