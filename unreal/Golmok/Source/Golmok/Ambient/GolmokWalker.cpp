@@ -23,6 +23,10 @@ AGolmokWalker::AGolmokWalker()
 	Move->bOrientRotationToMovement = true;
 	Move->RotationRate = FRotator(0, 360, 0);
 	Move->bRunPhysicsWithNoController = true;
+
+	// QA28-A: 행인은 카메라 채널을 무시해 주인공 카메라의 스프링암을 막지 않는다.
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 }
 
 int32 AGolmokWalker::NextIndex(int32 Index, int32 Count, int32& Dir)
