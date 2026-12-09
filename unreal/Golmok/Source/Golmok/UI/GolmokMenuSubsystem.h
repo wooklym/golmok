@@ -34,6 +34,14 @@ public:
 	UPROPERTY(Config)
 	bool bCameraAutoFollow = true;
 
+	/** QA52-B: invert looking up and down (console variable golmok.Cam.InvertY). Saved with SaveConfig(). */
+	UPROPERTY(Config)
+	bool bInvertY = false;
+
+	/** QA52-B: vertical sync (console variable r.VSync). Saved with SaveConfig(). */
+	UPROPERTY(Config)
+	bool bVSync = false;
+
 	/** QA42-C: frame rate cap (0 = none). Uncapped, the game hitches every 0.17 s on the test Mac. Saved with SaveConfig(). */
 	UPROPERTY(Config)
 	int32 MaxFps = 60;

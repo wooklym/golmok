@@ -233,6 +233,15 @@ void UGolmokMenuSubsystem::ApplySettings()
 	{
 		CVar->Set(bCameraAutoFollow ? 1 : 0, ECVF_SetByGameSetting);
 	}
+	// QA52-B: the same for the two newer toggles.
+	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.InvertY")))
+	{
+		CVar->Set(bInvertY ? 1 : 0, ECVF_SetByGameSetting);
+	}
+	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync")))
+	{
+		CVar->Set(bVSync ? 1 : 0, ECVF_SetByGameSetting);
+	}
 	// QA42-C: frame rate cap (0 = none); the command line can override the saved value.
 	int32 Want = MaxFps;
 	FParse::Value(FCommandLine::Get(), TEXT("GolmokMaxFPS="), Want);
@@ -248,6 +257,15 @@ void UGolmokMenuSubsystem::ReadAutoFollow()
 	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")))
 	{
 		bCameraAutoFollow = (CVar->GetInt() != 0);
+	}
+	// QA52-B: the menu flips these two console variables as well.
+	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.InvertY")))
+	{
+		bInvertY = (CVar->GetInt() != 0);
+	}
+	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync")))
+	{
+		bVSync = (CVar->GetInt() != 0);
 	}
 }
 
