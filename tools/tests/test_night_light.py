@@ -44,9 +44,9 @@ def test_basemap_import_calls_ensure_moon_and_overwrites_terrain():
 
 
 def test_lamp_candela_above_moon_but_small():
-    # 가로등은 달보다 밝아야 밤에 보이지만, 프로젝트의 저조도 스케일 때문에 값은 작다(칸델라 14.0).
+    # 가로등은 달보다 밝아야 밤에 보이지만, 프로젝트의 저조도 스케일 때문에 값은 작다(칸델라 40.0).
     consts = _consts()
-    assert consts["LAMP_CANDELA"] == 14.0
+    assert consts["LAMP_CANDELA"] == 40.0
     assert consts["LAMP_CANDELA"] > consts["MOON_INTENSITY"]
 
 

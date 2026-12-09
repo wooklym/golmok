@@ -78,12 +78,12 @@ LAMP_TAG = "GolmokStreetLight"
 LAMP_FOLDER = "Lighting/StreetLights"
 LAMP_HEIGHT_CM = 480.0  # lamp height above the traced ground (cm)
 # This project runs on a deliberately low light scale (the sun is 10 lux), so a lamp's candela stays
-# small too: 14.0 puts about 0.6 lux on the ground 4.8 m below the lamp without washing out the
+# small too: 40.0 puts about 1.7 lux on the ground 4.8 m below the lamp without washing out the
 # night exposure.
-LAMP_CANDELA = 24.0  # QA24-D: 밤하늘이 어두워져서 빛 웅덩이를 세움
+LAMP_CANDELA = 40.0  # QA24-G: 좁은 원뿔로 모은 빛 — 길바닥의 빛 웅덩이를 세움
 LAMP_COLOR = (1.0, 0.78, 0.52)  # sodium warm
-LAMP_RADIUS_CM = 1400.0  # attenuation radius: the pools of light of neighbouring lamps meet
-LAMP_CONE_DEG = 70.0  # outer cone angle; the inner cone is half of it
+LAMP_RADIUS_CM = 1000.0  # QA24-G: 줄여 좁은 원뿔의 빛 웅덩이만 또렷하게 남김
+LAMP_CONE_DEG = 40.0  # QA24-G: 좁은 원뿔 — 벽 위까지 안 밝히고 길바닥·벽 아래만; 내부는 절반
 LAMP_OFFSET_CM = 180.0  # the pole stands this far to the side of the walk line, the arm reaches back over it
 LAMP_GLOW = (0.5, 0.39, 0.26)  # emissive of the lamp's light panel (the scene's light scale is low: sun 10 lux)
 GLOW_PATH = "/Game/Golmok/Materials/M_GolmokLampGlow"
