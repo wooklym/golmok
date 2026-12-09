@@ -327,6 +327,46 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				}),
 			16)
 	];
+	// QA52-C: invert looking up and down (console variable; saved by UGolmokMenuSubsystem::bInvertY).
+	auto FindInvertYCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.InvertY")); };
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	[
+		GolmokMenuUi::MakeMenuButton(
+			TAttribute<FText>::CreateLambda([FindInvertYCVar]()
+				{
+					const IConsoleVariable* CVar = FindInvertYCVar();
+					const bool bOn = CVar && CVar->GetInt() != 0;
+					return FText::FromString(bOn ? TEXT("시점 세로 반전: 켬") : TEXT("시점 세로 반전: 끔"));
+				}),
+			FSimpleDelegate::CreateLambda([FindInvertYCVar]()
+				{
+					if (IConsoleVariable* CVar = FindInvertYCVar())
+					{
+						CVar->Set(CVar->GetInt() == 0 ? 1 : 0, ECVF_SetByGameSetting);
+					}
+				}),
+			16)
+	];
+	// QA52-C: vertical sync (console variable r.VSync; saved by UGolmokMenuSubsystem::bVSync).
+	auto FindVSyncCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync")); };
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	[
+		GolmokMenuUi::MakeMenuButton(
+			TAttribute<FText>::CreateLambda([FindVSyncCVar]()
+				{
+					const IConsoleVariable* CVar = FindVSyncCVar();
+					const bool bOn = CVar && CVar->GetInt() != 0;
+					return FText::FromString(bOn ? TEXT("수직 동기화: 켬") : TEXT("수직 동기화: 끔"));
+				}),
+			FSimpleDelegate::CreateLambda([FindVSyncCVar]()
+				{
+					if (IConsoleVariable* CVar = FindVSyncCVar())
+					{
+						CVar->Set(CVar->GetInt() == 0 ? 1 : 0, ECVF_SetByGameSetting);
+					}
+				}),
+			16)
+	];
 	// QA22-C: camera auto-follow on/off, wired to the console variable only (saved by UGolmokMenuSubsystem::bCameraAutoFollow).
 	auto FindAutoFollowCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")); };
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
