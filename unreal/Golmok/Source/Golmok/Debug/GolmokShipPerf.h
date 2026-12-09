@@ -1,5 +1,6 @@
-// QA39-A: -GolmokPerfLog=<초> 를 주면 프레임 시간을 재어 Saved/Golmok/ship_perf.json 을 쓴다 (Shipping 에서도 돈다).
 #pragma once
+
+// QA39-A: -GolmokPerfLog=<초> 를 주면 프레임 시간을 재어 Saved/Golmok/ship_perf.json 을 쓴다 (Shipping 에서도 돈다).
 
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
