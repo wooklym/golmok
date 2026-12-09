@@ -80,7 +80,7 @@ LAMP_HEIGHT_CM = 480.0  # lamp height above the traced ground (cm)
 # This project runs on a deliberately low light scale (the sun is 10 lux), so a lamp's candela stays
 # small too: 14.0 puts about 0.6 lux on the ground 4.8 m below the lamp without washing out the
 # night exposure.
-LAMP_CANDELA = 14.0
+LAMP_CANDELA = 24.0  # QA24-D: 밤하늘이 어두워져서 빛 웅덩이를 세움
 LAMP_COLOR = (1.0, 0.78, 0.52)  # sodium warm
 LAMP_RADIUS_CM = 1400.0  # attenuation radius: the pools of light of neighbouring lamps meet
 LAMP_CONE_DEG = 70.0  # outer cone angle; the inner cone is half of it
