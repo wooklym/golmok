@@ -23,7 +23,7 @@ public:
 	/** 걷는 길을 심는다. Target 은 0..Num-1 로 Clamp. */
 	void SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, int32 InDir);
 
-	/** QA27-D: 아바타를 갈아입힌다. 메시가 실려 있으면 메시·애님·키를 Variant 로 고른 것으로 바꾼다. */
+	/** QA27-D: 아바타를 갈아입힌다. QA27-L: Variant 를 Look 에 기억하고, BeginPlay 이후라면 곧바로 ApplyLook 을 부른다. */
 	void SetLook(int32 Variant);
 
 	/** QA27-D: Variant 를 2 로 나눈 나머지에 해당하는 아바타 메시 경로 (0 은 Female_Adult_01, 1 은 Male_Adult_08; 주인공 메시 SKM_Walker 는 고르지 않는다). 음수는 0 으로 본다. */
@@ -36,4 +36,10 @@ private:
 	TArray<FVector2D> Path;
 	int32 Target = 0;
 	int32 Dir = 1;
+
+	/** QA27-L: SetLook 가 기억한 아바타 종류. 겉모습은 ApplyLook 한 곳에서만 입힌다. */
+	int32 Look = 0;
+
+	/** QA27-L: Look 에 따른 메시·애님·키를 액터에 입힌다. 메시가 없으면 마네킹, 그것도 없으면 Destroy. */
+	void ApplyLook();
 };

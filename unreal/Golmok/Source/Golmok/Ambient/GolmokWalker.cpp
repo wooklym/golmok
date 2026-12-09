@@ -67,58 +67,27 @@ FString AGolmokWalker::MeshPathFor(int32 Variant)
 
 void AGolmokWalker::SetLook(int32 Variant)
 {
-	// QA27-D: 메시가 실려 있지 않으면 아무것도 하지 않는다 — BeginPlay 가 고른 모습 그대로.
-	USkeletalMesh* SkeletalMesh = Cast<USkeletalMesh>(FSoftObjectPath(MeshPathFor(Variant)).TryLoad());
-	if (!SkeletalMesh)
+	// QA27-L: BeginPlay 전에 불리면 값만 기억한다 — 겉모습은 BeginPlay 의 ApplyLook 가 한 곳에서 입힌다.
+	Look = Variant;
+	if (HasActorBegunPlay())
 	{
-		return;
+		ApplyLook();
 	}
-	GetMesh()->SetSkeletalMesh(SkeletalMesh);
-
-	// 두 후보 메시는 주인공 아바타와 같은 뼈대이므로 주인공 애님을 그대로 쓴다.
-	if (UClass* AnimClass = FSoftClassPath(
-			TEXT("/Game/GolmokLocal/Characters/Walker/Anim/ABP_Unarmed_Walker.ABP_Unarmed_Walker_C"))
-			.TryLoadClass<UAnimInstance>())
-	{
-		GetMesh()->SetAnimInstanceClass(AnimClass);
-	}
-
-	// QA27-J: 키는 Variant 를 5 로 나눈 나머지로 고른다 — 같은 아바타라도 키가 다르게.
-	const int32 HeightIndex = (Variant < 0) ? 0 : Variant % 5;
-	const float HeightScales[] = { 0.96f, 1.02f, 0.99f, 1.04f, 0.94f };
-	GetMesh()->SetRelativeScale3D(FVector(HeightScales[HeightIndex]));
 }
 
-void AGolmokWalker::BeginPlay()
+void AGolmokWalker::ApplyLook()
 {
-	Super::BeginPlay();
-
-	// Player/GolmokCharacter.cpp 의 ApplyCharacterVisuals 와 같은 일이다 (100~126줄 본보기).
-	// QA27-C: 사람 아바타 후보를 먼저 시도하고, 없으면 기존 마네킹(Quinn)을 쓴다.
-	struct FVisualCandidate
+	// QA27-L: 겉모습(메시·애님·키)은 이 한 곳에서만 정한다. 주인공 메시 SKM_Walker 는 쓰지 않는다.
+	// 두 후보 메시는 주인공 아바타와 같은 뼈대이므로 주인공 애님을 그대로 쓴다.
+	USkeletalMesh* SkeletalMesh = Cast<USkeletalMesh>(FSoftObjectPath(MeshPathFor(Look)).TryLoad());
+	const TCHAR* AnimPath = TEXT("/Game/GolmokLocal/Characters/Walker/Anim/ABP_Unarmed_Walker.ABP_Unarmed_Walker_C");
+	if (!SkeletalMesh)
 	{
-		const TCHAR* MeshPath;
-		const TCHAR* AnimPath;
-	};
-	const FVisualCandidate Candidates[] = {
-		{ TEXT("/Game/GolmokLocal/Characters/Walker/SKM_Walker.SKM_Walker"),
-		  TEXT("/Game/GolmokLocal/Characters/Walker/Anim/ABP_Unarmed_Walker.ABP_Unarmed_Walker_C") },
-		{ TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"),
-		  TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C") },
-	};
-
-	USkeletalMesh* SkeletalMesh = nullptr;
-	const FVisualCandidate* Picked = nullptr;
-	for (const FVisualCandidate& Candidate : Candidates)
-	{
-		SkeletalMesh = Cast<USkeletalMesh>(FSoftObjectPath(Candidate.MeshPath).TryLoad());
-		if (SkeletalMesh)
-		{
-			Picked = &Candidate;
-			break;
-		}
+		// QA27-C: 사람 아바타가 실려 없으면 기존 마네킹(Quinn)을 쓴다.
+		SkeletalMesh = Cast<USkeletalMesh>(FSoftObjectPath(
+			TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple")).TryLoad());
+		AnimPath = TEXT("/Game/Characters/Mannequins/Anims/Unarmed/ABP_Unarmed.ABP_Unarmed_C");
 	}
-
 	if (!SkeletalMesh)
 	{
 		Destroy();
@@ -127,15 +96,23 @@ void AGolmokWalker::BeginPlay()
 
 	GetMesh()->SetSkeletalMesh(SkeletalMesh);
 
-	if (UClass* AnimClass = FSoftClassPath(Picked->AnimPath).TryLoadClass<UAnimInstance>())
+	if (UClass* AnimClass = FSoftClassPath(AnimPath).TryLoadClass<UAnimInstance>())
 	{
 		GetMesh()->SetAnimInstanceClass(AnimClass);
 	}
 
-	// QA27-C: 행인마다 키를 조금 다르게 한다 — 액터 이름 해시로 3단 중 하나를 고른다.
-	const float HeightScales[] = { 0.94f, 0.98f, 1.03f };
-	const uint32 HashIndex = GetTypeHash(GetFName()) % 3u;
-	GetMesh()->SetRelativeScale3D(FVector(HeightScales[HashIndex]));
+	// QA27-J: 키는 Look 을 5 로 나눈 나머지로 고른다 — 같은 아바타라도 키가 다르게.
+	const int32 HeightIndex = (Look < 0) ? 0 : Look % 5;
+	const float HeightScales[] = { 0.96f, 1.02f, 0.99f, 1.04f, 0.94f };
+	GetMesh()->SetRelativeScale3D(FVector(HeightScales[HeightIndex]));
+}
+
+void AGolmokWalker::BeginPlay()
+{
+	Super::BeginPlay();
+
+	// QA27-L: 겉모습은 ApplyLook 한 곳에서만 입힌다 — 서브시스템의 SetLook 이 먼저 불렸어도 Look 에 기억되어 있다.
+	ApplyLook();
 }
 
 void AGolmokWalker::Tick(float DeltaSeconds)
