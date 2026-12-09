@@ -299,7 +299,8 @@ TArray<FBox2D> UGolmokMapOverlaySubsystem::PlaceLabels(const TArray<FVector2D>& 
 			}
 			for (const FBox2D& Other : Out)
 			{
-				if (Box.Intersect(Other))
+				// QA33-B: 4 px of air between labels
+				if (Box.Intersect(Other.ExpandBy(4.0)))
 				{
 					return false;
 				}
