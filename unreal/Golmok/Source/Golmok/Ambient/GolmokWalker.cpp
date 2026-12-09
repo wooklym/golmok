@@ -54,22 +54,19 @@ void AGolmokWalker::SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, 
 
 FString AGolmokWalker::MeshPathFor(int32 Variant)
 {
-	const int32 Kind = (Variant < 0) ? 0 : Variant % 3;
+	// QA27-J: 종류는 두 개뿐이다 — 주인공 메시 SKM_Walker 는 고르지 않는다.
+	const int32 Kind = (Variant < 0) ? 0 : Variant % 2;
 	switch (Kind)
 	{
 	case 0:
 		return TEXT("/Game/GolmokLocal/Characters/Female_Adult_01/SKM_Female_Adult_01.SKM_Female_Adult_01");
-	case 1:
-		return TEXT("/Game/GolmokLocal/Characters/Male_Adult_08/SKM_Male_Adult_08.SKM_Male_Adult_08");
 	default:
-		return TEXT("/Game/GolmokLocal/Characters/Walker/SKM_Walker.SKM_Walker");
+		return TEXT("/Game/GolmokLocal/Characters/Male_Adult_08/SKM_Male_Adult_08.SKM_Male_Adult_08");
 	}
 }
 
 void AGolmokWalker::SetLook(int32 Variant)
 {
-	const int32 Kind = (Variant < 0) ? 0 : Variant % 3;
-
 	// QA27-D: 메시가 실려 있지 않으면 아무것도 하지 않는다 — BeginPlay 가 고른 모습 그대로.
 	USkeletalMesh* SkeletalMesh = Cast<USkeletalMesh>(FSoftObjectPath(MeshPathFor(Variant)).TryLoad());
 	if (!SkeletalMesh)
@@ -86,9 +83,10 @@ void AGolmokWalker::SetLook(int32 Variant)
 		GetMesh()->SetAnimInstanceClass(AnimClass);
 	}
 
-	// 나머지 값대로 키를 조금씩 다르게 한다.
-	const float HeightScales[] = { 0.96f, 1.02f, 0.98f };
-	GetMesh()->SetRelativeScale3D(FVector(HeightScales[Kind]));
+	// QA27-J: 키는 Variant 를 5 로 나눈 나머지로 고른다 — 같은 아바타라도 키가 다르게.
+	const int32 HeightIndex = (Variant < 0) ? 0 : Variant % 5;
+	const float HeightScales[] = { 0.96f, 1.02f, 0.99f, 1.04f, 0.94f };
+	GetMesh()->SetRelativeScale3D(FVector(HeightScales[HeightIndex]));
 }
 
 void AGolmokWalker::BeginPlay()

@@ -26,7 +26,7 @@ public:
 	/** QA27-D: 아바타를 갈아입힌다. 메시가 실려 있으면 메시·애님·키를 Variant 로 고른 것으로 바꾼다. */
 	void SetLook(int32 Variant);
 
-	/** QA27-D: Variant 를 3 으로 나눈 나머지에 해당하는 아바타 메시 경로. 음수는 0 으로 본다. */
+	/** QA27-D: Variant 를 2 로 나눈 나머지에 해당하는 아바타 메시 경로 (0 은 Female_Adult_01, 1 은 Male_Adult_08; 주인공 메시 SKM_Walker 는 고르지 않는다). 음수는 0 으로 본다. */
 	static FString MeshPathFor(int32 Variant);
 
 	virtual void BeginPlay() override;
