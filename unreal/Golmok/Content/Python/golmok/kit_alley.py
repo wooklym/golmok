@@ -621,6 +621,23 @@ def display(eas, rng, at, yaw, lx0, lx1, folder, tag, kind=None):
         x, y = at(mid + dx, -depth)
         ph_models.spawn(eas, model, f"Room_{count['rooms']:03d}_{theme[0]}_{k}", unreal.Vector(x, y, z), yaw + turn, folder, TAG, scale)
     count["rooms"] += 1
+    # QA26-D: 진열창 방마다 창 앞 길 위에 아래로 비추는 약한 등 하나를 둔다
+    sx2, sy2 = at(mid, 70.0)  # ly가 양수이면 길 쪽이다
+    spill = eas.spawn_actor_from_class(
+        unreal.SpotLight, unreal.Vector(sx2, sy2, 240.0), unreal.Rotator(0.0, -90.0, 0.0)
+    )
+    sc = spill.spot_light_component
+    sc.set_mobility(unreal.ComponentMobility.MOVABLE)
+    sc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+    sc.set_intensity(10.0)
+    sc.set_light_color(unreal.LinearColor(1.0, 0.93, 0.8, 1.0))
+    sc.set_attenuation_radius(420.0)
+    sc.set_editor_property("outer_cone_angle", 60.0)
+    sc.set_editor_property("inner_cone_angle", 35.0)
+    sc.set_cast_shadows(False)
+    spill.set_folder_path(folder)
+    spill.set_actor_label(f"Window_Spill_{count['rooms']:03d}")
+    spill.set_editor_property("tags", [unreal.Name(tag), unreal.Name("GolmokNightLight")])
 
 
 STYLES = {
