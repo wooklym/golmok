@@ -33,6 +33,9 @@ public:
 		SLATE_EVENT(FOnFloatValueChanged, OnSensitivityChanged)
 		SLATE_ARGUMENT(int32, InitialQuality)
 		SLATE_EVENT(FGolmokMenuStepChanged, OnQualityChanged)
+		/** QA43-D: frame-rate cap in fps; 0 means "제한 없음". */
+		SLATE_ARGUMENT(int32, InitialFrameCap)
+		SLATE_EVENT(FGolmokMenuStepChanged, OnFrameCapChanged)
 		SLATE_ARGUMENT(bool, InitialFullscreen)
 		SLATE_EVENT(FGolmokMenuStepChanged, OnFullscreenChanged)
 		SLATE_EVENT(FSimpleDelegate, OnTitle)
@@ -49,6 +52,10 @@ public:
 	static FString QualityLabel(int32 Level);
 	/** Pure: the level after Level, wrapping 3 -> 0. */
 	static int32 NextQuality(int32 Level);
+	/** QA43-D: the label of a frame cap; 0 or less = "제한 없음". */
+	static FString FrameCapLabel(int32 Fps);
+	/** QA43-D: 30 -> 60 -> 120 -> 0 -> 30; any other value -> 60. */
+	static int32 NextFrameCap(int32 Fps);
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
@@ -76,9 +83,12 @@ private:
 	// QA7-D
 	FOnFloatValueChanged OnSensitivityChanged;
 	FGolmokMenuStepChanged OnQualityChanged;
+	// QA43-D
+	FGolmokMenuStepChanged OnFrameCapChanged;
 	FGolmokMenuStepChanged OnFullscreenChanged;
 	FSimpleDelegate OnTitle;
 	int32 Quality = 3;
+	int32 FrameCap = 60;
 	bool bFullscreen = true;
 	/** QA14-B: the button that gets focus when the menu opens (start or resume). */
 	TSharedPtr<SWidget> FirstButton;

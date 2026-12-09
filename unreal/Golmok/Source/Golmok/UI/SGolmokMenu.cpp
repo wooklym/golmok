@@ -140,6 +140,36 @@ int32 SGolmokMenu::NextQuality(const int32 Level)
 	return (FMath::Clamp(Level, 0, 3) + 1) % 4;
 }
 
+FString SGolmokMenu::FrameCapLabel(const int32 Fps)
+{
+	if (Fps <= 0)
+	{
+		return FString(TEXT("제한 없음"));
+	}
+	return FString::FromInt(Fps);
+}
+
+int32 SGolmokMenu::NextFrameCap(const int32 Fps)
+{
+	if (Fps == 30)
+	{
+		return 60;
+	}
+	if (Fps == 60)
+	{
+		return 120;
+	}
+	if (Fps == 120)
+	{
+		return 0;
+	}
+	if (Fps <= 0)
+	{
+		return 30;
+	}
+	return 60;
+}
+
 FText SGolmokMenu::NewGameLabel() const
 {
 	return FText::FromString(bConfirmNewGame ? TEXT("정말 지우고 시작?") : TEXT("새로 시작"));
@@ -198,9 +228,11 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	OnVolumeChanged = InArgs._OnVolumeChanged;
 	OnSensitivityChanged = InArgs._OnSensitivityChanged;
 	OnQualityChanged = InArgs._OnQualityChanged;
+	OnFrameCapChanged = InArgs._OnFrameCapChanged;
 	OnFullscreenChanged = InArgs._OnFullscreenChanged;
 	OnTitle = InArgs._OnTitle;
 	Quality = FMath::Clamp(InArgs._InitialQuality, 0, 3);
+	FrameCap = InArgs._InitialFrameCap;
 	bFullscreen = InArgs._InitialFullscreen;
 	const float InitialVolume = InArgs._InitialVolume;
 
@@ -281,6 +313,17 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				{
 					Quality = NextQuality(Quality);
 					OnQualityChanged.ExecuteIfBound(Quality);
+				}),
+			16)
+	];
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
+	[
+		GolmokMenuUi::MakeMenuButton(
+			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(FString::Printf(TEXT("프레임 상한: %s"), *FrameCapLabel(FrameCap))); }),
+			FSimpleDelegate::CreateLambda([this]()
+				{
+					FrameCap = NextFrameCap(FrameCap);
+					OnFrameCapChanged.ExecuteIfBound(FrameCap);
 				}),
 			16)
 	];
