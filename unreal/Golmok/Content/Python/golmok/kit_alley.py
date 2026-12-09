@@ -129,9 +129,10 @@ MATS = {
 BRICK_TINTS = {"red": (1, 1, 1), "brown": (0.78, 0.64, 0.52), "dark": (0.5, 0.45, 0.45), "cream": (1.7, 1.55, 1.3),
                "grey": (1.05, 1.15, 1.25), "ochre": (1.5, 1.2, 0.75)}
 # QA37-A: walls that are not brick: (cc0 texture, tint); QA38-A: no floor tiles on walls
-WALL_LOOKS = [("plaster", (0.86, 0.80, 0.66)), ("plaster", (0.62, 0.70, 0.66)),
-              ("plaster", (0.80, 0.62, 0.52)), ("plaster", (0.90, 0.88, 0.82)),
-              ("concrete", (0.50, 0.52, 0.55)), ("concrete", (0.62, 0.62, 0.60))]
+# QA44-B: facade tiles, cracked paint and stained concrete join the plaster
+WALL_LOOKS = [("plaster", (0.86, 0.80, 0.66)), ("walltile", (0.80, 0.78, 0.70)),
+              ("painted", (0.80, 0.62, 0.52)), ("walltile", (0.52, 0.62, 0.60)),
+              ("stained", (0.40, 0.41, 0.42)), ("painted", (0.72, 0.74, 0.70))]
 # QA38-A: the stone panels of a ground floor (slot MI_Trim), tinted per building; QA39-C: sage and stone lighter
 BASE_TINTS = {"stone": (1.05, 1.00, 0.92), "grey": (0.70, 0.72, 0.75), "cream": (1.15, 1.10, 1.00),
               "rose": (1.00, 0.80, 0.72), "sage": (0.85, 0.90, 0.84), "slate": (0.50, 0.52, 0.56)}
