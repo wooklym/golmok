@@ -39,12 +39,13 @@ float2 base = frac(float2(D0, D1) + turn * float2(0.754877, 0.569840)) * {BOX_CM
 float2 xy = Cam.xy + (frac((base - Cam.xy) / {BOX_CM}) - 0.5) * {BOX_CM};
 return float3(xy, GroundZ + 1.5) - Obj;
 """
+# QA29-A: thinner, fainter rings - QA read the thick white rings as UI markers.
 SPLASH_ALPHA_HLSL = f"""
 float phase = frac(D2 + T / {RING_SECONDS});
 float pick = frac(D0 * 5.71 + D1 * 9.13 + D2 * 2.39);
 float r = length(UV - 0.5) * 2.0;
-float ring = smoothstep(0.16, 0.0, abs(r - 0.15 - 0.8 * phase));
-return pick < saturate(Rain) ? ring * (1.0 - phase) * 0.5 : 0.0;
+float ring = smoothstep(0.05, 0.0, abs(r - 0.15 - 0.8 * phase));
+return pick < saturate(Rain) ? ring * (1.0 - phase) * (1.0 - phase) * 0.22 : 0.0;
 """
 
 
