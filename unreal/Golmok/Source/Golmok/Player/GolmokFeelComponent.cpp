@@ -65,7 +65,9 @@ float UGolmokFeelComponent::MoveBasis(float ControlYaw, float StickAngleDegrees,
 	// QA22-A: hold the movement basis fixed while the stick stays put, so the camera follow turns toward the walk
 	// direction instead of dragging it round (holding W+D used to walk an endless circle).
 	const bool bNewPress = NowSeconds - LastInputSeconds > 0.15f;
-	const bool bStickChanged = FMath::Abs(FMath::FindDeltaAngleDegrees(LastStickAngle, StickAngleDegrees)) > 10.f;
+	// QA22-G: the threshold is 2 deg, not 10 — turning the stick slowly (under 10 deg per tick) left the basis on the
+	// old camera direction, so the player walked off-screen after the camera followed. 2 deg still ignores stick jitter.
+	const bool bStickChanged = FMath::Abs(FMath::FindDeltaAngleDegrees(LastStickAngle, StickAngleDegrees)) > 2.f;
 	if (bNewPress || bStickChanged || ViewIdleSeconds <= 0.f)
 	{
 		BasisYaw = ControlYaw;
