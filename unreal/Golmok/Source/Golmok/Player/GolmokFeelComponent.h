@@ -36,7 +36,8 @@ public:
 	static float StopSeconds(float Speed);
 	/** Pure: move-input scale that gives the start weight — 0.4 at 0 s, 1.0 from 0.3 s, straight between. */
 	static float StartScale(float SecondsSinceStart);
-	/** Pure: camera yaw one tick later while walking toward MoveYaw without touching the view for IdleSeconds at SpeedCm. */
+	/** Pure: camera yaw one tick later while walking toward MoveYaw without touching the view for IdleSeconds at SpeedCm.
+	 *  QA21-J: follows only within 80 deg of the view — sidesteps (90 deg) and backsteps (180 deg) must not rotate the camera, or the path bends and pushes the character off the alley center. */
 	static float FollowYawStep(float ViewYaw, float MoveYaw, float IdleSeconds, float SpeedCm, float DeltaSeconds);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp. */
 	float NoteMoveInput(float NowSeconds);
