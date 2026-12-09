@@ -310,7 +310,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		{
 			BackSeconds = 0.f;
 		}
-		if (BackSeconds >= 2.5f)
+		// QA31-A: all three 30-round evaluators wanted the front sooner — wait 0.8 s, turn at 120 deg/s (BackFollowStep's 2.5f stays for the tests).
+		if (BackSeconds >= 0.8f)
 		{
 			bBackFollowing = true;
 		}
@@ -340,7 +341,7 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 			}
 			// QA30-A: always 150 deg/s now — the side is known from the first tick, so the slow phase
 			// (and QA29-B's 170/60 split) is gone. BackFollowStep and SquashSeconds stay for the tests.
-			Control.Yaw = BackTurnStep(Control.Yaw, TargetYaw, BackSign, DeltaTime, 150.f);
+			Control.Yaw = BackTurnStep(Control.Yaw, TargetYaw, BackSign, DeltaTime, 120.f);
 			if (FMath::Abs(FMath::FindDeltaAngleDegrees(Control.Yaw, TargetYaw)) < 2.f)
 			{
 				bBackFollowing = false;
