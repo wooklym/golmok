@@ -58,8 +58,10 @@ public:
 	/** QA26-C: Pure: camera yaw one tick later on the QA25-D back-around. Sign 0 turns the nearest way at 60 deg/s
 	 *  (what BackFollowStep does). Sign +1/-1 turns only that way at 60 deg/s, taking the long way round when that
 	 *  is the only way left, so a camera pressed against a wall turns to the open side instead of stalling at 30 deg
-	 *  on the character's face (QA26-C: QA saw the turn stop at 30 deg and stay there while the arm stayed squashed). */
-	static float BackTurnStep(float ViewYaw, float MoveYaw, float Sign, float DeltaSeconds);
+	 *  on the character's face (QA26-C: QA saw the turn stop at 30 deg and stay there while the arm stayed squashed).
+	 *  QA29-B: RateDegPerSec is the turn speed; Tick passes 170 while the arm is squashed so the pressed-in moment
+	 *  passes quickly instead of lingering about a second close to the character's face. Default 60 keeps the old way. */
+	static float BackTurnStep(float ViewYaw, float MoveYaw, float Sign, float DeltaSeconds, float RateDegPerSec = 60.f);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
 	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
 	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);

@@ -65,11 +65,12 @@ float UGolmokFeelComponent::BackFollowStep(float ViewYaw, float MoveYaw, float B
 	return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
 }
 
-float UGolmokFeelComponent::BackTurnStep(float ViewYaw, float MoveYaw, float Sign, float DeltaSeconds)
+float UGolmokFeelComponent::BackTurnStep(float ViewYaw, float MoveYaw, float Sign, float DeltaSeconds, float RateDegPerSec)
 {
 	// QA26-C: a back-follow turn pressed against a wall must go round the open side. Sign 0 is the nearest way
-	// (what BackFollowStep does); Sign +1/-1 turns only that way at 60 deg/s, the remaining angle in that
-	// direction measured the long way round when the nearest way goes the other direction.
+	// (what BackFollowStep does); Sign +1/-1 turns only that way at RateDegPerSec deg/s (QA29-B: the rate comes
+	// from the caller — 170 while squashed so the turn shortens the pressed-in moment), the remaining angle in
+	// that direction measured the long way round when the nearest way goes the other direction.
 	const float D = FMath::FindDeltaAngleDegrees(ViewYaw, MoveYaw);
 	if (FMath::Abs(D) < 2.f)
 	{
@@ -77,10 +78,10 @@ float UGolmokFeelComponent::BackTurnStep(float ViewYaw, float MoveYaw, float Sig
 	}
 	if (Sign == 0.f)
 	{
-		return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
+		return ViewYaw + FMath::Clamp(D, -RateDegPerSec * DeltaSeconds, RateDegPerSec * DeltaSeconds);
 	}
 	const float Remaining = Sign > 0.f ? (D >= 0.f ? D : D + 360.f) : (D <= 0.f ? -D : 360.f - D);
-	const float Step = FMath::Min(60.f * DeltaSeconds, Remaining);
+	const float Step = FMath::Min(RateDegPerSec * DeltaSeconds, Remaining);
 	return ViewYaw + Sign * Step;
 }
 
@@ -323,7 +324,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 			}
 			if (BackSign != 0.f)
 			{
-				Control.Yaw = BackTurnStep(Control.Yaw, TargetYaw, BackSign, DeltaTime);
+				// QA29-B: turn at 170 deg/s while the arm is squashed so the camera spends less time pressed in.
+				Control.Yaw = BackTurnStep(Control.Yaw, TargetYaw, BackSign, DeltaTime, bSquashed ? 170.f : 60.f);
 			}
 			else if (!bSquashed)
 			{

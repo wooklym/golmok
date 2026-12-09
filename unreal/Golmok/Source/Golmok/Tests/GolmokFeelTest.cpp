@@ -72,6 +72,8 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("sign -1 turns the far way 6 degrees a tick"), UGolmokFeelComponent::BackTurnStep(0.f, 170.f, -1.f, 0.1f), -6.f, 0.01f);
 	TestEqual(TEXT("sign -1 stops at the remaining 3 degrees"), UGolmokFeelComponent::BackTurnStep(0.f, -3.f, -1.f, 0.1f), -3.f, 0.01f);
 	TestEqual(TEXT("a 1 degree gap is left alone"), UGolmokFeelComponent::BackTurnStep(0.f, 1.f, 1.f, 0.1f), 0.f, 0.01f);
+	// QA29-B: a 170 deg/s rate turns 17 degrees in a 0.1 s tick.
+	TestEqual(TEXT("rate 170 turns 17 degrees a tick"), UGolmokFeelComponent::BackTurnStep(0.f, 90.f, 1.f, 0.1f, 170.f), 17.f, 0.01f);
 	return true;
 }
 
