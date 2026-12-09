@@ -560,7 +560,7 @@ def ensure_shop():
         light = eas.spawn_actor_from_class(unreal.PointLight, loc, unreal.Rotator(0.0, 0.0, 0.0))
         light.set_actor_label(f"Shop_Spill_{i}")
         light.set_folder_path(SHOP_FOLDER)
-        light.set_editor_property("tags", tags)
+        light.set_editor_property("tags", list(tags) + [unreal.Name("GolmokNightLight")])  # QA25-F: 밤 꼬리표
         comp = light.get_component_by_class(unreal.PointLightComponent)
         comp.set_mobility(unreal.ComponentMobility.MOVABLE)
         comp.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)

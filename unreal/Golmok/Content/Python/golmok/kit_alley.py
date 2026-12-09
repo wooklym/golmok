@@ -705,17 +705,22 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
             dx, dy = at(lx + 50.0 * sx, -10.0)
             put(eas, rng.choice(["Door_2", "Door_3"]) if style == "metal" else "Door_1", dx, dy, 0.0, yaw, folder, sx, over)
             lx2, ly2 = at(lx, 60.0)  # a warm light over the door
-            lamp = eas.spawn_actor_from_class(unreal.PointLight, unreal.Vector(lx2, ly2, 265.0), unreal.Rotator(0, 0, 0))
-            lc = lamp.point_light_component
+            # QA25-F: 문등을 아래로만 비추는 스폿으로 바꾼다 (위 간판이 타지 않게)
+            lamp = eas.spawn_actor_from_class(
+                unreal.SpotLight, unreal.Vector(lx2, ly2, 265.0), unreal.Rotator(0.0, -90.0, 0.0)
+            )
+            lc = lamp.spot_light_component
             lc.set_mobility(unreal.ComponentMobility.MOVABLE)
             lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
             lc.set_intensity(14.0)  # QA24-D: 문등 빛을 세움
             lc.set_light_color(unreal.LinearColor(1.0, 0.78, 0.55, 1.0))
             lc.set_attenuation_radius(360.0)  # QA24-F: 반경을 줄여 문 앞만 비춤
+            lc.set_editor_property("outer_cone_angle", 55.0)  # QA25-F: 원뿔 바깥
+            lc.set_editor_property("inner_cone_angle", 30.0)  # QA25-F: 원뿔 안쪽
             lc.set_cast_shadows(False)
             lamp.set_folder_path(folder)
             lamp.set_actor_label(f"DoorLight_{count['lights']:03d}")
-            lamp.set_editor_property("tags", [unreal.Name(TAG)])
+            lamp.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])  # QA25-F: 밤 꼬리표
             count["lights"] += 1
         for f in range(1, floors):
             put(eas, rng.choice(st["upper"]), x, y, z0 + 300.0 * f, yaw, folder, sx, over)

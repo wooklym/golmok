@@ -199,7 +199,7 @@ def ensure_streetlights():
         )
         lamp.set_actor_label(f"StreetLight_{i:02d}")
         lamp.set_folder_path(LAMP_FOLDER)
-        lamp_tags = [unreal.Name(LAMP_TAG)]
+        lamp_tags = [unreal.Name(LAMP_TAG), unreal.Name("GolmokNightLight")]  # QA25-F: 밤에만 켜지는 꼬리표
         lamp.set_editor_property("tags", lamp_tags)
 
         comp = lamp.get_component_by_class(unreal.SpotLightComponent)
