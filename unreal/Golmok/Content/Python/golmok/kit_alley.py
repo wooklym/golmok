@@ -132,10 +132,14 @@ BRICK_TINTS = {"red": (1, 1, 1), "brown": (0.78, 0.64, 0.52), "dark": (0.5, 0.45
 # QA44-B: facade tiles, cracked paint and stained concrete join the plaster
 WALL_LOOKS = [("plaster", (0.86, 0.80, 0.66)), ("walltile", (0.80, 0.78, 0.70)),
               ("painted", (0.80, 0.62, 0.52)), ("walltile", (0.52, 0.62, 0.60)),
-              ("stained", (0.40, 0.41, 0.42)), ("painted", (0.72, 0.74, 0.70))]
+              ("concrete", (0.50, 0.50, 0.48)), ("painted", (0.72, 0.74, 0.70))]
 # QA38-A: the stone panels of a ground floor (slot MI_Trim), tinted per building; QA39-C: sage and stone lighter
 BASE_TINTS = {"stone": (1.05, 1.00, 0.92), "grey": (0.70, 0.72, 0.75), "cream": (1.15, 1.10, 1.00),
               "rose": (1.00, 0.80, 0.72), "sage": (0.85, 0.90, 0.84), "slate": (0.50, 0.52, 0.56)}
+# QA45-B: the ground floor wears a cc0 surface: name -> (texture, colour)
+BASE_LOOKS = {"stone": ("plaster", (0.62, 0.58, 0.50)), "grey": ("concrete", (0.45, 0.46, 0.48)),
+              "cream": ("painted", (0.70, 0.66, 0.56)), "rose": ("painted", (0.62, 0.46, 0.40)),
+              "sage": ("walltile", (0.48, 0.54, 0.46)), "slate": ("walltile", (0.30, 0.32, 0.35))}
 FRAME_TINTS = {"green": (0.3, 0.5, 0.38), "navy": (0.2, 0.27, 0.5), "wine": (0.5, 0.17, 0.18), "mustard": (0.75, 0.55, 0.16),
                "teal": (0.16, 0.45, 0.48), "black": (0.12, 0.12, 0.13), "white": (1.1, 1.08, 1.0)}
 SIGN_BG = [(0.07, 0.25, 0.17), (0.55, 0.09, 0.08), (0.08, 0.16, 0.4), (0.75, 0.6, 0.12), (0.9, 0.88, 0.8), (0.1, 0.1, 0.11),
@@ -481,8 +485,6 @@ def prepare_assets():
         instance(f"MI_Kit_Brick_{k}", mats["MI_RedBrick"], tint)
     for k, tint in FRAME_TINTS.items():
         instance(f"MI_Kit_Frame_{k}", mats["MI_Trim"], tint)
-    for k, tint in BASE_TINTS.items():
-        instance(f"MI_Kit_Base_{k}", mats["MI_Trim"], tint)
     from golmok import cc0_textures
     for i, (tex, tint) in enumerate(WALL_LOOKS):
         parent = cc0_textures.surface_material(tex)
@@ -490,6 +492,13 @@ def prepare_assets():
         unreal.MaterialEditingLibrary.recompile_material(parent)
         unreal.EditorAssetLibrary.save_loaded_asset(parent)
         instance(f"MI_Kit_Wall_{i}", parent, vectors={"Color": tint})
+    for k in BASE_TINTS:
+        tex, colour = BASE_LOOKS[k]
+        parent = cc0_textures.surface_material(tex)
+        parent.set_editor_property("used_with_nanite", True)
+        unreal.MaterialEditingLibrary.recompile_material(parent)
+        unreal.EditorAssetLibrary.save_loaded_asset(parent)
+        instance(f"MI_Kit_Base_{k}", parent, vectors={"Color": colour})
     room_wall_parent(rebuild=True)
     parent = sign_parent()
     if parent:
