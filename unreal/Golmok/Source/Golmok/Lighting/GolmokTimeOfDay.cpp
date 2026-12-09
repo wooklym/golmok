@@ -970,7 +970,7 @@ FGolmokLightingState AGolmokTimeOfDay::ComposeBase() const
 
 double AGolmokTimeOfDay::InteriorExposureBias(double PresetBias, bool bNightBase)
 {
-	return bNightBase ? PresetBias - 1.1 : PresetBias;
+	return bNightBase ? PresetBias - 1.7 : PresetBias;
 }
 
 FGolmokLightingState AGolmokTimeOfDay::ComposeTarget() const

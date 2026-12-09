@@ -204,7 +204,9 @@ namespace GolmokLightingTest
 				FGolmokLightingState S;
 				Tod->CaptureState(S);
 				Test->TestTrue(TEXT("interior overlay Fog == 0"), S.Fog == 0.0);
-				Test->TestTrue(TEXT("interior overlay ExposureBias == 1.0"), FMath::IsNearlyEqual(S.ExposureBias, 1.0, 1e-4));
+				// QA40-D: the test enters the shop at night
+				Test->TestTrue(TEXT("interior overlay ExposureBias == night interior bias"),
+					FMath::IsNearlyEqual(S.ExposureBias, AGolmokTimeOfDay::InteriorExposureBias(1.0, true), 1e-4));
 				Test->TestTrue(TEXT("interior keeps the night sun rotation"), FMath::IsNearlyEqual(S.SunRotation.Pitch, NightPitch, 1e-2));
 				Test->TestTrue(TEXT("IsInterior()"), Tod->IsInterior());
 				Test->AddInfo(FString::Printf(TEXT("interior: %s"), *Tod->Describe()));
