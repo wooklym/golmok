@@ -32,6 +32,9 @@ public:
 	/** QA41-A: +1 for the first 8 s of every 16 s, then -1: the walk goes out and comes back. */
 	static float WalkSign(float RecordedSeconds);
 
+	/** QA42-A: mean gap in seconds between consecutive spike times; 0 with fewer than two. */
+	static float MeanGap(const TArray<float>& Times);
+
 private:
 	bool bWalk = false;
 	bool bMenuClosed = false;
@@ -39,6 +42,9 @@ private:
 	FVector LastPos = FVector::ZeroVector;
 	float MovedCm = 0.f;
 	TArray<float> Frames;
+	TArray<float> SpikeTimes;
+	TArray<float> SpikeMs;
+	int32 SpikeCount = 0;
 	float Elapsed = 0.f;
 	float WantSeconds = -1.f;
 	bool bDone = false;
