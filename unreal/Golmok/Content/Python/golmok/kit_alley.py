@@ -256,10 +256,10 @@ def material(name, world_uv=False, mname=None):
                 unreal.MaterialEditingLibrary.connect_material_property(o, "R", MP.MP_AMBIENT_OCCLUSION)
                 unreal.MaterialEditingLibrary.connect_material_property(o, "B", MP.MP_METALLIC)
             n = sample(mat, texture(normal), -600, 800, S.SAMPLERTYPE_NORMAL, uv) if normal else None
-            # QA43-C: paving blocks, one repeat every 1.2 m of world XY
+            # QA43-C: paving blocks, one repeat every 1.6 m of world XY
             if world_uv and mname == "M_Kit_Ground":
                 from golmok import cc0_textures
-                uv2 = custom(mat, "return P.xy / 120.0;", [("P", ground_p, "")],
+                uv2 = custom(mat, "return P.xy / 160.0;", [("P", ground_p, "")],
                              unreal.CustomMaterialOutputType.CMOT_FLOAT2, -900, 1700)
                 pave = sample(mat, cc0_textures.color("paving"), -600, 1700, S.SAMPLERTYPE_COLOR, uv2)
                 pnr = sample(mat, cc0_textures.nr("paving"), -600, 1900, S.SAMPLERTYPE_LINEAR_COLOR, uv2)
@@ -294,8 +294,9 @@ float p = smoothstep(edge - 0.07, edge, Noise) * saturate(Puddle * 4.0);
 return normalize(lerp(Nrm, float3(0.0, 0.0, 1.0), p));
 """
 GROUND_PAVE_HLSL = """
-// QA43-C: paving blocks; the texture only adds detail around its mean, 0.20 is the albedo of grey pavers
-return Pave / float3(0.361, 0.337, 0.278) * float3(0.20, 0.20, 0.19);
+// QA43-H: 0.15, at 0.20 the alley was too bright
+// QA43-C: paving blocks; the texture only adds detail around its mean
+return Pave / float3(0.274, 0.263, 0.247) * float3(0.15, 0.15, 0.145);
 """
 PAVE_NORMAL_HLSL = """
 // QA43-C: R, G hold an OpenGL normal; the engine wants green flipped

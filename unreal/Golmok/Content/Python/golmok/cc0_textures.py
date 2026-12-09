@@ -24,9 +24,9 @@ MEAN = {
     "concrete": (0.482, 0.482, 0.482),
     "tiles": (0.458, 0.351, 0.255),
     "wood": (0.330, 0.199, 0.113),
-    "paving": (0.361, 0.337, 0.278),
+    "paving": (0.274, 0.263, 0.247),
 }
-# Real size of one texture repeat in metres (u, v), estimated from the pattern (17 brick courses, 6 tiles, 12 paving courses).
+# Real size of one texture repeat in metres (u, v), estimated from the pattern (17 brick courses, 6 tiles, 16 paving courses).
 TILE_M = {
     "asphalt": (2.0, 2.0),
     "brick": (1.28, 1.28),
@@ -34,7 +34,7 @@ TILE_M = {
     "concrete": (4.0, 2.0),
     "tiles": (1.8, 1.8),
     "wood": (2.0, 2.0),
-    "paving": (1.2, 1.2),
+    "paving": (1.6, 1.6),
 }
 FALLBACK_COLOR = "/Engine/EngineResources/DefaultTexture.DefaultTexture"
 FALLBACK_NR = "/Engine/EngineResources/Gray.Gray"  # flat normal (0.5, 0.5), roughness 0.5
