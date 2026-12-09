@@ -137,7 +137,11 @@ float3 nr = Texture2DSample(N, NSampler, uv).rgb;
 float3 T = sx * float3(0.0, 1.0, 0.0) + (1.0 - sx) * float3(1.0, 0.0, 0.0);
 float3 B = sz * float3(0.0, -1.0, 0.0) + (1.0 - sz) * float3(0.0, 0.0, 1.0);
 Nrm = normalize(n + (T * (nr.x * 2.0 - 1.0) + B * (nr.y * 2.0 - 1.0)) * 0.8);
-return float4(c / float3(MEAN_RGB) * Tint.rgb, lerp(0.35, 1.0, nr.z));
+// QA44-C: grime near the ground (the lowest 1.4 m) and rain (MPC_GolmokWeather Wetness)
+float low = 1.0 - saturate(WP.z / 140.0);
+float3 col = c / float3(MEAN_RGB) * Tint.rgb * (1.0 - 0.30 * low * low) * lerp(1.0, 0.62, Wet * 0.8);
+float rough = lerp(lerp(0.35, 1.0, nr.z), 0.30, Wet * 0.7);
+return float4(col, rough);
 """
 _surface_cache = {}
 
@@ -179,7 +183,7 @@ def surface_material(name):
     custom.set_editor_property("description", f"GolmokCC0_{name}")
     custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     inputs = []
-    for pin in ("WP", "VN", "Tint", "C", "N"):
+    for pin in ("WP", "VN", "Tint", "C", "N", "Wet"):
         ci = unreal.CustomInput()
         ci.set_editor_property("input_name", pin)
         inputs.append(ci)
@@ -188,6 +192,9 @@ def surface_material(name):
     mel.connect_material_expressions(wp, "", custom, "WP")
     mel.connect_material_expressions(vn, "", custom, "VN")
     mel.connect_material_expressions(tint, "", custom, "Tint")
+    from golmok import materials as gm
+
+    mel.connect_material_expressions(gm._weather_param(mat, "Wetness", -900, 600), "", custom, "Wet")
     mel.connect_material_expressions(texture_object(mat, name, "color", -900, 350), "", custom, "C")
     mel.connect_material_expressions(texture_object(mat, name, "nr", -900, 480), "", custom, "N")
     rgb = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -250, -60)
