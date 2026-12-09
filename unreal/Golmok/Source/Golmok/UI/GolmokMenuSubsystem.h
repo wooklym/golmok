@@ -34,6 +34,10 @@ public:
 	UPROPERTY(Config)
 	bool bCameraAutoFollow = true;
 
+	/** QA42-C: frame rate cap (0 = none). Uncapped, the game hitches every 0.17 s on the test Mac. Saved with SaveConfig(). */
+	UPROPERTY(Config)
+	int32 MaxFps = 60;
+
 	/** QA3-C: the level "시작" travels to when the game booted somewhere else; empty = stay. */
 	UPROPERTY(Config)
 	FString StartMap = TEXT("/Game/Golmok/Maps/L_Alley");
@@ -51,6 +55,9 @@ public:
 
 	void ShowMenu(EGolmokMenuMode Mode);
 	void CloseMenu();
+
+	/** QA42-C: 0 or less = no cap; otherwise clamped to 30..240. */
+	static float FrameCap(int32 Requested);
 
 private:
 	/** QA2-G, QA7-D: push MasterVolume onto the audio device and LookSensitivity onto the player's character. */

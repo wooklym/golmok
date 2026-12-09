@@ -17,10 +17,12 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Lighting/GolmokTimeOfDay.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Misc/PackageName.h"
+#include "Misc/Parse.h"
 #include "Player/GolmokCharacter.h"
 #include "Save/GolmokSaveSubsystem.h"
 #include "Stats/Stats.h"
@@ -204,6 +206,11 @@ bool UGolmokMenuSubsystem::DoesSupportWorldType(const EWorldType::Type WorldType
 	return WorldType == EWorldType::Game || WorldType == EWorldType::PIE;
 }
 
+float UGolmokMenuSubsystem::FrameCap(int32 Requested)
+{
+	return Requested <= 0 ? 0.f : (float)FMath::Clamp(Requested, 30, 240);
+}
+
 void UGolmokMenuSubsystem::ApplySettings()
 {
 	UWorld* World = GetWorld();
@@ -225,6 +232,13 @@ void UGolmokMenuSubsystem::ApplySettings()
 	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")))
 	{
 		CVar->Set(bCameraAutoFollow ? 1 : 0, ECVF_SetByGameSetting);
+	}
+	// QA42-C: frame rate cap (0 = none); the command line can override the saved value.
+	int32 Want = MaxFps;
+	FParse::Value(FCommandLine::Get(), TEXT("GolmokMaxFPS="), Want);
+	if (GEngine)
+	{
+		GEngine->SetMaxFPS(FrameCap(Want));
 	}
 }
 
