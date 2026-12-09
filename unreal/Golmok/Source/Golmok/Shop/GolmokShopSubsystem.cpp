@@ -26,7 +26,7 @@ namespace GolmokShopDetail
 	constexpr float ShowBodyCm = 110.f;
 	constexpr float InsidePitchMaxDeg = 12.f; // QA16-B: looking up indoors drops the camera under the tables
 	constexpr float OutsidePitchMaxDeg = 35.f; // the same limit GolmokCharacter sets when it is possessed
-	const FVector InsideSocketOffset(0.0, 28.0, 32.0);
+	const FVector InsideSocketOffset(0.0, 58.0, 36.0); // QA45-A: 28 kept the body in the middle of the screen
 	constexpr float DoorOpenWithinCm = 260.f;
 	constexpr float DoorOpenDeg = 85.f;
 	constexpr float DoorDegPerSecond = 200.f;
