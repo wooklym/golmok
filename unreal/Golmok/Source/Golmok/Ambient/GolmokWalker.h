@@ -6,6 +6,8 @@
 #include "GameFramework/Character.h"
 #include "GolmokWalker.generated.h"
 
+class USoundBase;
+
 UCLASS()
 class GOLMOK_API AGolmokWalker : public ACharacter
 {
@@ -32,6 +34,9 @@ public:
 	/** QA34-B: 주인공이 앞쪽 가까이에 있으면(거리 260cm 미만이고 Dir · ToPlayer.GetSafeNormal() 내적이 0.2 초과) 주인공 반대쪽으로 약 42도 비킨 방향을 돌려준다. 아니면 Dir 을 그대로 돌려준다. Dir 은 걷는 방향 단위 벡터, ToPlayer 는 행인에서 주인공까지의 벡터(cm). */
 	static FVector2D Sidestep(const FVector2D& Dir, const FVector2D& ToPlayer);
 
+	/** QA35-A: 걷는 행인의 발소리 크기. 듣는 곳(카메라)까지 거리가 1500cm 이상이면 0, 아니면 A = 1 - Dist/1500 으로 0.35f * A * A 를 돌려준다 (거리 0 에서 0.35). */
+	static float StepGain(float DistCm);
+
 	/** 걷는 길을 심는다. Target 은 0..Num-1 로 Clamp. */
 	void SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, int32 InDir);
 
@@ -54,4 +59,17 @@ private:
 
 	/** QA27-L: Look 에 따른 메시·애님·키를 액터에 입힌다. 메시가 없으면 마네킹, 그것도 없으면 Destroy. */
 	void ApplyLook();
+
+	/** QA35-A: 지난 발소리부터 지금까지 이동한 거리 (cm). 68 이상이면 소리를 내고 0 으로 돌린다. */
+	float StepAccumCm = 0.f;
+
+	/** QA35-A: 걸음 거리를 재기 위해 기억한 지난 프레임의 위치. */
+	FVector LastStepLoc = FVector::ZeroVector;
+
+	/** QA35-A: LastStepLoc 에 유효한 값이 들어 있는지. */
+	bool bHasLastStep = false;
+
+	/** QA35-A: BeginPlay 에서 실은 발소리 (실제로 없는 경로는 빼고 넣는다). */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USoundBase>> StepSounds;
 };

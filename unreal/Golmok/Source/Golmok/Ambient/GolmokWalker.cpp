@@ -7,6 +7,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundBase.h"
 
 AGolmokWalker::AGolmokWalker()
 {
@@ -162,12 +163,39 @@ void AGolmokWalker::BeginPlay()
 
 	// QA27-L: 겉모습은 ApplyLook 한 곳에서만 입힌다 — 서브시스템의 SetLook 이 먼저 불렸어도 Look 에 기억되어 있다.
 	ApplyLook();
+
+	// QA35-A: 발소리 다섯 개를 싣는다 — 실제로 없는 경로는 빼고 넣는다.
+	const TCHAR* StepPaths[] = {
+		TEXT("/Game/Golmok/Audio/footsteps/SW_asphalt.SW_asphalt"),
+		TEXT("/Game/Golmok/Audio/footsteps/SW_asphalt_2.SW_asphalt_2"),
+		TEXT("/Game/Golmok/Audio/footsteps/SW_asphalt_3.SW_asphalt_3"),
+		TEXT("/Game/Golmok/Audio/footsteps/SW_asphalt_4.SW_asphalt_4"),
+		TEXT("/Game/Golmok/Audio/footsteps/SW_asphalt_5.SW_asphalt_5"),
+	};
+	for (const TCHAR* StepPath : StepPaths)
+	{
+		if (USoundBase* Sound = Cast<USoundBase>(FSoftObjectPath(StepPath).TryLoad()))
+		{
+			StepSounds.Add(Sound);
+		}
+	}
 }
 
 // QA34-A: 선분 Camera→Player 와 Walker 사이의 거리가 70cm 미만이면 가림. QA34-D: 또는 카메라에서 160cm 안.
 bool AGolmokWalker::BlocksView(const FVector& Camera, const FVector& Player, const FVector& Walker)
 {
 	return FMath::PointDistToSegment(Walker, Camera, Player) < 70.f || FVector::Dist(Walker, Camera) < 160.f;
+}
+
+// QA35-A: 카메라까지 1500cm 이상이면 0, 아니면 A = 1 - Dist/1500 으로 0.35 * A * A (거리 0 에서 0.35).
+float AGolmokWalker::StepGain(float DistCm)
+{
+	if (DistCm >= 1500.f)
+	{
+		return 0.f;
+	}
+	const float A = 1.f - DistCm / 1500.f;
+	return 0.35f * A * A;
 }
 
 void AGolmokWalker::Tick(float DeltaSeconds)
@@ -183,6 +211,36 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 			if (GetMesh()->IsVisible() == bHide)
 			{
 				GetMesh()->SetVisibility(!bHide);
+			}
+		}
+	}
+
+	// QA35-A: 걸음 수 — 멈춰 서서 일찍 return 하는 경우에도 세도록 Super::Tick 바로 아래에서 센다.
+	const FVector Now = GetActorLocation();
+	if (!bHasLastStep)
+	{
+		LastStepLoc = Now;
+		bHasLastStep = true;
+	}
+	else
+	{
+		StepAccumCm += FVector::Dist2D(Now, LastStepLoc);
+		LastStepLoc = Now;
+	}
+	if (StepAccumCm >= 68.f)
+	{
+		StepAccumCm = 0.f;
+		if (StepSounds.Num() > 0)
+		{
+			if (APlayerCameraManager* CamMgr = UGameplayStatics::GetPlayerCameraManager(this, 0))
+			{
+				const float Gain = StepGain(FVector::Dist(Now, CamMgr->GetCameraLocation()));
+				if (Gain > 0.01f)
+				{
+					UGameplayStatics::PlaySoundAtLocation(this,
+						StepSounds[FMath::RandHelper(StepSounds.Num())], Now, Gain,
+						FMath::FRandRange(0.92f, 1.08f));
+				}
 			}
 		}
 	}
