@@ -256,17 +256,20 @@ def material(name, world_uv=False, mname=None):
                 unreal.MaterialEditingLibrary.connect_material_property(o, "R", MP.MP_AMBIENT_OCCLUSION)
                 unreal.MaterialEditingLibrary.connect_material_property(o, "B", MP.MP_METALLIC)
             n = sample(mat, texture(normal), -600, 800, S.SAMPLERTYPE_NORMAL, uv) if normal else None
-            if world_uv:  # QA40-A: concrete repair slabs replace the asphalt here and there
+            # QA43-C: paving blocks, one repeat every 1.2 m of world XY
+            if world_uv and mname == "M_Kit_Ground":
                 from golmok import cc0_textures
-                uv2 = custom(mat, "return P.xy / 400.0;", [("P", ground_p, "")],
+                uv2 = custom(mat, "return P.xy / 120.0;", [("P", ground_p, "")],
                              unreal.CustomMaterialOutputType.CMOT_FLOAT2, -900, 1700)
-                slab = sample(mat, cc0_textures.color("concrete"), -600, 1700, S.SAMPLERTYPE_COLOR, uv2)
-                base_node = custom(mat, GROUND_PATCH_HLSL,
-                                   [("Base", mul, ""), ("P", ground_p, ""), ("Slab", slab, "RGB")],
+                pave = sample(mat, cc0_textures.color("paving"), -600, 1700, S.SAMPLERTYPE_COLOR, uv2)
+                pnr = sample(mat, cc0_textures.nr("paving"), -600, 1900, S.SAMPLERTYPE_LINEAR_COLOR, uv2)
+                base_node = custom(mat, GROUND_PAVE_HLSL, [("Pave", pave, "RGB")],
                                    unreal.CustomMaterialOutputType.CMOT_FLOAT3, -300, 1700)
+                pn = custom(mat, PAVE_NORMAL_HLSL, [("NR", pnr, "RGB")],
+                            unreal.CustomMaterialOutputType.CMOT_FLOAT3, -300, 1900)
+                weather(mat, base_node, o, pn, ground=True, rough=(pnr, "B"), normal_out="")
             else:
-                base_node = mul
-            weather(mat, base_node, o, n, ground=world_uv)
+                weather(mat, mul, o, n, ground=world_uv)
     mat.set_editor_property("used_with_nanite", kind != "glass")  # Nanite cannot draw translucent glass
     unreal.MaterialEditingLibrary.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
@@ -290,17 +293,14 @@ float edge = 1.0 - 0.3 * Puddle;
 float p = smoothstep(edge - 0.07, edge, Noise) * saturate(Puddle * 4.0);
 return normalize(lerp(Nrm, float3(0.0, 0.0, 1.0), p));
 """
-GROUND_PATCH_HLSL = """
-// QA40-A: rectangular concrete repair slabs in the asphalt
-// QA40-E: 0.135 - at 0.27 the slabs read as white paint
-// QA40-F: 0.05 - still near white at 0.135 (the asphalt is about 0.03)
-float2 cell = floor(P.xy / float2(900.0, 500.0));
-float2 f = frac(P.xy / float2(900.0, 500.0));
-float h = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
-float on = step(0.62, h);
-float3 slab = Slab / 0.482 * 0.05;
-float seam = (f.x < 0.012 || f.x > 0.988 || f.y < 0.012 || f.y > 0.988) ? 0.75 : 1.0;
-return lerp(Base, slab * seam, on);
+GROUND_PAVE_HLSL = """
+// QA43-C: paving blocks; the texture only adds detail around its mean, 0.20 is the albedo of grey pavers
+return Pave / float3(0.361, 0.337, 0.278) * float3(0.20, 0.20, 0.19);
+"""
+PAVE_NORMAL_HLSL = """
+// QA43-C: R, G hold an OpenGL normal; the engine wants green flipped
+float2 xy = NR.rg * 2.0 - 1.0;
+return normalize(float3(xy.x, -xy.y, 1.0));
 """
 
 
