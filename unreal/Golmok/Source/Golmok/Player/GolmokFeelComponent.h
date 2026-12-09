@@ -62,6 +62,10 @@ public:
 	 *  QA29-B: RateDegPerSec is the turn speed; Tick passes 170 while the arm is squashed so the pressed-in moment
 	 *  passes quickly instead of lingering about a second close to the character's face. Default 60 keeps the old way. */
 	static float BackTurnStep(float ViewYaw, float MoveYaw, float Sign, float DeltaSeconds, float RateDegPerSec = 60.f);
+	/** QA30-A: Pure: which side the QA25-D back-around should open to. LeftFreeCm/RightFreeCm are the traced free
+	 *  distances to the character's left and right; the wider side wins and an equal tie goes to +1. Sign +1 turns
+	 *  the yaw in the increasing direction and the camera then passes to the character's left. */
+	static float OpenSideSign(float LeftFreeCm, float RightFreeCm);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
 	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
 	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);

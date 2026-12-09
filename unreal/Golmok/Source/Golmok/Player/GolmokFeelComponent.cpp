@@ -2,6 +2,7 @@
 
 #include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
+#include "CollisionQueryParams.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
@@ -20,6 +21,11 @@ UGolmokFeelComponent::UGolmokFeelComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.TickGroup = TG_PostPhysics;
+}
+
+float UGolmokFeelComponent::OpenSideSign(float LeftFreeCm, float RightFreeCm)
+{
+	return LeftFreeCm >= RightFreeCm ? 1.f : -1.f;
 }
 
 float UGolmokFeelComponent::TurnScale(float AngleDegrees)
@@ -310,27 +316,31 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		}
 		if (bBackFollowing)
 		{
-			// QA26-B: turning the camera toward the wall the arm is already pressed against just buries the
-			// camera in the character. QA26-C: QA saw QA26-B's rest stall the turn at 30 deg — the arm stayed
-			// squashed, so the turn never moved again and the camera kept showing the character's front.
-			// A squash held for 0.3 s now picks the opposite (open) side and the turn keeps going that way.
 			const float ActualArm = FVector::Dist(Boom->GetComponentLocation(), Boom->GetSocketLocation(USpringArmComponent::SocketName));
 			const bool bSquashed = IsArmSquashed(ActualArm, Boom->TargetArmLength);
-			SquashSeconds = bSquashed ? SquashSeconds + DeltaTime : 0.f;
-			if (BackSign == 0.f && SquashSeconds >= 0.3f)
+			SquashSeconds = bSquashed ? SquashSeconds + DeltaTime : 0.f; // kept for the tests
+			if (BackSign == 0.f)
 			{
-				BackSign = D >= 0.f ? -1.f : 1.f; // QA26-C: turn away from the squashed side
-				SquashSeconds = 0.f;
+				// QA30-A: pick the open side the moment the turn starts instead of starting on the nearest
+				// side and flipping only after a 0.3 s squash — QA29 evaluator A measured the old way turning
+				// 26 deg toward the wall first and holding the character's front for 3.9 s. Trace 300 cm to
+				// each side (owning actor ignored) and turn only toward the wider one. +1 = yaw increases,
+				// the camera passing to the character's left.
+				const FVector Origin = Boom->GetComponentLocation();
+				const FVector RightDir = FRotationMatrix(FRotator(0.f, Control.Yaw, 0.f)).GetUnitAxis(EAxis::Y);
+				const auto FreeCm = [&](const FVector& End)
+				{
+					FHitResult Hit;
+					FCollisionQueryParams Params(TEXT("GolmokFeelOpenSide"), true, GetOwner());
+					return GetWorld()->LineTraceSingleByChannel(Hit, Origin, End, ECC_Camera, Params) ? Hit.Distance : 300.f;
+				};
+				const float LeftFreeCm = FreeCm(Origin - RightDir * 300.f);
+				const float RightFreeCm = FreeCm(Origin + RightDir * 300.f);
+				BackSign = OpenSideSign(LeftFreeCm, RightFreeCm);
 			}
-			if (BackSign != 0.f)
-			{
-				// QA29-B: turn at 170 deg/s while the arm is squashed so the camera spends less time pressed in.
-				Control.Yaw = BackTurnStep(Control.Yaw, TargetYaw, BackSign, DeltaTime, bSquashed ? 170.f : 60.f);
-			}
-			else if (!bSquashed)
-			{
-				Control.Yaw = BackFollowStep(Control.Yaw, TargetYaw, BackSeconds, DeltaTime);
-			}
+			// QA30-A: always 150 deg/s now — the side is known from the first tick, so the slow phase
+			// (and QA29-B's 170/60 split) is gone. BackFollowStep and SquashSeconds stay for the tests.
+			Control.Yaw = BackTurnStep(Control.Yaw, TargetYaw, BackSign, DeltaTime, 150.f);
 			if (FMath::Abs(FMath::FindDeltaAngleDegrees(Control.Yaw, TargetYaw)) < 2.f)
 			{
 				bBackFollowing = false;

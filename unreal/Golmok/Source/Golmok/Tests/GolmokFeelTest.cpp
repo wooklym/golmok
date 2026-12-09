@@ -74,6 +74,10 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("a 1 degree gap is left alone"), UGolmokFeelComponent::BackTurnStep(0.f, 1.f, 1.f, 0.1f), 0.f, 0.01f);
 	// QA29-B: a 170 deg/s rate turns 17 degrees in a 0.1 s tick.
 	TestEqual(TEXT("rate 170 turns 17 degrees a tick"), UGolmokFeelComponent::BackTurnStep(0.f, 90.f, 1.f, 0.1f, 170.f), 17.f, 0.01f);
+	// QA30-A: the back-around picks the open side up front; an equal tie goes to +1 (yaw increases, camera left).
+	TestEqual(TEXT("300 cm left vs 100 right picks +1"), UGolmokFeelComponent::OpenSideSign(300.f, 100.f), 1.f, 0.01f);
+	TestEqual(TEXT("100 cm left vs 300 right picks -1"), UGolmokFeelComponent::OpenSideSign(100.f, 300.f), -1.f, 0.01f);
+	TestEqual(TEXT("200 cm both sides picks +1"), UGolmokFeelComponent::OpenSideSign(200.f, 200.f), 1.f, 0.01f);
 	return true;
 }
 
