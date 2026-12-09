@@ -40,6 +40,12 @@ public:
 	 *  QA21-J: follows only within 60 deg of the view — sidesteps (90 deg) and backsteps (180 deg) must not rotate the camera, or the path bends and pushes the character off the alley center.
 	 *  QA21-K: the limit is 60, not 80 — velocity lags the input, so a sidestep's angle shrinks just under 90 deg; past a higher limit the camera starts turning, the input turns with it, velocity keeps lagging, and the rotation never stops. */
 	static float FollowYawStep(float ViewYaw, float MoveYaw, float IdleSeconds, float SpeedCm, float DeltaSeconds);
+	/** QA25-D: Pure: camera yaw one tick later while the player walks back toward the camera.
+	 *  FollowYawStep's 60 deg gate (QA21-J/K) never turns the view on a backstep, so QA saw the character walk
+	 *  toward its own camera. This turns at 60 deg/s toward MoveYaw, but only once BackSeconds (the time spent
+	 *  walking toward the view with the view left alone, kept by TickComponent) reaches 2.5 s, and stops within
+	 *  2 deg of MoveYaw. */
+	static float BackFollowStep(float ViewYaw, float MoveYaw, float BackSeconds, float DeltaSeconds);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
 	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
 	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);
@@ -82,4 +88,6 @@ private:
 	FVector BaseOffset = FVector(0.f, 45.f, 2.f), AppliedOffset = FVector(0.f, 45.f, 2.f);
 	float Share = 1.f, Side = 1.f, SideNow = 1.f, SideHold = 0.f, LeftCm = ProbeCm, RightCm = ProbeCm;
 	float LastViewYaw = 0.f, ViewIdleSeconds = 0.f;
+	float BackSeconds = 0.f; // QA25-D: seconds walked toward the camera with the view left alone
+	bool bBackFollowing = false; // QA25-D: the slow turn-around is running
 };

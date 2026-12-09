@@ -49,6 +49,21 @@ float UGolmokFeelComponent::FollowYawStep(float ViewYaw, float MoveYaw, float Id
 	return ViewYaw + FMath::Clamp(D, -FollowDegreesPerSecond * DeltaSeconds, FollowDegreesPerSecond * DeltaSeconds);
 }
 
+float UGolmokFeelComponent::BackFollowStep(float ViewYaw, float MoveYaw, float BackSeconds, float DeltaSeconds)
+{
+	// QA25-D: walking toward the camera for 2.5 s with the view left alone turns the view around at 60 deg/s.
+	if (BackSeconds < 2.5f)
+	{
+		return ViewYaw;
+	}
+	const float D = FMath::FindDeltaAngleDegrees(ViewYaw, MoveYaw);
+	if (FMath::Abs(D) < 2.f)
+	{
+		return ViewYaw;
+	}
+	return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
+}
+
 float UGolmokFeelComponent::NoteMoveInput(float NowSeconds, float StickAngleDegrees)
 {
 	if (NowSeconds - LastInputSeconds > 0.15f)
@@ -206,6 +221,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	if (FMath::Abs(FMath::FindDeltaAngleDegrees(LastViewYaw, Control.Yaw)) > 0.05f)
 	{
 		ViewIdleSeconds = 0.f; // the player moved the view
+		bBackFollowing = false; // QA25-D: the player took the view back — stop the slow turn-around
+		BackSeconds = 0.f;
 	}
 	else
 	{
@@ -218,7 +235,39 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	const bool bInputRecent = GetWorld()->GetTimeSeconds() - LastInputSeconds < 0.15f;
 	if (GolmokFeelCVars::CVarAutoFollow.GetValueOnGameThread() != 0 && !Velocity.IsNearlyZero() && bInputRecent)
 	{
-		Control.Yaw = FollowYawStep(Control.Yaw, BasisYaw + LastStickAngle, ViewIdleSeconds, Velocity.Size(), DeltaTime);
+		const float TargetYaw = BasisYaw + LastStickAngle;
+		Control.Yaw = FollowYawStep(Control.Yaw, TargetYaw, ViewIdleSeconds, Velocity.Size(), DeltaTime);
+		// QA25-D: walking toward the camera (the pressed direction is behind the view) for 2.5 s with the view
+		// left alone turns the view around slowly at 60 deg/s. FollowYawStep's 60 deg gate never fires here,
+		// which is what QA saw: the camera stayed put while the character walked into its own face.
+		const float D = FMath::FindDeltaAngleDegrees(Control.Yaw, TargetYaw);
+		if (FMath::Abs(D) >= 150.f && ViewIdleSeconds >= 1.5f)
+		{
+			BackSeconds += DeltaTime;
+		}
+		else if (!bBackFollowing)
+		{
+			BackSeconds = 0.f;
+		}
+		if (BackSeconds >= 2.5f)
+		{
+			bBackFollowing = true;
+		}
+		if (bBackFollowing)
+		{
+			Control.Yaw = BackFollowStep(Control.Yaw, TargetYaw, BackSeconds, DeltaTime);
+			if (FMath::Abs(FMath::FindDeltaAngleDegrees(Control.Yaw, TargetYaw)) < 2.f)
+			{
+				bBackFollowing = false;
+				BackSeconds = 0.f;
+			}
+		}
+	}
+	else
+	{
+		// QA25-D: stopped, no input, or the follow is off — the turn-around waits for a fresh back-walk.
+		bBackFollowing = false;
+		BackSeconds = 0.f;
 	}
 	Controller->SetControlRotation(Control);
 	LastViewYaw = Control.Yaw; // what we turned is not counted as player input

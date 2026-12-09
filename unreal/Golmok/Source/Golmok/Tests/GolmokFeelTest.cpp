@@ -49,6 +49,12 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("walking back toward the camera does not follow"), UGolmokFeelComponent::FollowYawStep(0.f, 180.f, 2.f, 180.f, 0.1f), 0.f);
 	TestEqual(TEXT("옆걸음은 따라 돌지 않는다"), UGolmokFeelComponent::FollowYawStep(0.f, 90.f, 2.f, 180.f, 0.1f), 0.f);
 	TestTrue(TEXT("a small gap does not overshoot"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, 3.f, 2.f, 180.f, 1.f), 3.f, 1e-3f));
+
+	// QA25-D: walking back toward the camera turns the view around slowly.
+	TestEqual(TEXT("under 2.5 s of back-walking does not turn yet"), UGolmokFeelComponent::BackFollowStep(0.f, 180.f, 1.0f, 0.1f), 0.f);
+	TestTrue(TEXT("back-follow turns 6 degrees a tick"), FMath::IsNearlyEqual(FMath::Abs(UGolmokFeelComponent::BackFollowStep(0.f, 180.f, 3.0f, 0.1f)), 6.f, 1e-3f));
+	TestTrue(TEXT("the same to the left"), FMath::IsNearlyEqual(UGolmokFeelComponent::BackFollowStep(0.f, -170.f, 3.0f, 0.1f), -6.f, 1e-3f));
+	TestEqual(TEXT("a 1 degree gap is left alone"), UGolmokFeelComponent::BackFollowStep(0.f, 1.f, 3.0f, 0.1f), 0.f);
 	return true;
 }
 
