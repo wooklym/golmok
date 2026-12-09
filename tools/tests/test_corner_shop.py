@@ -9,7 +9,7 @@ REPO = Path(__file__).resolve().parents[2]
 SHOP = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok" / "corner_shop.py"
 BASEMAP = REPO / "unreal" / "Golmok" / "Content" / "Python" / "golmok" / "basemap_import.py"
 DISCOVERIES = REPO / "unreal" / "Golmok" / "Config" / "Golmok" / "discoveries.json"
-PURE = ("shop_parts", "light_points", "sign_code")
+PURE = ("shop_parts", "light_points", "spill_points", "sign_code")
 
 
 def test_poster_parts_use_the_poster_colors():
@@ -26,6 +26,15 @@ def test_calendar_wears_the_fourth_poster_panel():
     by_label = {p["label"]: p for p in ns["shop_parts"](0.0, 0.0, 0.0)}
     assert by_label["Calendar"]["color"] == "poster_3"
     assert "CalendarHead" not in by_label
+
+
+def test_spill_points_sit_outside_the_shop_front_on_the_ground():
+    """QA24-C: spill_points 는 두 점, 모두 앞면 밖(y < 0)이고 높이 z 는 240.0 이다."""
+    ns = _load_pure()
+    pts = ns["spill_points"](0.0, 0.0, 0.0)
+    assert len(pts) == 2
+    assert all(y < 0.0 for _, y, _ in pts)
+    assert all(z == 240.0 for _, _, z in pts)
 
 
 def _load_pure():

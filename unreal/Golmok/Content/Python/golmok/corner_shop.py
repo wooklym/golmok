@@ -28,6 +28,8 @@ SEED = 20261209
 LIGHT_CANDELA = 8.0
 LIGHT_RADIUS_CM = 900.0
 LIGHT_COLOR = (1.0, 0.80, 0.58)
+SPILL_CANDELA = 12.0
+SPILL_RADIUS_CM = 520.0
 # QA7-F: the shop name on the sign board is one row of the facade sign atlas (golmok.materials builds the texture).
 SIGN_ATLAS = "/Game/Golmok/Materials/T_SignAtlas"
 SIGN_MATERIAL = "/Game/Golmok/Materials/Props/M_ShopSign"
@@ -247,6 +249,12 @@ def light_points(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     """Level positions (x, y, z) of the two ceiling lights.  Pure."""
     z = ground + 10.0 + HEIGHT - 35.0
     return [(x0 + 300.0, y0 + 350.0, z), (x0 + 620.0, y0 + 350.0, z)]
+
+
+def spill_points(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
+    """Spill spots (x, y, z) just outside the shop front, at the window and the door.  Pure."""
+    z = ground + 240.0
+    return [(x0 + 580.0, y0 - 70.0, z), (x0 + 195.0, y0 - 70.0, z)]
 
 
 SIGN_HLSL = """
@@ -546,6 +554,20 @@ def ensure_shop():
         comp.set_light_color(unreal.LinearColor(LIGHT_COLOR[0], LIGHT_COLOR[1], LIGHT_COLOR[2], 1.0))
         comp.set_editor_property("attenuation_radius", LIGHT_RADIUS_CM)
         comp.set_editor_property("cast_shadows", True)  # without shadows the light leaks through the walls
+        count += 1
+    for i, (x, y, z) in enumerate(spill_points(SHOP_X0, SHOP_Y0, ground)):
+        loc = unreal.Vector(x, y, z)
+        light = eas.spawn_actor_from_class(unreal.PointLight, loc, unreal.Rotator(0.0, 0.0, 0.0))
+        light.set_actor_label(f"Shop_Spill_{i}")
+        light.set_folder_path(SHOP_FOLDER)
+        light.set_editor_property("tags", tags)
+        comp = light.get_component_by_class(unreal.PointLightComponent)
+        comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+        comp.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+        comp.set_intensity(SPILL_CANDELA)
+        comp.set_light_color(unreal.LinearColor(LIGHT_COLOR[0], LIGHT_COLOR[1], LIGHT_COLOR[2], 1.0))
+        comp.set_editor_property("attenuation_radius", SPILL_RADIUS_CM)
+        comp.set_editor_property("cast_shadows", False)  # the pools sit outside the walls; no shadows needed
         count += 1
     unreal.log(f"corner_shop: {count} shop actors at ground {ground:.1f}")
     return count
