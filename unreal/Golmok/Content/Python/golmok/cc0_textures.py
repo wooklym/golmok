@@ -118,6 +118,7 @@ SURFACES = {
     "MI_Shop_floor": "tiles",
     "MI_Shop_wall": "plaster",
     "MI_Shop_wood": "wood",
+    "MI_Shop_counter_top": "concrete",  # QA51-B: the flat counter top read as an untextured face
     "MI_Shop_roof": "concrete",
     "MI_Prop_curb": "concrete",
     "MI_Prop_pole": "concrete",
