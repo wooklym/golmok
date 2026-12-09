@@ -764,7 +764,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
     brick = asset(f"{MAT}/MI_Kit_Brick_{rng.choice(list(BRICK_TINTS))}")
     # QA37-A: a separate rng so the original rng order (the alley layout) stays unchanged
     wall_rng = random.Random(f"wall-{label}-{ox:.0f}-{oy:.0f}")
-    if wall_rng.random() < 0.5:
+    if wall_rng.random() < 0.85:  # QA54-A: 0.5 -> 0.85, red brick is the exception in this alley
         brick = asset(f"{MAT}/MI_Kit_Wall_{wall_rng.randrange(len(WALL_LOOKS))}") or brick
     frame = asset(f"{MAT}/MI_Kit_Frame_{rng.choice(list(FRAME_TINTS))}")
     over = {"MI_RedBrick": brick, "MI_RedBrick_Pale": brick, "MI_Trim_Green": frame}
