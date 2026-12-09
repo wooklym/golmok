@@ -54,6 +54,14 @@ bool FGolmokShipPerfTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("WalkSign(16.5) = 1"),
 		FMath::IsNearlyEqual(UGolmokShipPerfSubsystem::WalkSign(16.5f), 1.f));
 
+	// (마) 긴 프레임 사이의 평균 간격
+	TestTrue(TEXT("빈 배열: 간격 평균 0"),
+		FMath::IsNearlyEqual(UGolmokShipPerfSubsystem::MeanGap(TArray<float>()), 0.f));
+	TestTrue(TEXT("하나만: 간격 평균 0"),
+		FMath::IsNearlyEqual(UGolmokShipPerfSubsystem::MeanGap({3.f}), 0.f));
+	TestTrue(TEXT("{1,2,4}: 간격 평균 1.5"),
+		FMath::IsNearlyEqual(UGolmokShipPerfSubsystem::MeanGap({1.f, 2.f, 4.f}), 1.5f, 0.001f));
+
 	return true;
 }
 
