@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GolmokFeelComponent.generated.h"
 
+class UPointLightComponent;
 class USpringArmComponent;
 
 /**
@@ -97,6 +98,8 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<USpringArmComponent> Boom;
+	UPROPERTY()
+	TObjectPtr<UPointLightComponent> BodyLight; // QA26-E: a weak warm light at the body, on only at night outdoors
 	float BaseArm = 320.f, AppliedArm = 320.f;
 	FVector BaseOffset = FVector(0.f, 45.f, 2.f), AppliedOffset = FVector(0.f, 45.f, 2.f);
 	float Share = 1.f, Side = 1.f, SideNow = 1.f, SideHold = 0.f, LeftCm = ProbeCm, RightCm = ProbeCm;

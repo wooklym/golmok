@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/Controller.h"
+#include "Components/PointLightComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Lighting/GolmokTimeOfDay.h"
 
@@ -188,6 +189,20 @@ void UGolmokFeelComponent::BeginPlay()
 		BaseArm = AppliedArm = Boom->TargetArmLength;
 		BaseOffset = AppliedOffset = Boom->SocketOffset;
 	}
+	if (AActor* Owner = GetOwner())
+	{
+		// QA26-E: a very weak warm light follows the body at night so the player is not a black silhouette in dark alleys.
+		BodyLight = NewObject<UPointLightComponent>(Owner);
+		BodyLight->SetupAttachment(Owner->GetRootComponent());
+		BodyLight->SetRelativeLocation(FVector(-60.f, 0.f, 90.f));
+		BodyLight->SetMobility(EComponentMobility::Movable);
+		BodyLight->SetIntensityUnits(ELightUnits::Candelas);
+		BodyLight->SetIntensity(0.f);
+		BodyLight->SetAttenuationRadius(260.f);
+		BodyLight->SetLightColor(FLinearColor(1.f, 0.86f, 0.7f));
+		BodyLight->SetCastShadows(false);
+		BodyLight->RegisterComponent();
+	}
 }
 
 float UGolmokFeelComponent::Probe(const FVector& From, const FVector& Direction) const
@@ -360,6 +375,13 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 				bSlideFacing = false;
 			}
 		}
+	}
+
+	// QA26-E: outdoors at night the body gets a weak warm light (2.5 cd at full night, 0 by day and indoors).
+	if (BodyLight)
+	{
+		const float NightIntensity = (Tod && !bInterior) ? 2.5f * Tod->GetNightLightScale() : 0.f;
+		BodyLight->SetIntensity(NightIntensity);
 	}
 }
 

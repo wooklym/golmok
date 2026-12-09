@@ -359,6 +359,8 @@ private:
 	/** QA25-G: light components of actors tagged "GolmokNightLight" with their base intensity (collected once). */
 	TArray<TPair<TWeakObjectPtr<ULightComponent>, float>> NightLights;
 	bool bNightLightsFound = false;
+	/** QA26-E: NightScale from the last ApplyState (0 daytime .. 1 night) so other systems can read it. */
+	float NightScaleNow = 0.f;
 	// [WP-13 hook] Public subscription API; no subscriber means no behavior change.
 public:
 	FGolmokOnPresetChanged OnPresetChanged;
@@ -366,4 +368,6 @@ public:
 	// [/WP-13 hook]
 	/** WP-14a: base lighting crossed NightLuxThreshold (true = night), fired after OnPresetChanged when both change. No subscriber yet (14b emissives, audio optional). */
 	FGolmokOnNightChanged OnNightChanged;
+	/** QA26-E: night light scale (0 daytime .. 1 night) from the last ApplyState; 0 before the first apply. */
+	float GetNightLightScale() const { return NightScaleNow; }
 };

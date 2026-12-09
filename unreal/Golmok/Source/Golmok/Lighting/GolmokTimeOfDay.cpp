@@ -1231,6 +1231,7 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		}
 	}
 	const float NightScale = NightLightScale(S.Lux);
+	NightScaleNow = NightScale; // QA26-E: exposed through GetNightLightScale() for the player's body light
 	for (const TPair<TWeakObjectPtr<ULightComponent>, float>& Pair : NightLights)
 	{
 		if (ULightComponent* Light = Pair.Key.Get())
