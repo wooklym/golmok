@@ -40,8 +40,9 @@ float UGolmokFeelComponent::FollowYawStep(float ViewYaw, float MoveYaw, float Id
 		return ViewYaw;
 	}
 	const float D = FMath::FindDeltaAngleDegrees(ViewYaw, MoveYaw);
-	// QA21-J: only walk directions within 80 deg of the view may turn the camera — a sidestep (90 deg) or backstep (180 deg) must keep the view, or the path bends and pushes the character off the alley center.
-	if (FMath::Abs(D) > 80.f || FMath::Abs(D) < 2.f)
+	// QA21-J: only walk directions within 60 deg of the view may turn the camera — a sidestep (90 deg) or backstep (180 deg) must keep the view, or the path bends and pushes the character off the alley center.
+	// QA21-K: the limit is 60, not 80 — velocity lags the input, so a sidestep's angle shrinks just under 90 deg; past a higher limit the camera starts turning, the input turns with it, velocity keeps lagging, and the rotation never stops.
+	if (FMath::Abs(D) > 60.f || FMath::Abs(D) < 2.f)
 	{
 		return ViewYaw;
 	}
