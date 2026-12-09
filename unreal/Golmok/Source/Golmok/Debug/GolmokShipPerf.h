@@ -23,10 +23,21 @@ public:
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UGolmokShipPerfSubsystem, STATGROUP_Tickables); }
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
+	/** QA41-A: the recorder keeps ticking even while the game is paused (e.g. the menu). */
+	virtual bool IsTickableWhenPaused() const override { return true; }
+
 	/** Pure: avg fps = count / sum, low-1% fps from the slowest max(1, Num/100) frames, max frame time in ms. Zeros when empty. */
 	static void Summarize(const TArray<float>& FrameSeconds, float& OutAvgFps, float& OutLowFps, float& OutMaxMs);
 
+	/** QA41-A: +1 for the first 8 s of every 16 s, then -1: the walk goes out and comes back. */
+	static float WalkSign(float RecordedSeconds);
+
 private:
+	bool bWalk = false;
+	bool bMenuClosed = false;
+	FVector WalkAxis = FVector::ZeroVector;
+	FVector LastPos = FVector::ZeroVector;
+	float MovedCm = 0.f;
 	TArray<float> Frames;
 	float Elapsed = 0.f;
 	float WantSeconds = -1.f;
