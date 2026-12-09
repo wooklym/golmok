@@ -30,6 +30,10 @@ public:
 	UPROPERTY(Config)
 	float LookSensitivity = 1.0f;
 
+	/** QA23-C: camera auto-follow on/off for the menu settings row. Saved with SaveConfig(). */
+	UPROPERTY(Config)
+	bool bCameraAutoFollow = true;
+
 	/** QA3-C: the level "시작" travels to when the game booted somewhere else; empty = stay. */
 	UPROPERTY(Config)
 	FString StartMap = TEXT("/Game/Golmok/Maps/L_Alley");

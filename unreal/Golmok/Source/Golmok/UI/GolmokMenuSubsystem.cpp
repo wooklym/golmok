@@ -221,6 +221,11 @@ void UGolmokMenuSubsystem::ApplySettings()
 	{
 		Character->LookSensitivity = FMath::Clamp(LookSensitivity, 0.3f, 2.0f);
 	}
+	// QA23-C: push the saved camera-follow toggle onto the console variable the menu button flips.
+	if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")))
+	{
+		CVar->Set(bCameraAutoFollow ? 1 : 0, ECVF_SetByGameSetting);
+	}
 }
 
 void UGolmokMenuSubsystem::OnWorldBeginPlay(UWorld& InWorld)
@@ -465,6 +470,11 @@ void UGolmokMenuSubsystem::CloseMenu()
 	// QA2-G: persist menu settings (never during automation runs).
 	if (!GIsAutomationTesting)
 	{
+		// QA23-C: capture the console variable's current value first, so the toggle persists.
+		if (IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")))
+		{
+			bCameraAutoFollow = (CVar->GetInt() != 0);
+		}
 		SaveConfig();
 	}
 
