@@ -179,10 +179,11 @@ void UGolmokLookSubsystem::EnsureWidget()
 	const TWeakObjectPtr<UGolmokLookSubsystem> Weak(this);
 	const TSharedRef<SWidget> Root = SNew(SOverlay)
 		.Visibility(EVisibility::HitTestInvisible)
+		// QA36-C: 카드가 주인공을 가리지 않게 왼쪽 아래로.
 		+ SOverlay::Slot()
-			.HAlign(HAlign_Center)
+			.HAlign(HAlign_Left)
 			.VAlign(VAlign_Bottom)
-			.Padding(0.f, 0.f, 0.f, 150.f)
+			.Padding(64.f, 0.f, 0.f, 96.f)
 			[
 				SNew(SBorder)
 					.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
