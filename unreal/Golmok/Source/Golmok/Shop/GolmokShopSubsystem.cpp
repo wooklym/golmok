@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
@@ -200,6 +201,7 @@ void UGolmokShopSubsystem::Tick(float DeltaTime)
 	}
 
 	UpdateBody(PC, Pawn);
+	UpdateOccluders(PC, Pawn);
 	UpdateDoor(Pawn, DeltaTime);
 	if (Boom && OutsideArmLength > 0.f)
 	{
@@ -242,6 +244,68 @@ void UGolmokShopSubsystem::UpdateBody(APlayerController* PC, APawn* Pawn)
 	{
 		bBodyHidden = bHide;
 		Mesh->SetVisibility(!bHide, true);
+	}
+}
+
+void UGolmokShopSubsystem::UpdateOccluders(APlayerController* PC, const APawn* Pawn)
+{
+	// QA47-C: indoors a prop between the camera and the player (the fridge door in shot 19) filled the screen: hide it while it is in the way.
+	if (!bInside)
+	{
+		for (const TWeakObjectPtr<UStaticMeshComponent>& Weak : HiddenProps)
+		{
+			if (UStaticMeshComponent* Comp = Weak.Get())
+			{
+				Comp->SetVisibility(true);
+			}
+		}
+		HiddenProps.Reset();
+		RoomProps.Reset();
+		return;
+	}
+	if (RoomProps.Num() == 0 && GetWorld())
+	{
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		{
+			if (*It == Pawn)
+			{
+				continue;
+			}
+			TInlineComponentArray<UStaticMeshComponent*> Comps(*It);
+			for (UStaticMeshComponent* Comp : Comps)
+			{
+				if (Room.IsInsideOrOn(Comp->Bounds.Origin) && Comp->Bounds.BoxExtent.GetMax() <= 150.0)
+				{
+					RoomProps.Add(Comp);
+				}
+			}
+		}
+	}
+	if (!PC->PlayerCameraManager)
+	{
+		return;
+	}
+	const FVector Camera = PC->PlayerCameraManager->GetCameraLocation();
+	const FVector Chest = Pawn->GetActorLocation() + FVector(0.0, 0.0, 40.0);
+	for (const TWeakObjectPtr<UStaticMeshComponent>& Weak : RoomProps)
+	{
+		UStaticMeshComponent* Comp = Weak.Get();
+		if (!Comp)
+		{
+			continue;
+		}
+		const bool bBlock = BlocksCamera(Comp->Bounds.GetBox(), Camera, Chest);
+		const bool bHidden = HiddenProps.Contains(Weak);
+		if (bBlock && !bHidden)
+		{
+			Comp->SetVisibility(false);
+			HiddenProps.Add(Weak);
+		}
+		else if (!bBlock && bHidden)
+		{
+			Comp->SetVisibility(true);
+			HiddenProps.Remove(Weak);
+		}
 	}
 }
 

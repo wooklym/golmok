@@ -42,6 +42,7 @@ public:
 private:
 	void UpdateBody(class APlayerController* PC, class APawn* Pawn);
 	void UpdateDoor(const class APawn* Pawn, float DeltaTime);
+	void UpdateOccluders(class APlayerController* PC, const class APawn* Pawn);
 	FBox Room = FBox(ForceInit);
 	bool bHasRoom = false;
 	bool bInside = false;
@@ -51,6 +52,9 @@ private:
 	float OutsideFov = 0.f;
 	bool bBodyHidden = false;
 	TWeakObjectPtr<AActor> Door;
+	/** QA47-C: the room's small props (found on entering) and the ones hidden right now. */
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> RoomProps;
+	TArray<TWeakObjectPtr<class UStaticMeshComponent>> HiddenProps;
 	FVector DoorClosedCentre = FVector::ZeroVector;
 	float DoorHalfWidth = 75.f;
 	float DoorAngle = 0.f;
