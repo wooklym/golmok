@@ -43,8 +43,8 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 
 	TestEqual(TEXT("a fresh view does not follow yet"), UGolmokFeelComponent::FollowYawStep(0.f, 90.f, 0.5f, 180.f, 0.1f), 0.f);
 	TestEqual(TEXT("standing still does not follow"), UGolmokFeelComponent::FollowYawStep(0.f, 90.f, 2.f, 50.f, 0.1f), 0.f);
-	TestTrue(TEXT("idle and walking turns 6 degrees a tick"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, 45.f, 2.f, 180.f, 0.1f), 6.f, 1e-3f));
-	TestTrue(TEXT("the same to the left"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, -45.f, 2.f, 180.f, 0.1f), -6.f, 1e-3f));
+	TestTrue(TEXT("idle and walking turns 2.5 degrees a tick"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, 45.f, 2.f, 180.f, 0.1f), 2.5f, 1e-3f));
+	TestTrue(TEXT("the same to the left"), FMath::IsNearlyEqual(UGolmokFeelComponent::FollowYawStep(0.f, -45.f, 2.f, 180.f, 0.1f), -2.5f, 1e-3f));
 	TestEqual(TEXT("70 degrees is left alone"), UGolmokFeelComponent::FollowYawStep(0.f, 70.f, 2.f, 180.f, 0.1f), 0.f);
 	TestEqual(TEXT("walking back toward the camera does not follow"), UGolmokFeelComponent::FollowYawStep(0.f, 180.f, 2.f, 180.f, 0.1f), 0.f);
 	TestEqual(TEXT("옆걸음은 따라 돌지 않는다"), UGolmokFeelComponent::FollowYawStep(0.f, 90.f, 2.f, 180.f, 0.1f), 0.f);

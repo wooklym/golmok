@@ -34,7 +34,7 @@ float UGolmokFeelComponent::StartScale(float SecondsSinceStart)
 
 float UGolmokFeelComponent::FollowYawStep(float ViewYaw, float MoveYaw, float IdleSeconds, float SpeedCm, float DeltaSeconds)
 {
-	// QA21-A: while the view is left alone and the feet keep moving, the camera turns toward the walk at 60 deg/s.
+	// QA21-A: while the view is left alone and the feet keep moving, the camera turns toward the walk at 25 deg/s (QA21-M).
 	if (IdleSeconds < 1.5f || SpeedCm < 100.f)
 	{
 		return ViewYaw;
@@ -46,7 +46,7 @@ float UGolmokFeelComponent::FollowYawStep(float ViewYaw, float MoveYaw, float Id
 	{
 		return ViewYaw;
 	}
-	return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
+	return ViewYaw + FMath::Clamp(D, -FollowDegreesPerSecond * DeltaSeconds, FollowDegreesPerSecond * DeltaSeconds);
 }
 
 float UGolmokFeelComponent::NoteMoveInput(float NowSeconds, float StickAngleDegrees)

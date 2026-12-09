@@ -52,6 +52,9 @@ public:
 	static constexpr float BrakingFrictionFactor = 0.3f;
 	static constexpr float Friction = 8.f;
 	static constexpr float TurnDegreesPerSecond = 420.f;
+	/*  QA21-M: the camera follow turns at 25 deg/s, not 60 — at 60 deg/s holding W+D (stick at 45 deg)
+	 *  walks a 1.7 m radius circle; at 25 deg/s the same input bends through a ~4 m radius arc. */
+	static constexpr float FollowDegreesPerSecond = 25.f;
 	static constexpr float ProbeCm = 170.f;
 
 	float GetArmShare() const { return Share; }
