@@ -61,6 +61,11 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestFalse("10 deg off is steering, not a wall slide", UGolmokFeelComponent::IsWallSlide(0.f, 10.f, 168.f));
 	TestFalse("50 cm/s is too slow to be a wall slide", UGolmokFeelComponent::IsWallSlide(0.f, 43.f, 50.f));
 	TestFalse("170 deg off is turning around, not a wall slide", UGolmokFeelComponent::IsWallSlide(0.f, 170.f, 168.f));
+
+	// QA26-B: the back-follow turn rests while the spring arm is pressed against a wall.
+	TestTrue("an arm at 100 cm under a 320 cm target is squashed", UGolmokFeelComponent::IsArmSquashed(100.f, 320.f));
+	TestFalse("an arm at 250 cm under a 320 cm target is not squashed", UGolmokFeelComponent::IsArmSquashed(250.f, 320.f));
+	TestFalse("an unset boom (0 cm target) is not squashed", UGolmokFeelComponent::IsArmSquashed(0.f, 0.f));
 	return true;
 }
 

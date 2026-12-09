@@ -50,6 +50,10 @@ public:
 	 *  to 80 deg away from the pressed yaw (the wall blocks the pressed direction and the feet slide along it).
 	 *  Past 80 deg the player is turning around, not sliding. */
 	static bool IsWallSlide(float InputYaw, float VelocityYaw, float SpeedCm);
+	/** QA26-B: Pure: true while the spring arm is squashed against a wall — the actual arm length is under 60%
+	 *  of the target length while the target is over 1 cm. TickComponent rests the QA25-D back-follow turn for a
+	 *  tick when this is true, so the camera is not driven into the character while the arm is compressed. */
+	static bool IsArmSquashed(float ActualCm, float TargetCm);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
 	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
 	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);

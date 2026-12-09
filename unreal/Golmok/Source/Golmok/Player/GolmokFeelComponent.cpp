@@ -75,6 +75,13 @@ bool UGolmokFeelComponent::IsWallSlide(float InputYaw, float VelocityYaw, float 
 	return D >= 25.f && D <= 80.f;
 }
 
+bool UGolmokFeelComponent::IsArmSquashed(float ActualCm, float TargetCm)
+{
+	// QA26-B: the arm hit a wall and the socket sits well short of where the target length would put it —
+	// under 60% of the target is squashed. A target of 1 cm or less is not a squash, just an unset boom.
+	return TargetCm > 1.f && ActualCm < TargetCm * 0.6f;
+}
+
 float UGolmokFeelComponent::NoteMoveInput(float NowSeconds, float StickAngleDegrees)
 {
 	if (NowSeconds - LastInputSeconds > 0.15f)
@@ -266,7 +273,13 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		}
 		if (bBackFollowing)
 		{
-			Control.Yaw = BackFollowStep(Control.Yaw, TargetYaw, BackSeconds, DeltaTime);
+			// QA26-B: turning the camera toward the wall the arm is already pressed against just buries the
+			// camera in the character — rest the turn this tick (the follow state is kept for the next one).
+			const float ActualArm = FVector::Dist(Boom->GetComponentLocation(), Boom->GetSocketLocation(USpringArmComponent::SocketName));
+			if (!IsArmSquashed(ActualArm, Boom->TargetArmLength))
+			{
+				Control.Yaw = BackFollowStep(Control.Yaw, TargetYaw, BackSeconds, DeltaTime);
+			}
 			if (FMath::Abs(FMath::FindDeltaAngleDegrees(Control.Yaw, TargetYaw)) < 2.f)
 			{
 				bBackFollowing = false;
@@ -299,7 +312,8 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 					bSlideFacing = true;
 					Movement->bOrientRotationToMovement = false; // only what we turned off gets turned back on
 				}
-				const float WantYaw = FMath::FixedTurn(Character->GetActorRotation().Yaw, VelocityYaw, 360.f * DeltaTime);
+				// QA26-B: 150 deg/s, not 360 — at 360 the body snapped 43 deg round in 0.1 s (QA).
+				const float WantYaw = FMath::FixedTurn(Character->GetActorRotation().Yaw, VelocityYaw, 150.f * DeltaTime);
 				Character->SetActorRotation(FRotator(0.f, WantYaw, 0.f));
 			}
 			else if (bSlideFacing)
