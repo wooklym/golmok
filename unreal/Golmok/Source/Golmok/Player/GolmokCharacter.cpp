@@ -280,18 +280,29 @@ void AGolmokCharacter::Move(const FInputActionValue& Value)
 	const FRotator YawRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);
 	const FRotationMatrix YawMatrix(YawRotation);
 	// [QA19 hook] a sharp turn slows the feet while the body comes round
-	const FVector Wanted = YawMatrix.GetUnitAxis(EAxis::X) * Axis.Y + YawMatrix.GetUnitAxis(EAxis::Y) * Axis.X;
-	const float Turn = UGolmokFeelComponent::TurnScale(
-		UGolmokFeelComponent::AngleBetween(FVector2D(GetActorForwardVector()), FVector2D(Wanted)));
+	// QA22-A: movement is computed from the basis yaw MoveBasis holds while the stick stays put, not from the live
+	// camera yaw — otherwise the camera follow turns the walk direction with it and W+D walks an endless circle.
+	UGolmokFeelComponent* Feel = FindComponentByClass<UGolmokFeelComponent>();
+	const float Stick = FMath::RadiansToDegrees(FMath::Atan2(Axis.X, Axis.Y)); // front 0°, right +90°
+	const float NowSeconds = GetWorld()->GetTimeSeconds();
+	float BasisYawNow = Controller->GetControlRotation().Yaw;
+	if (Feel)
+	{
+		BasisYawNow = Feel->MoveBasis(BasisYawNow, Stick, NowSeconds); // must come before NoteMoveInput: it overwrites the state MoveBasis reads
+	}
 	// QA20-B: ease the input in over the first 0.3 s of a start so it carries weight
 	float Start = 1.f;
-	if (UGolmokFeelComponent* Feel = FindComponentByClass<UGolmokFeelComponent>())
+	if (Feel)
 	{
 		// QA21-L: pass the pressed stick angle (front 0°, right +90°) so the camera follow judges by it, not by velocity
-		Start = Feel->NoteMoveInput(GetWorld()->GetTimeSeconds(), FMath::RadiansToDegrees(FMath::Atan2(Axis.X, Axis.Y)));
+		Start = Feel->NoteMoveInput(NowSeconds, Stick);
 	}
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y * Turn * Start);
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), Axis.X * Turn * Start);
+	const FRotationMatrix BasisMatrix(FRotator(0.f, BasisYawNow, 0.f));
+	const FVector Wanted = BasisMatrix.GetUnitAxis(EAxis::X) * Axis.Y + BasisMatrix.GetUnitAxis(EAxis::Y) * Axis.X;
+	const float Turn = UGolmokFeelComponent::TurnScale(
+		UGolmokFeelComponent::AngleBetween(FVector2D(GetActorForwardVector()), FVector2D(Wanted)));
+	AddMovementInput(BasisMatrix.GetUnitAxis(EAxis::X), Axis.Y * Turn * Start);
+	AddMovementInput(BasisMatrix.GetUnitAxis(EAxis::Y), Axis.X * Turn * Start);
 	// [/QA19 hook]
 }
 

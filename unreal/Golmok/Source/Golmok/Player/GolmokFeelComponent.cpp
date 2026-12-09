@@ -60,6 +60,19 @@ float UGolmokFeelComponent::NoteMoveInput(float NowSeconds, float StickAngleDegr
 	return StartScale(NowSeconds - StartSeconds);
 }
 
+float UGolmokFeelComponent::MoveBasis(float ControlYaw, float StickAngleDegrees, float NowSeconds)
+{
+	// QA22-A: hold the movement basis fixed while the stick stays put, so the camera follow turns toward the walk
+	// direction instead of dragging it round (holding W+D used to walk an endless circle).
+	const bool bNewPress = NowSeconds - LastInputSeconds > 0.15f;
+	const bool bStickChanged = FMath::Abs(FMath::FindDeltaAngleDegrees(LastStickAngle, StickAngleDegrees)) > 10.f;
+	if (bNewPress || bStickChanged || ViewIdleSeconds <= 0.f)
+	{
+		BasisYaw = ControlYaw;
+	}
+	return BasisYaw;
+}
+
 float UGolmokFeelComponent::AngleBetween(const FVector2D& Facing, const FVector2D& Wanted)
 {
 	if (Facing.SizeSquared() < 1e-6 || Wanted.SizeSquared() < 1e-6)
@@ -196,10 +209,11 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	FVector Velocity = Pawn->GetVelocity();
 	Velocity.Z = 0.f;
 	// QA21-L: follow judges by the pressed stick angle, not by velocity — velocity sweeps the 60 deg limit on its way from one key to the next, and the camera turns just that much, bending the path.
+	// QA22-A: the target is the fixed MoveBasis yaw + the stick angle, not the live camera yaw + stick — a camera-relative target turns with the camera and never closes the gap.
 	const bool bInputRecent = GetWorld()->GetTimeSeconds() - LastInputSeconds < 0.15f;
 	if (GolmokFeelCVars::CVarAutoFollow.GetValueOnGameThread() != 0 && !Velocity.IsNearlyZero() && bInputRecent)
 	{
-		Control.Yaw = FollowYawStep(Control.Yaw, Control.Yaw + LastStickAngle, ViewIdleSeconds, Velocity.Size(), DeltaTime);
+		Control.Yaw = FollowYawStep(Control.Yaw, BasisYaw + LastStickAngle, ViewIdleSeconds, Velocity.Size(), DeltaTime);
 	}
 	Controller->SetControlRotation(Control);
 	LastViewYaw = Control.Yaw; // what we turned is not counted as player input

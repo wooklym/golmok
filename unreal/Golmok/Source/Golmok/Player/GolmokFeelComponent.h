@@ -43,6 +43,12 @@ public:
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
 	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
 	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);
+	/** QA22-A: the yaw movement is computed from while the stick is held. Re-captured from ControlYaw when a new
+	 *  press starts (gap over 0.15 s since the last input), the pressed direction changes by more than 10 deg, or
+	 *  the player just moved the view (ViewIdleSeconds <= 0). Calling it while the stick stays put breaks the
+	 *  follow feedback loop: the camera turns toward the fixed walk direction and stops there.
+	 *  ORDER: call BEFORE NoteMoveInput — NoteMoveInput overwrites LastInputSeconds and LastStickAngle, which this reads. */
+	float MoveBasis(float ControlYaw, float StickAngleDegrees, float NowSeconds);
 
 	// Engine default: at lower values (900/1200) the character climbs a 40 cm block and
 	// Golmok.Character.Locomotion fails with "40 cm block is not climbed" reversed. The weight
@@ -66,6 +72,7 @@ private:
 
 	float LastInputSeconds = -100.f, StartSeconds = -100.f;
 	float LastStickAngle = 0.f; // QA21-L: the direction the player is pressing (deg from forward)
+	float BasisYaw = 0.f; // QA22-A: the yaw movement is computed from while the stick is held (set by MoveBasis)
 
 	UPROPERTY(Transient)
 	TObjectPtr<USpringArmComponent> Boom;
