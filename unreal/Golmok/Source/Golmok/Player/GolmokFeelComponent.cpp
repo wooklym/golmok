@@ -15,6 +15,9 @@ namespace GolmokFeelCVars
 static TAutoConsoleVariable<int32> CVarAutoFollow(
 	TEXT("golmok.Cam.AutoFollow"), 1,
 	TEXT("1: the camera turns toward the walking direction when the view is left alone"));
+static TAutoConsoleVariable<int32> CVarInvertY(
+	TEXT("golmok.Cam.InvertY"), 0,
+	TEXT("1: looking up and down is inverted (menu setting)"));
 }
 
 UGolmokFeelComponent::UGolmokFeelComponent()

@@ -317,6 +317,15 @@ void AGolmokCharacter::Look(const FInputActionValue& Value)
 	AddControllerYawInput(Axis.X * LookSensitivity);
 	AddControllerPitchInput(Axis.Y * LookSensitivity);
 	// [/QA7-D hook]
+	// [QA52 hook]
+	if (const IConsoleVariable* InvertY = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.InvertY")))
+	{
+		if (InvertY->GetInt() != 0)
+		{
+			AddControllerPitchInput(-2.f * Axis.Y * LookSensitivity); // cancels the line above and adds the opposite
+		}
+	}
+	// [/QA52 hook]
 }
 
 void AGolmokCharacter::StartRun()
