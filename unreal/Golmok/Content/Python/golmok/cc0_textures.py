@@ -137,9 +137,9 @@ float3 nr = Texture2DSample(N, NSampler, uv).rgb;
 float3 T = sx * float3(0.0, 1.0, 0.0) + (1.0 - sx) * float3(1.0, 0.0, 0.0);
 float3 B = sz * float3(0.0, -1.0, 0.0) + (1.0 - sz) * float3(0.0, 0.0, 1.0);
 Nrm = normalize(n + (T * (nr.x * 2.0 - 1.0) + B * (nr.y * 2.0 - 1.0)) * 0.8);
-// QA44-C: grime near the ground (the lowest 1.4 m) and rain (MPC_GolmokWeather Wetness)
+// QA44-C: grime near the ground (the lowest 1.4 m) and rain (MPC_GolmokWeather Wetness); QA45-C: 0.45, 0.30 did not show
 float low = 1.0 - saturate(WP.z / 140.0);
-float3 col = c / float3(MEAN_RGB) * Tint.rgb * (1.0 - 0.30 * low * low) * lerp(1.0, 0.62, Wet * 0.8);
+float3 col = c / float3(MEAN_RGB) * Tint.rgb * (1.0 - 0.45 * low * low) * lerp(1.0, 0.62, Wet * 0.8);
 float rough = lerp(lerp(0.35, 1.0, nr.z), 0.30, Wet * 0.7);
 return float4(col, rough);
 """
