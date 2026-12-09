@@ -53,6 +53,17 @@ bool AGolmokWalker::ShouldWait(float DistToPlayerCm, float FrontDot)
 	return DistToPlayerCm < 110.f && FrontDot > 0.6f;
 }
 
+// QA37-B: 멈춰 서지 않고 주인공 반대쪽 옆으로 돌아 나가는 방향.
+FVector2D AGolmokWalker::AroundStep(const FVector2D& Dir, const FVector2D& ToPlayer)
+{
+	FVector2D Perp(-Dir.Y, Dir.X);
+	if (FVector2D::DotProduct(Perp, ToPlayer) > 0.f)
+	{
+		Perp = -Perp;
+	}
+	return (Perp + Dir * 0.3f).GetSafeNormal();
+}
+
 // QA28-C: 가까이 지나갈 때는 멈추지 않고 속도만 늦춘다.
 float AGolmokWalker::PassSpeed(float DistToPlayerCm)
 {
@@ -303,11 +314,16 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 		const float FrontDot = FVector2D::DotProduct(Dir2D, ToPlayer.GetSafeNormal());
 		if (ShouldWait(Dist, FrontDot))
 		{
-			return;
+			// QA37-B: 멈춰 서지 않고 옆으로 돌아 나간다.
+			Step = AroundStep(Dir2D, ToPlayer);
+			GetCharacterMovement()->MaxWalkSpeed = 70.f;
 		}
-		// QA34-B: 앞쪽 가까이에 주인공이 있으면 비킨 방향을 걷기 입력에 쓴다.
-		Step = Sidestep(Dir2D, ToPlayer);
-		GetCharacterMovement()->MaxWalkSpeed = BesideSpeed(Dist, FrontDot);
+		else
+		{
+			// QA34-B: 앞쪽 가까이에 주인공이 있으면 비킨 방향을 걷기 입력에 쓴다.
+			Step = Sidestep(Dir2D, ToPlayer);
+			GetCharacterMovement()->MaxWalkSpeed = BesideSpeed(Dist, FrontDot);
+		}
 	}
 	else
 	{

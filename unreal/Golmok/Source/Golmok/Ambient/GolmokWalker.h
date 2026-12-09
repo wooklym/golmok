@@ -38,6 +38,9 @@ public:
 	/** QA34-B: 주인공이 앞쪽 가까이에 있으면(거리 260cm 미만이고 Dir · ToPlayer.GetSafeNormal() 내적이 0.2 초과) 주인공 반대쪽으로 약 42도 비킨 방향을 돌려준다. 아니면 Dir 을 그대로 돌려준다. Dir 은 걷는 방향 단위 벡터, ToPlayer 는 행인에서 주인공까지의 벡터(cm). QA35-B: 220cm 안에서 나란하거나 뒤에 있으면 주인공 반대쪽으로 민다 (QA36-B: 150cm → 220cm). */
 	static FVector2D Sidestep(const FVector2D& Dir, const FVector2D& ToPlayer);
 
+	/** QA37-B: 앞이 주인공으로 막혔을 때 걷는 방향: 주인공 반대쪽 옆으로 돌아 나간다. */
+	static FVector2D AroundStep(const FVector2D& Dir, const FVector2D& ToPlayer);
+
 	/** QA35-A: 걷는 행인의 발소리 크기. 듣는 곳(카메라)까지 거리가 1500cm 이상이면 0, 아니면 A = 1 - Dist/1500 으로 0.35f * A * A 를 돌려준다 (거리 0 에서 0.35). QA36-A: 이제 소리를 낼지 말지만 정한다. */
 	static float StepGain(float DistCm);
 
