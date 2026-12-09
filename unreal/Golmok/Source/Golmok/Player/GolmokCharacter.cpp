@@ -65,6 +65,10 @@ AGolmokCharacter::AGolmokCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 	FollowCamera->SetFieldOfView(80.f);
+	// [QA22 hook] 플레이 카메라는 모션 블러 없이 (걷는 게임이라 화면 번짐이 필요하다)
+	FollowCamera->PostProcessSettings.bOverride_MotionBlurAmount = true;
+	FollowCamera->PostProcessSettings.MotionBlurAmount = 0.f;
+	// [/QA22 hook]
 
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -92.f), FRotator(0.f, -90.f, 0.f));
 	// [QA3-B hook] walking-game feel: the camera eases into turns.
