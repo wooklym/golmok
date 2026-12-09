@@ -326,9 +326,11 @@ def noise(mat, scale, x, y):
     return node
 
 
-def weather(mat, base, orm, normal, ground):
+def weather(mat, base, orm, normal, ground, rough=None, normal_out="RGB"):
     """Base colour and roughness of a pbr kit material with the rain of MPC_GolmokWeather in it (QA16).
-    Walls only get wet; the ground (world UVs) also gets puddles and a slow change of tone."""
+    Walls only get wet; the ground (world UVs) also gets puddles and a slow change of tone.
+    QA43-B: rough is an optional (node, output name) that replaces the ORM green channel; normal_out names
+    the output of the normal node."""
     from golmok import materials as gm
 
     mel = unreal.MaterialEditingLibrary
@@ -337,7 +339,8 @@ def weather(mat, base, orm, normal, ground):
     puddle = gm._weather_param(mat, "PuddleAmount", -900, 1200) if ground else const1(mat, 0.0, -900, 1200)
     slow = noise(mat, 0.0035, -900, 1300) if ground else const1(mat, 0.0, -900, 1300)
     macro = noise(mat, 0.0011, -900, 1400) if ground else const1(mat, 0.5, -900, 1400)
-    rough = (orm, "G") if orm is not None else (const1(mat, 0.8, -900, 1500), "")
+    if rough is None:
+        rough = (orm, "G") if orm is not None else (const1(mat, 0.8, -900, 1500), "")
     out = custom(mat, WEATHER_HLSL, [("Base", base, ""), ("Rough", rough[0], rough[1]), ("Wet", wet, ""), ("Puddle", puddle, ""),
                                      ("Noise", slow, ""), ("Macro", macro, ""),
                                      ("WetRough", const1(mat, 0.14 if ground else 0.32, -900, 1600), "")],
@@ -353,11 +356,12 @@ def weather(mat, base, orm, normal, ground):
     mel.connect_material_property(alpha, "", MP.MP_ROUGHNESS)
     if normal is not None:
         if ground:
-            flat = custom(mat, PUDDLE_NORMAL_HLSL, [("Nrm", normal, "RGB"), ("Puddle", puddle, ""), ("Noise", slow, "")],
+            flat = custom(mat, PUDDLE_NORMAL_HLSL, [("Nrm", normal, normal_out), ("Puddle", puddle, ""),
+                                                     ("Noise", slow, "")],
                           unreal.CustomMaterialOutputType.CMOT_FLOAT3, -250, 1400)
             mel.connect_material_property(flat, "", MP.MP_NORMAL)
         else:
-            mel.connect_material_property(normal, "RGB", MP.MP_NORMAL)
+            mel.connect_material_property(normal, normal_out, MP.MP_NORMAL)
 
 
 def instance(name, parent, tint=None, scalars=None, vectors=None):
