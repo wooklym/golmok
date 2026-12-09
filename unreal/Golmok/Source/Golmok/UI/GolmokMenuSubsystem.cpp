@@ -372,6 +372,7 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 		.InitialVolume(MasterVolume)
 		.InitialSensitivity(LookSensitivity)
 		.InitialQuality(GEngine && GEngine->GetGameUserSettings() && GEngine->GetGameUserSettings()->GetOverallScalabilityLevel() >= 0 ? FMath::Min(GEngine->GetGameUserSettings()->GetOverallScalabilityLevel(), 3) : 3)
+		.InitialFrameCap(MaxFps)
 		.InitialFullscreen(GEngine && GEngine->GetGameUserSettings() ? GEngine->GetGameUserSettings()->GetFullscreenMode() != EWindowMode::Windowed : true)
 		.OnStart(FSimpleDelegate::CreateWeakLambda(this, [this]() { StartGame(); }))
 		.HasProgress(Mode == EGolmokMenuMode::Title && GolmokMenuDetail::HasProgress())
@@ -417,6 +418,14 @@ void UGolmokMenuSubsystem::ShowMenu(EGolmokMenuMode Mode)
 					Settings->SaveSettings();
 					UE_LOG(LogTemp, Log, TEXT("menu: quality -> %d"), Level);
 				}
+			}))
+		.OnFrameCapChanged(FGolmokMenuStepChanged::CreateWeakLambda(this, [this](int32 Fps)
+			{
+				// QA43-E: the menu button; saved at once like the other rows
+				ReadAutoFollow();
+				MaxFps = Fps;
+				ApplySettings();
+				SaveConfig();
 			}))
 		.OnFullscreenChanged(FGolmokMenuStepChanged::CreateWeakLambda(this, [](int32 bOn)
 			{
