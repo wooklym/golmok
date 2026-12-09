@@ -10,6 +10,7 @@
 #include "Components/LightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/DirectionalLight.h"
@@ -20,6 +21,7 @@
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Internationalization/Regex.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -1159,6 +1161,11 @@ float AGolmokTimeOfDay::NightLightScale(double SunLux)
 	return static_cast<float>(T * T);
 }
 
+float AGolmokTimeOfDay::SignGlow(float NightScale)
+{
+	return 0.15f + 1.35f * FMath::Clamp(NightScale, 0.f, 1.f);
+}
+
 void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 {
 	if (AActor* Actor = SunActor.Get())
@@ -1224,6 +1231,18 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 			for (TActorIterator<AActor> It(World); It; ++It)
 			{
 				AActor* Actor = *It;
+				// QA30-C: sign actors get a dynamic material instance so its "Glow" can be driven.
+				if (Actor->ActorHasTag(TEXT("GolmokNightSign")))
+				{
+					if (UStaticMeshComponent* Mesh = Actor->FindComponentByClass<UStaticMeshComponent>())
+					{
+						if (UMaterialInstanceDynamic* Mid = Mesh->CreateAndSetMaterialInstanceDynamic(0))
+						{
+							NightSigns.Add(Mid);
+						}
+					}
+					continue;
+				}
 				if (!Actor->ActorHasTag(TEXT("GolmokNightLight")))
 				{
 					continue;
@@ -1242,6 +1261,14 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		if (ULightComponent* Light = Pair.Key.Get())
 		{
 			Light->SetIntensity(Pair.Value * NightScale);
+		}
+	}
+	// QA30-C: signs glow with the night (a dim floor by day so they still read as signs).
+	for (UMaterialInstanceDynamic* Mid : NightSigns)
+	{
+		if (Mid)
+		{
+			Mid->SetScalarParameterValue(TEXT("Glow"), SignGlow(NightScale));
 		}
 	}
 }

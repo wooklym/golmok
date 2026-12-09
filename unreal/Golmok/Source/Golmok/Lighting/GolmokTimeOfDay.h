@@ -9,6 +9,7 @@ class APostProcessVolume;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
 class ULightComponent;
+class UMaterialInstanceDynamic;
 class USkyLightComponent;
 
 /**
@@ -225,6 +226,10 @@ public:
 	 *  T = Clamp((6 - SunLux) / 6, 0, 1) squared in between — off in daytime, full at night. */
 	static float NightLightScale(double SunLux);
 
+	/** QA30-C: "Glow" material parameter value for actors tagged "GolmokNightSign": 0.15 daytime .. 1.5 night,
+	 *  linear in NightScale. */
+	static float SignGlow(float NightScale);
+
 	/** "overcast_morning" | "overcast_morning -> night 45%" | + " [interior: door_1]" | "(no presets)". */
 	FString Describe() const;
 
@@ -359,6 +364,8 @@ private:
 	/** QA25-G: light components of actors tagged "GolmokNightLight" with their base intensity (collected once). */
 	TArray<TPair<TWeakObjectPtr<ULightComponent>, float>> NightLights;
 	bool bNightLightsFound = false;
+	/** QA30-C: dynamic material instances of actors tagged "GolmokNightSign" (collected once). */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> NightSigns;
 	/** QA26-E: NightScale from the last ApplyState (0 daytime .. 1 night) so other systems can read it. */
 	float NightScaleNow = 0.f;
 	// [WP-13 hook] Public subscription API; no subscriber means no behavior change.
