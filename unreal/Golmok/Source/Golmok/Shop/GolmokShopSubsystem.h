@@ -55,6 +55,7 @@ private:
 	/** QA47-C: the room's small props (found on entering) and the ones hidden right now. */
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> RoomProps;
 	TArray<TWeakObjectPtr<class UStaticMeshComponent>> HiddenProps;
+	bool bPropsScanned = false;
 	FVector DoorClosedCentre = FVector::ZeroVector;
 	float DoorHalfWidth = 75.f;
 	float DoorAngle = 0.f;

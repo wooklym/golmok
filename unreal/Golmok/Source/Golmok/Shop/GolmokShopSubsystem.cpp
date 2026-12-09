@@ -261,10 +261,13 @@ void UGolmokShopSubsystem::UpdateOccluders(APlayerController* PC, const APawn* P
 		}
 		HiddenProps.Reset();
 		RoomProps.Reset();
+		bPropsScanned = false;
 		return;
 	}
-	if (RoomProps.Num() == 0 && GetWorld())
+	if (!bPropsScanned && GetWorld())
 	{
+		// QA48-A: once per visit, also when the room holds no props
+		bPropsScanned = true;
 		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 		{
 			if (*It == Pawn)
