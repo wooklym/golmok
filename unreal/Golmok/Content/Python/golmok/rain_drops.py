@@ -45,12 +45,13 @@ return float3(xy, GroundZ + 1.5) - Obj;
 # QA32-E: band 0.07, no squaring, 0.30 - the soft wide band vanished on wet ground.
 # QA35-C: band 0.10, 0.14 - when the rings do show they still read as chalk.
 # QA39-B: 0.045 - still chalk at 0.14; a ring should only catch the eye as a glint.
+# QA41-C: 0.018 - at 0.045 evaluators still saw white circles.
 SPLASH_ALPHA_HLSL = f"""
 float phase = frac(D2 + T / {RING_SECONDS});
 float pick = frac(D0 * 5.71 + D1 * 9.13 + D2 * 2.39);
 float r = length(UV - 0.5) * 2.0;
 float ring = smoothstep(0.10, 0.0, abs(r - 0.15 - 0.8 * phase));
-return pick < saturate(Rain) ? ring * (1.0 - phase) * (1.0 - phase) * (0.045 * (0.4 + 0.6 * pick)) : 0.0;
+return pick < saturate(Rain) ? ring * (1.0 - phase) * (1.0 - phase) * (0.018 * (0.4 + 0.6 * pick)) : 0.0;
 """
 
 
