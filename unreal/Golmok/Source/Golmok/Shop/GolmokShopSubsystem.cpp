@@ -208,7 +208,7 @@ void UGolmokShopSubsystem::Tick(float DeltaTime)
 
 void UGolmokShopSubsystem::UpdateBody(APlayerController* PC, APawn* Pawn)
 {
-	// A wall right behind the player pushes the camera into the body: hide the body then, only indoors.
+	// QA26-A: a wall right behind the player pushes the camera into the body: hide the body then, indoors and outdoors alike.
 	const ACharacter* Character = Cast<ACharacter>(Pawn);
 	USkeletalMeshComponent* Mesh = Character ? Character->GetMesh() : nullptr;
 	if (!Mesh || !PC->PlayerCameraManager)
@@ -220,7 +220,7 @@ void UGolmokShopSubsystem::UpdateBody(APlayerController* PC, APawn* Pawn)
 	const float PitchMax = bInside ? GolmokShopDetail::InsidePitchMaxDeg : GolmokShopDetail::OutsidePitchMaxDeg;
 	PC->PlayerCameraManager->ViewPitchMax =
 		FMath::FInterpTo(PC->PlayerCameraManager->ViewPitchMax, PitchMax, GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.f, 4.f);
-	const bool bHide = bInside && ShouldHideBody(Distance, bBodyHidden);
+	const bool bHide = ShouldHideBody(Distance, bBodyHidden);
 	if (bHide != bBodyHidden)
 	{
 		bBodyHidden = bHide;
