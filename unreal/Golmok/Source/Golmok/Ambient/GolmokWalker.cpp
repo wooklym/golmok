@@ -59,6 +59,16 @@ float AGolmokWalker::PassSpeed(float DistToPlayerCm)
 	return DistToPlayerCm < 250.f ? 90.f : 125.f;
 }
 
+// QA36-B: 주인공이 220cm 안에서 옆이나 뒤에 있으면 60 cm/s 로 늦춰 주인공이 앞서게 한다. 아니면 PassSpeed.
+float AGolmokWalker::BesideSpeed(float DistToPlayerCm, float FrontDot)
+{
+	if (DistToPlayerCm < 220.f && FrontDot <= 0.2f)
+	{
+		return 60.f;
+	}
+	return PassSpeed(DistToPlayerCm);
+}
+
 // QA34-B: 주인공이 앞쪽 가까이에 있으면 주인공 반대쪽으로 약 42도 비킨 방향을 돌려준다.
 FVector2D AGolmokWalker::Sidestep(const FVector2D& Dir, const FVector2D& ToPlayer)
 {
@@ -69,10 +79,10 @@ FVector2D AGolmokWalker::Sidestep(const FVector2D& Dir, const FVector2D& ToPlaye
 	const float Dot = FVector2D::DotProduct(Dir, ToPlayer.GetSafeNormal());
 	if (Dot <= 0.2f)
 	{
-		// QA35-B: 150cm 안에서 나란하거나 뒤에 있어도 주인공 반대쪽으로 밀려 비킨다.
-		if (ToPlayer.Size() < 150.f)
+		// QA35-B: 220cm 안에서 나란하거나 뒤에 있어도 주인공 반대쪽으로 밀려 비킨다. (QA36-B: 150cm → 220cm, 0.6 → 1.2)
+		if (ToPlayer.Size() < 220.f)
 		{
-			const FVector2D Pushed = (Dir - ToPlayer.GetSafeNormal() * 0.6f).GetSafeNormal();
+			const FVector2D Pushed = (Dir - ToPlayer.GetSafeNormal() * 1.2f).GetSafeNormal();
 			return Pushed.IsNearlyZero() ? Dir : Pushed;
 		}
 		return Dir;
@@ -297,7 +307,7 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 		}
 		// QA34-B: 앞쪽 가까이에 주인공이 있으면 비킨 방향을 걷기 입력에 쓴다.
 		Step = Sidestep(Dir2D, ToPlayer);
-		GetCharacterMovement()->MaxWalkSpeed = PassSpeed(Dist);
+		GetCharacterMovement()->MaxWalkSpeed = BesideSpeed(Dist, FrontDot);
 	}
 	else
 	{

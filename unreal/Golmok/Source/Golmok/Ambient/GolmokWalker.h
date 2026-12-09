@@ -26,13 +26,16 @@ public:
 	/** QA28-C: 가까이 지나갈 때 늦추는 걷기 속도 — 250cm 미만이면 90, 아니면 125. */
 	static float PassSpeed(float DistToPlayerCm);
 
+	/** QA36-B: 주인공이 220cm 안에서 옆이나 뒤에 있으면 60 cm/s 로 늦춰 주인공이 앞서게 한다. 아니면 PassSpeed. */
+	static float BesideSpeed(float DistToPlayerCm, float FrontDot);
+
 	/** QA34-A: Walker 에서 선분 Camera→Player 까지의 거리가 70cm 미만이면 true — 카메라와 주인공 사이에 든 행인. QA34-D: 또는 카메라에서 240cm 안 (QA35-B: 160cm → 240cm). */
 	static bool BlocksView(const FVector& Camera, const FVector& Player, const FVector& Walker);
 
 	/** QA28-B: 진행 방향 From→To 의 오른쪽으로 OffsetCm 만큼 비킨 점. From 과 To 가 거의 같으면 To 를 그대로 돌려준다. */
 	static FVector2D LanePoint(const FVector2D& From, const FVector2D& To, float OffsetCm);
 
-	/** QA34-B: 주인공이 앞쪽 가까이에 있으면(거리 260cm 미만이고 Dir · ToPlayer.GetSafeNormal() 내적이 0.2 초과) 주인공 반대쪽으로 약 42도 비킨 방향을 돌려준다. 아니면 Dir 을 그대로 돌려준다. Dir 은 걷는 방향 단위 벡터, ToPlayer 는 행인에서 주인공까지의 벡터(cm). QA35-B: 150cm 안에서 나란하거나 뒤에 있으면 주인공 반대쪽으로 민다. */
+	/** QA34-B: 주인공이 앞쪽 가까이에 있으면(거리 260cm 미만이고 Dir · ToPlayer.GetSafeNormal() 내적이 0.2 초과) 주인공 반대쪽으로 약 42도 비킨 방향을 돌려준다. 아니면 Dir 을 그대로 돌려준다. Dir 은 걷는 방향 단위 벡터, ToPlayer 는 행인에서 주인공까지의 벡터(cm). QA35-B: 220cm 안에서 나란하거나 뒤에 있으면 주인공 반대쪽으로 민다 (QA36-B: 150cm → 220cm). */
 	static FVector2D Sidestep(const FVector2D& Dir, const FVector2D& ToPlayer);
 
 	/** QA35-A: 걷는 행인의 발소리 크기. 듣는 곳(카메라)까지 거리가 1500cm 이상이면 0, 아니면 A = 1 - Dist/1500 으로 0.35f * A * A 를 돌려준다 (거리 0 에서 0.35). QA36-A: 이제 소리를 낼지 말지만 정한다. */
