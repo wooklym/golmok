@@ -46,6 +46,9 @@ private:
 	FBox Room = FBox(ForceInit);
 	bool bHasRoom = false;
 	bool bInside = false;
+	/** QA53-B: the small-room reverb that is on while the player is inside. */
+	UPROPERTY(Transient)
+	TObjectPtr<class UReverbEffect> ShopReverb;
 	/** Boom length to go back to after leaving; 0 while the boom is not ours to drive. */
 	float OutsideArmLength = 0.f;
 	FVector OutsideSocketOffset = FVector::ZeroVector;

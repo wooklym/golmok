@@ -12,6 +12,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/ReverbEffect.h"
 #include "Golmok.h"
 #include "Lighting/GolmokTimeOfDay.h"
 #include "Stats/Stats.h"
@@ -195,6 +197,24 @@ void UGolmokShopSubsystem::Tick(float DeltaTime)
 				OutsideArmLength = Boom->TargetArmLength;
 				OutsideSocketOffset = Boom->SocketOffset;
 				OutsideFov = Camera ? Camera->FieldOfView : 0.f;
+			}
+			// QA53-B: a small-room reverb while inside the shop.
+			static const FName ReverbTag(TEXT("corner_shop"));
+			if (bInside)
+			{
+				if (!ShopReverb)
+				{
+					ShopReverb = NewObject<UReverbEffect>(this);
+					ShopReverb->DecayTime = 0.7f;
+					ShopReverb->Density = 0.8f;
+					ShopReverb->Diffusion = 0.9f;
+					ShopReverb->Gain = 0.45f;
+				}
+				UGameplayStatics::ActivateReverbEffect(World, ShopReverb, ReverbTag, 1.f, 0.6f, 0.4f);
+			}
+			else
+			{
+				UGameplayStatics::DeactivateReverbEffect(World, ReverbTag);
 			}
 			UE_LOG(LogGolmok, Log, TEXT("GolmokShop: player %s"), bInside ? TEXT("inside") : TEXT("outside"));
 		}
