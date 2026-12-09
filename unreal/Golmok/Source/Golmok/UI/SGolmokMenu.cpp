@@ -67,6 +67,8 @@ namespace GolmokMenuUi
 	/** A settings row: label on the left, slider on the right, as wide as a button. */
 	static TSharedRef<SWidget> MakeSliderRow(const TCHAR* Label, const float Min, const float Max, const float Value, const FOnFloatValueChanged& Changed)
 	{
+		// QA25-B: the current value shows as text right of the slider, so the setting is readable.
+		const TSharedRef<float> Current = MakeShared<float>(FMath::Clamp(Value, Min, Max));
 		return SNew(SBox)
 			.WidthOverride(ButtonWidth)
 			[
@@ -95,7 +97,32 @@ namespace GolmokMenuUi
 									.MaxValue(Max)
 									.Value(FMath::Clamp(Value, Min, Max))
 									.RequiresControllerLock(false) // QA14-B: left / right move it at once, up / down leave it
-									.OnValueChanged(Changed)
+									.OnValueChanged_Lambda([Current, Changed](float NewValue)
+										{
+											*Current = NewValue;
+											Changed.ExecuteIfBound(NewValue);
+										})
+							]
+					]
+				+ SHorizontalBox::Slot()
+					.AutoWidth()
+					.VAlign(VAlign_Center)
+					[
+						// Fixed width so the slider never shifts when the digits change.
+						SNew(SBox)
+							.WidthOverride(60.f)
+							[
+								SNew(STextBlock)
+									.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+									.Text_Lambda([Current, Max]()
+										{
+											if (Max <= 1.f)
+											{
+												return FText::FromString(
+													FString::Printf(TEXT("%d%%"), FMath::RoundToInt(*Current * 100.f)));
+											}
+											return FText::FromString(FString::Printf(TEXT("%.1fx"), *Current));
+										})
 							]
 					]
 			];
