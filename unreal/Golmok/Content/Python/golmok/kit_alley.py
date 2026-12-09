@@ -747,6 +747,11 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         blocker.set_folder_path(folder)
         blocker.set_actor_label(f"Blocker_{label}")
         blocker.set_editor_property("tags", [unreal.Name(TAG)])
+        # QA24-B: block the walking capsule only — camera and sight lines pass through the blocker
+        blocker.static_mesh_component.set_collision_response_to_channel(
+            unreal.CollisionChannel.ECC_CAMERA, unreal.CollisionResponseType.ECR_IGNORE)
+        blocker.static_mesh_component.set_collision_response_to_channel(
+            unreal.CollisionChannel.ECC_VISIBILITY, unreal.CollisionResponseType.ECR_IGNORE)
     if ground and shop and rng.random() < 0.75 and unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/MI_Kit_Sign_00_0"):
         if not sign_rows:  # every name once before any name comes again
             sign_rows.extend(rng.sample(range(16), 16))
