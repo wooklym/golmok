@@ -55,6 +55,12 @@ bool FGolmokFeelMathTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("back-follow turns 6 degrees a tick"), FMath::IsNearlyEqual(FMath::Abs(UGolmokFeelComponent::BackFollowStep(0.f, 180.f, 3.0f, 0.1f)), 6.f, 1e-3f));
 	TestTrue(TEXT("the same to the left"), FMath::IsNearlyEqual(UGolmokFeelComponent::BackFollowStep(0.f, -170.f, 3.0f, 0.1f), -6.f, 1e-3f));
 	TestEqual(TEXT("a 1 degree gap is left alone"), UGolmokFeelComponent::BackFollowStep(0.f, 1.f, 3.0f, 0.1f), 0.f);
+
+	// QA25-E: the body faces where it moves while a wall slides it sideways.
+	TestTrue("43 deg off the pressed direction at a walk is a wall slide", UGolmokFeelComponent::IsWallSlide(0.f, 43.f, 168.f));
+	TestFalse("10 deg off is steering, not a wall slide", UGolmokFeelComponent::IsWallSlide(0.f, 10.f, 168.f));
+	TestFalse("50 cm/s is too slow to be a wall slide", UGolmokFeelComponent::IsWallSlide(0.f, 43.f, 50.f));
+	TestFalse("170 deg off is turning around, not a wall slide", UGolmokFeelComponent::IsWallSlide(0.f, 170.f, 168.f));
 	return true;
 }
 

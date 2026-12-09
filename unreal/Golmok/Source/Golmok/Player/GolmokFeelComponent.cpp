@@ -64,6 +64,17 @@ float UGolmokFeelComponent::BackFollowStep(float ViewYaw, float MoveYaw, float B
 	return ViewYaw + FMath::Clamp(D, -60.f * DeltaSeconds, 60.f * DeltaSeconds);
 }
 
+bool UGolmokFeelComponent::IsWallSlide(float InputYaw, float VelocityYaw, float SpeedCm)
+{
+	// QA25-E: a walk slow enough is just a stop, and past 80 deg the player is turning around, not sliding.
+	if (SpeedCm < 80.f)
+	{
+		return false;
+	}
+	const float D = FMath::Abs(FMath::FindDeltaAngleDegrees(InputYaw, VelocityYaw));
+	return D >= 25.f && D <= 80.f;
+}
+
 float UGolmokFeelComponent::NoteMoveInput(float NowSeconds, float StickAngleDegrees)
 {
 	if (NowSeconds - LastInputSeconds > 0.15f)
@@ -271,6 +282,33 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	}
 	Controller->SetControlRotation(Control);
 	LastViewYaw = Control.Yaw; // what we turned is not counted as player input
+
+	// QA25-E: while a wall blocks the pressed direction and the body slides along it, the body faces where it
+	// actually moves — QA saw the body hold the pressed yaw 43 deg off the walk and strafe sideways.
+	if (ACharacter* Character = Cast<ACharacter>(GetOwner()))
+	{
+		if (UCharacterMovementComponent* Movement = Character->GetCharacterMovement())
+		{
+			const float VelocityYaw = Velocity.Rotation().Yaw;
+			const bool bSlide = bInputRecent && IsWallSlide(BasisYaw + LastStickAngle, VelocityYaw, Velocity.Size());
+			SlideSeconds = bSlide ? SlideSeconds + DeltaTime : 0.f;
+			if (SlideSeconds >= 0.4f)
+			{
+				if (!bSlideFacing)
+				{
+					bSlideFacing = true;
+					Movement->bOrientRotationToMovement = false; // only what we turned off gets turned back on
+				}
+				const float WantYaw = FMath::FixedTurn(Character->GetActorRotation().Yaw, VelocityYaw, 360.f * DeltaTime);
+				Character->SetActorRotation(FRotator(0.f, WantYaw, 0.f));
+			}
+			else if (bSlideFacing)
+			{
+				Movement->bOrientRotationToMovement = true;
+				bSlideFacing = false;
+			}
+		}
+	}
 }
 
 FString UGolmokFeelComponent::Describe() const

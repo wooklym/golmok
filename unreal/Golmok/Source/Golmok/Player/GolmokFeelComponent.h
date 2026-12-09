@@ -46,6 +46,10 @@ public:
 	 *  walking toward the view with the view left alone, kept by TickComponent) reaches 2.5 s, and stops within
 	 *  2 deg of MoveYaw. */
 	static float BackFollowStep(float ViewYaw, float MoveYaw, float BackSeconds, float DeltaSeconds);
+	/** QA25-E: Pure: true while the body slides along a wall — moving at least 80 cm/s and the velocity yaw sits 25
+	 *  to 80 deg away from the pressed yaw (the wall blocks the pressed direction and the feet slide along it).
+	 *  Past 80 deg the player is turning around, not sliding. */
+	static bool IsWallSlide(float InputYaw, float VelocityYaw, float SpeedCm);
 	/** Pure-ish: scales the move input; a gap over 0.15 s between calls starts a new ramp.
 	 *  QA21-L: also remembers the stick angle (deg, front 0, right +90) so the camera follow judges by the pressed direction, not by velocity. */
 	float NoteMoveInput(float NowSeconds, float StickAngleDegrees = 0.f);
@@ -90,4 +94,6 @@ private:
 	float LastViewYaw = 0.f, ViewIdleSeconds = 0.f;
 	float BackSeconds = 0.f; // QA25-D: seconds walked toward the camera with the view left alone
 	bool bBackFollowing = false; // QA25-D: the slow turn-around is running
+	float SlideSeconds = 0.f; // QA25-E: seconds the body has been sliding along a wall
+	bool bSlideFacing = false; // QA25-E: the body faces where it actually moves while sliding
 };
