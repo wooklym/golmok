@@ -264,7 +264,8 @@ def material(name, world_uv=False, mname=None):
                              unreal.CustomMaterialOutputType.CMOT_FLOAT2, -900, 1700)
                 pave = sample(mat, cc0_textures.color("paving"), -600, 1700, S.SAMPLERTYPE_COLOR, uv2)
                 pnr = sample(mat, cc0_textures.nr("paving"), -600, 1900, S.SAMPLERTYPE_LINEAR_COLOR, uv2)
-                base_node = custom(mat, GROUND_PAVE_HLSL, [("Pave", pave, "RGB")],
+                base_node = custom(mat, GROUND_PAVE_HLSL,
+                                   [("Pave", pave, "RGB"), ("Stain", noise(mat, 0.008, -900, 2000), "")],
                                    unreal.CustomMaterialOutputType.CMOT_FLOAT3, -300, 1700)
                 pn = custom(mat, PAVE_NORMAL_HLSL, [("NR", pnr, "RGB")],
                             unreal.CustomMaterialOutputType.CMOT_FLOAT3, -300, 1900)
@@ -297,7 +298,9 @@ return normalize(lerp(Nrm, float3(0.0, 0.0, 1.0), p));
 GROUND_PAVE_HLSL = """
 // QA43-H: 0.15, at 0.20 the alley was too bright
 // QA43-C: paving blocks; the texture only adds detail around its mean
-return Pave / float3(0.274, 0.263, 0.247) * float3(0.15, 0.15, 0.145);
+// QA44-D: 0.115 (0.15 washed out at noon) and broad stains from a slow noise
+float stain = lerp(0.62, 1.0, smoothstep(0.25, 0.60, Stain));
+return Pave / float3(0.274, 0.263, 0.247) * float3(0.115, 0.115, 0.11) * stain;
 """
 PAVE_NORMAL_HLSL = """
 // QA43-C: R, G hold an OpenGL normal; the engine wants green flipped
