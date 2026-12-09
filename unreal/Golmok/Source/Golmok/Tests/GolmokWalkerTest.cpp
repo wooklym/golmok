@@ -51,6 +51,14 @@ bool FGolmokWalkerTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("음수는 0 과 같다"), AGolmokWalker::MeshPathFor(-1), AGolmokWalker::MeshPathFor(0));
 
+	// QA28-B: 우측 통행 — 목표 점을 가는 방향의 오른쪽으로 70cm 비킨다.
+	TestEqual(TEXT("+X 진행의 오른쪽은 +Y"),
+		AGolmokWalker::LanePoint(FVector2D(0, 0), FVector2D(100, 0), 70.f), FVector2D(100, 70));
+	TestEqual(TEXT("-X 진행의 오른쪽은 -Y"),
+		AGolmokWalker::LanePoint(FVector2D(100, 0), FVector2D(0, 0), 70.f), FVector2D(0, -70));
+	TestEqual(TEXT("From 과 To 가 같으면 To"),
+		AGolmokWalker::LanePoint(FVector2D(5, 5), FVector2D(5, 5), 70.f), FVector2D(5, 5));
+
 	return true;
 }
 

@@ -20,6 +20,9 @@ public:
 	/** 플레이어 앞에서는 멈춰 선다. */
 	static bool ShouldWait(float DistToPlayerCm);
 
+	/** QA28-B: 진행 방향 From→To 의 오른쪽으로 OffsetCm 만큼 비킨 점. From 과 To 가 거의 같으면 To 를 그대로 돌려준다. */
+	static FVector2D LanePoint(const FVector2D& From, const FVector2D& To, float OffsetCm);
+
 	/** 걷는 길을 심는다. Target 은 0..Num-1 로 Clamp. */
 	void SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, int32 InDir);
 

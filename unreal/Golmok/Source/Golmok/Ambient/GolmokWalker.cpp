@@ -111,6 +111,18 @@ void AGolmokWalker::ApplyLook()
 	GetMesh()->SetRelativeScale3D(FVector(HeightScales[HeightIndex]));
 }
 
+// QA28-B: 진행 방향 From→To 의 오른쪽으로 OffsetCm 만큼 비킨 점 (우측 통행).
+FVector2D AGolmokWalker::LanePoint(const FVector2D& From, const FVector2D& To, float OffsetCm)
+{
+	const FVector2D D = (To - From).GetSafeNormal();
+	if (D.IsNearlyZero())
+	{
+		return To;
+	}
+	// 언리얼 좌표에서 진행 방향의 오른쪽은 (-D.Y, D.X).
+	return To + FVector2D(-D.Y, D.X) * OffsetCm;
+}
+
 void AGolmokWalker::BeginPlay()
 {
 	Super::BeginPlay();
@@ -135,7 +147,10 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 	}
 
 	const FVector Here = GetActorLocation();
-	const FVector2D To(Path[Target].X - Here.X, Path[Target].Y - Here.Y);
+	// QA28-B: 목표는 가장자리 점이 아니라 그 점으로 가는 방향의 오른쪽으로 70cm 비킨 곳 (우측 통행).
+	const int32 Prev = FMath::Clamp(Target - Dir, 0, Path.Num() - 1);
+	const FVector2D Goal = LanePoint(Path[Prev], Path[Target], 70.f);
+	const FVector2D To(Goal.X - Here.X, Goal.Y - Here.Y);
 	if (To.Size() < 60.f)
 	{
 		Target = NextIndex(Target, Path.Num(), Dir);
