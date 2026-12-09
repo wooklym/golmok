@@ -7,6 +7,7 @@
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/LightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Dom/JsonObject.h"
@@ -1152,6 +1153,12 @@ void AGolmokTimeOfDay::Tick(float DeltaSeconds)
 	ApplyState(Lerp(From, To, Alpha), /*bFinal*/ false);
 }
 
+float AGolmokTimeOfDay::NightLightScale(double SunLux)
+{
+	const double T = FMath::Clamp((6.0 - SunLux) / 6.0, 0.0, 1.0);
+	return static_cast<float>(T * T);
+}
+
 void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 {
 	if (AActor* Actor = SunActor.Get())
@@ -1201,6 +1208,36 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		}
 	}
 	Applied = S;
+
+	// QA25-G: lights tagged "GolmokNightLight" follow the sun (off in daytime, full at night) so evening walls and
+	// signs stop burning white. Each light's intensity at the moment it is found becomes its night-time base.
+	if (!bNightLightsFound)
+	{
+		bNightLightsFound = true;
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				AActor* Actor = *It;
+				if (!Actor->ActorHasTag(TEXT("GolmokNightLight")))
+				{
+					continue;
+				}
+				if (ULightComponent* Light = Actor->FindComponentByClass<ULightComponent>())
+				{
+					NightLights.Add(TPair<TWeakObjectPtr<ULightComponent>, float>(Light, Light->Intensity));
+				}
+			}
+		}
+	}
+	const float NightScale = NightLightScale(S.Lux);
+	for (const TPair<TWeakObjectPtr<ULightComponent>, float>& Pair : NightLights)
+	{
+		if (ULightComponent* Light = Pair.Key.Get())
+		{
+			Light->SetIntensity(Pair.Value * NightScale);
+		}
+	}
 }
 
 FString AGolmokTimeOfDay::Describe() const

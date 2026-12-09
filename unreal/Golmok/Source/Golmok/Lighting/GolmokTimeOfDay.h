@@ -8,6 +8,7 @@
 class APostProcessVolume;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
+class ULightComponent;
 class USkyLightComponent;
 
 /**
@@ -220,6 +221,10 @@ public:
 	/** r.DefaultFeature.AutoExposure.Bias (the bias a volume without the override contributes); 1.0 when the cvar is missing. */
 	static double DefaultAutoExposureBias();
 
+	/** QA25-G: brightness scale (0..1) for lights tagged "GolmokNightLight": 1 at 0 lux, 0 at >= 6 lux sun,
+	 *  T = Clamp((6 - SunLux) / 6, 0, 1) squared in between — off in daytime, full at night. */
+	static float NightLightScale(double SunLux);
+
 	/** "overcast_morning" | "overcast_morning -> night 45%" | + " [interior: door_1]" | "(no presets)". */
 	FString Describe() const;
 
@@ -351,6 +356,9 @@ private:
 	TWeakObjectPtr<APostProcessVolume> PostProcess;
 	/** WP-16a: weather lighting modifier (identity = clear, the WP-05 / WP-14a behavior). */
 	GolmokWeatherMath::Modifier WeatherModifier;
+	/** QA25-G: light components of actors tagged "GolmokNightLight" with their base intensity (collected once). */
+	TArray<TPair<TWeakObjectPtr<ULightComponent>, float>> NightLights;
+	bool bNightLightsFound = false;
 	// [WP-13 hook] Public subscription API; no subscriber means no behavior change.
 public:
 	FGolmokOnPresetChanged OnPresetChanged;

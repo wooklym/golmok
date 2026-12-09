@@ -898,6 +898,12 @@ bool FGolmokLightingPresetsFileTest::RunTest(const FString& Parameters)
 		AGolmokTimeOfDay::ParsePresetsText(MakeJson(2, TEXT("0.0"), TEXT("12:30"), TEXT("\"hold_minutes\": 10, ")), Bad, BadCycle, BadError));
 	TestTrue(TEXT("interior hold error names preset and key"),
 		BadError.Contains(TEXT("preset interior")) && BadError.Contains(TEXT("hold_minutes is only allowed on cycle presets")));
+
+	// QA25-G: NightLightScale — full at night, off in daytime sun, squared ramp in between.
+	TestEqual(TEXT("NightLightScale(0) == 1"), AGolmokTimeOfDay::NightLightScale(0.0), 1.0f, 0.001f);
+	TestEqual(TEXT("NightLightScale(6) == 0"), AGolmokTimeOfDay::NightLightScale(6.0), 0.0f, 0.001f);
+	TestEqual(TEXT("NightLightScale(10) == 0"), AGolmokTimeOfDay::NightLightScale(10.0), 0.0f, 0.001f);
+	TestEqual(TEXT("NightLightScale(3) == 0.25"), AGolmokTimeOfDay::NightLightScale(3.0), 0.25f, 0.001f);
 	return true;
 }
 
