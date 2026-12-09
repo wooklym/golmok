@@ -2,6 +2,7 @@
 #include "Ambient/GolmokWalker.h"
 
 #include "Animation/AnimInstance.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -142,9 +143,28 @@ void AGolmokWalker::BeginPlay()
 	ApplyLook();
 }
 
+// QA34-A: 선분 Camera→Player 와 Walker 사이의 거리가 70cm 미만이면 가림.
+bool AGolmokWalker::BlocksView(const FVector& Camera, const FVector& Player, const FVector& Walker)
+{
+	return FMath::PointDistToSegment(Walker, Camera, Player) < 70.f;
+}
+
 void AGolmokWalker::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	// QA34-A: 카메라와 주인공 사이에 든 행인은 그리지 않는다.
+	if (APlayerCameraManager* CamMgr = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		if (const APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0))
+		{
+			const bool bHide = BlocksView(CamMgr->GetCameraLocation(), PlayerPawn->GetActorLocation(), GetActorLocation());
+			if (GetMesh()->IsVisible() == bHide)
+			{
+				GetMesh()->SetVisibility(!bHide);
+			}
+		}
+	}
 
 	if (Path.Num() < 2)
 	{

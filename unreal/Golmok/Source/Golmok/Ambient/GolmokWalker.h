@@ -23,6 +23,9 @@ public:
 	/** QA28-C: 가까이 지나갈 때 늦추는 걷기 속도 — 250cm 미만이면 90, 아니면 125. */
 	static float PassSpeed(float DistToPlayerCm);
 
+	/** QA34-A: Walker 에서 선분 Camera→Player 까지의 거리가 70cm 미만이면 true — 카메라와 주인공 사이에 든 행인. */
+	static bool BlocksView(const FVector& Camera, const FVector& Player, const FVector& Walker);
+
 	/** QA28-B: 진행 방향 From→To 의 오른쪽으로 OffsetCm 만큼 비킨 점. From 과 To 가 거의 같으면 To 를 그대로 돌려준다. */
 	static FVector2D LanePoint(const FVector2D& From, const FVector2D& To, float OffsetCm);
 
