@@ -750,6 +750,29 @@ def put(eas, name, x, y, z, yaw, folder, sx=1.0, over=None):
     return actor
 
 
+def flat_band(eas, x, y, z, yaw, folder, width):
+    """QA54-B: a flat concrete band on top of one facade module, in place of the western cornice.
+    (x, y) is the module's centre on the facade line; the band sits 8 cm behind it, 24 cm high."""
+    c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    actor = eas.spawn_actor_from_class(
+        unreal.StaticMeshActor,
+        unreal.Vector(x + s * 8.0, y - c * 8.0, z + 12.0),
+        unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw),
+    )
+    comp = actor.static_mesh_component
+    comp.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+    actor.set_actor_scale3d(unreal.Vector(width / 100.0, 0.36, 0.24))
+    mat = asset(f"{MAT}/MI_Kit_Base_grey")
+    if mat:
+        comp.set_material(0, mat)
+    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    actor.set_folder_path(folder)
+    actor.set_actor_label(f"Band_{count['n']:04d}")
+    actor.set_editor_property("tags", [unreal.Name(TAG)])
+    count["n"] += 1
+    return actor
+
+
 def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None, ground=True, z0=0.0):
     """A building whose facade starts at (ox, oy) and runs `modules` pieces of 200 * sx cm along the local +X of yaw;
     the front is local +Y.  Returns its number of floors.  ground=False leaves the ground floor out (the upper
@@ -814,8 +837,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
             count["lights"] += 1
         for f in range(1, floors):
             put(eas, rng.choice(st["upper"]), x, y, z0 + 300.0 * f, yaw, folder, sx, over)
-        part = "L" if m == 0 else ("R" if m == modules - 1 else "Center")
-        put(eas, f"{st['cornice']}_{part}", x, y, z0 + 300.0 * floors, yaw, folder, sx, over)
+        flat_band(eas, x, y, z0 + 300.0 * floors, yaw, folder, step)  # QA54-B: was the cornice piece
     if ground:  # a concrete gutter strip along the foot of the front, and a drain grate at one end
         gx, gy = at(step * modules / 2.0, 17.0)
         strip = eas.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(gx, gy, 1.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw))
