@@ -135,8 +135,10 @@ def test_compose_target_applies_weather_before_the_interior_overlay():
     code = _strip_comments(_read(TOD_CPP))
     start = code.index("FGolmokLightingState AGolmokTimeOfDay::ComposeTarget() const")
     body = code[start : code.index("\n}\n", start)]
-    assert "ApplyWeather(ComposeBase())" in body
-    assert body.index("ApplyWeather(ComposeBase())") < body.index("IsInterior()")
+    assert "Plain = ComposeBase()" in body  # QA49-A: the base is kept to read night from
+    assert "ApplyWeather(Plain)" in body
+    assert body.index("ApplyWeather(Plain)") < body.index("IsInterior()")
+    assert "InteriorExposureBias(Base.ExposureBias, bNightBase)" in body  # QA49-A: not the stale IsNight()
     assert (
         "ComposeBase()" in code[code.index("bool AGolmokTimeOfDay::UpdateNight()") :][:600]
     )  # night: base only
