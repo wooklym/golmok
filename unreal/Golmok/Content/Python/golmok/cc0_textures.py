@@ -14,7 +14,10 @@ import unreal
 
 TEX_DIR = "/Game/Golmok/Textures"
 SRC_DIR = "Golmok/Textures/src"  # under Content
-NAMES = ("asphalt", "brick", "plaster", "concrete", "tiles", "wood", "paving")
+NAMES = (
+    "asphalt", "brick", "plaster", "concrete", "tiles", "wood", "paving",
+    "walltile", "painted", "stained"
+)
 # Mean linear base colour of each texture: the shaders divide by it, so a texture only adds detail around 1.0
 # and the tint (building colour, orthophoto) keeps its brightness.
 MEAN = {
@@ -25,8 +28,11 @@ MEAN = {
     "tiles": (0.458, 0.351, 0.255),
     "wood": (0.330, 0.199, 0.113),
     "paving": (0.274, 0.263, 0.247),
+    "walltile": (0.943, 0.942, 0.941),
+    "painted": (0.515, 0.519, 0.496),
+    "stained": (0.107, 0.096, 0.085),
 }
-# Real size of one texture repeat in metres (u, v), estimated from the pattern (17 brick courses, 6 tiles, 16 paving courses).
+# Real size of one texture repeat in metres (u, v), estimated from the pattern (17 brick courses, 6 tiles, 16 paving courses, 8 wall tiles).
 TILE_M = {
     "asphalt": (2.0, 2.0),
     "brick": (1.28, 1.28),
@@ -35,6 +41,9 @@ TILE_M = {
     "tiles": (1.8, 1.8),
     "wood": (2.0, 2.0),
     "paving": (1.6, 1.6),
+    "walltile": (1.2, 1.2),
+    "painted": (3.0, 1.5),
+    "stained": (2.5, 2.5),
 }
 FALLBACK_COLOR = "/Engine/EngineResources/DefaultTexture.DefaultTexture"
 FALLBACK_NR = "/Engine/EngineResources/Gray.Gray"  # flat normal (0.5, 0.5), roughness 0.5
