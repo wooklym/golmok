@@ -164,10 +164,10 @@ void AGolmokWalker::BeginPlay()
 	ApplyLook();
 }
 
-// QA34-A: 선분 Camera→Player 와 Walker 사이의 거리가 70cm 미만이면 가림.
+// QA34-A: 선분 Camera→Player 와 Walker 사이의 거리가 70cm 미만이면 가림. QA34-D: 또는 카메라에서 160cm 안.
 bool AGolmokWalker::BlocksView(const FVector& Camera, const FVector& Player, const FVector& Walker)
 {
-	return FMath::PointDistToSegment(Walker, Camera, Player) < 70.f;
+	return FMath::PointDistToSegment(Walker, Camera, Player) < 70.f || FVector::Dist(Walker, Camera) < 160.f;
 }
 
 void AGolmokWalker::Tick(float DeltaSeconds)
