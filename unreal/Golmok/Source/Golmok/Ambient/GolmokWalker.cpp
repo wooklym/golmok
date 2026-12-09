@@ -7,6 +7,7 @@
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundAttenuation.h"
 #include "Sound/SoundBase.h"
 
 AGolmokWalker::AGolmokWalker()
@@ -185,6 +186,16 @@ void AGolmokWalker::BeginPlay()
 			StepSounds.Add(Sound);
 		}
 	}
+
+	// QA36-A: 발소리에 공간 감쇠를 붙인다 — 소리가 나는 자리가 들려야 좌우와 거리가 구분된다.
+	StepAttenuation = NewObject<USoundAttenuation>(this);
+	FSoundAttenuationSettings& A = StepAttenuation->Attenuation;
+	A.bAttenuate = true;
+	A.bSpatialize = true;
+	A.AttenuationShape = EAttenuationShape::Sphere;
+	A.AttenuationShapeExtents = FVector(150.f);
+	A.FalloffDistance = 1400.f;
+	A.DistanceAlgorithm = EAttenuationDistanceModel::NaturalSound;
 }
 
 // QA34-A: 선분 Camera→Player 와 Walker 사이의 거리가 70cm 미만이면 가림. QA34-D: 또는 카메라에서 240cm 안 (QA35-B: 160cm → 240cm).
@@ -243,9 +254,10 @@ void AGolmokWalker::Tick(float DeltaSeconds)
 				const float Gain = StepGain(FVector::Dist(Now, CamMgr->GetCameraLocation()));
 				if (Gain > 0.01f)
 				{
+					// QA36-A: 크기는 감쇠 설정이 거리로 줄인다(안쪽 150cm, 1400cm 에 걸쳐), 좌우도 들린다.
 					UGameplayStatics::PlaySoundAtLocation(this,
-						StepSounds[FMath::RandHelper(StepSounds.Num())], Now, Gain,
-						FMath::FRandRange(0.92f, 1.08f));
+						StepSounds[FMath::RandHelper(StepSounds.Num())], Now, 0.35f,
+						FMath::FRandRange(0.92f, 1.08f), 0.f, StepAttenuation);
 				}
 			}
 		}

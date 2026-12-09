@@ -7,6 +7,7 @@
 #include "GolmokWalker.generated.h"
 
 class USoundBase;
+class USoundAttenuation;
 
 UCLASS()
 class GOLMOK_API AGolmokWalker : public ACharacter
@@ -34,7 +35,7 @@ public:
 	/** QA34-B: 주인공이 앞쪽 가까이에 있으면(거리 260cm 미만이고 Dir · ToPlayer.GetSafeNormal() 내적이 0.2 초과) 주인공 반대쪽으로 약 42도 비킨 방향을 돌려준다. 아니면 Dir 을 그대로 돌려준다. Dir 은 걷는 방향 단위 벡터, ToPlayer 는 행인에서 주인공까지의 벡터(cm). QA35-B: 150cm 안에서 나란하거나 뒤에 있으면 주인공 반대쪽으로 민다. */
 	static FVector2D Sidestep(const FVector2D& Dir, const FVector2D& ToPlayer);
 
-	/** QA35-A: 걷는 행인의 발소리 크기. 듣는 곳(카메라)까지 거리가 1500cm 이상이면 0, 아니면 A = 1 - Dist/1500 으로 0.35f * A * A 를 돌려준다 (거리 0 에서 0.35). */
+	/** QA35-A: 걷는 행인의 발소리 크기. 듣는 곳(카메라)까지 거리가 1500cm 이상이면 0, 아니면 A = 1 - Dist/1500 으로 0.35f * A * A 를 돌려준다 (거리 0 에서 0.35). QA36-A: 이제 소리를 낼지 말지만 정한다. */
 	static float StepGain(float DistCm);
 
 	/** 걷는 길을 심는다. Target 은 0..Num-1 로 Clamp. */
@@ -72,4 +73,8 @@ private:
 	/** QA35-A: BeginPlay 에서 실은 발소리 (실제로 없는 경로는 빼고 넣는다). */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USoundBase>> StepSounds;
+
+	/** QA36-A: 발소리의 공간 감쇠 설정 — 좌우와 거리가 들리게 한다. */
+	UPROPERTY(Transient)
+	TObjectPtr<USoundAttenuation> StepAttenuation;
 };
