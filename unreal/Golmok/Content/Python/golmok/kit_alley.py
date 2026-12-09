@@ -132,9 +132,9 @@ BRICK_TINTS = {"red": (1, 1, 1), "brown": (0.78, 0.64, 0.52), "dark": (0.5, 0.45
 WALL_LOOKS = [("plaster", (0.86, 0.80, 0.66)), ("plaster", (0.62, 0.70, 0.66)),
               ("plaster", (0.80, 0.62, 0.52)), ("plaster", (0.90, 0.88, 0.82)),
               ("concrete", (0.50, 0.52, 0.55)), ("concrete", (0.62, 0.62, 0.60))]
-# QA38-A: the stone panels of a ground floor (slot MI_Trim), tinted per building
-BASE_TINTS = {"stone": (1, 1, 1), "grey": (0.70, 0.72, 0.75), "cream": (1.15, 1.10, 1.00),
-              "rose": (1.00, 0.80, 0.72), "sage": (0.75, 0.85, 0.75), "slate": (0.50, 0.52, 0.56)}
+# QA38-A: the stone panels of a ground floor (slot MI_Trim), tinted per building; QA39-C: sage and stone lighter
+BASE_TINTS = {"stone": (1.05, 1.00, 0.92), "grey": (0.70, 0.72, 0.75), "cream": (1.15, 1.10, 1.00),
+              "rose": (1.00, 0.80, 0.72), "sage": (0.85, 0.90, 0.84), "slate": (0.50, 0.52, 0.56)}
 FRAME_TINTS = {"green": (0.3, 0.5, 0.38), "navy": (0.2, 0.27, 0.5), "wine": (0.5, 0.17, 0.18), "mustard": (0.75, 0.55, 0.16),
                "teal": (0.16, 0.45, 0.48), "black": (0.12, 0.12, 0.13), "white": (1.1, 1.08, 1.0)}
 SIGN_BG = [(0.07, 0.25, 0.17), (0.55, 0.09, 0.08), (0.08, 0.16, 0.4), (0.75, 0.6, 0.12), (0.9, 0.88, 0.8), (0.1, 0.1, 0.11),
