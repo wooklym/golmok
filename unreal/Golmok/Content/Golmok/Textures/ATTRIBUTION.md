@@ -15,5 +15,8 @@
 | `concrete_color.jpg`, `concrete_nr.jpg` | [Concrete 034](https://ambientcg.com/view?id=Concrete034) | `https://ambientcg.com/get?file=Concrete034_1K-JPG.zip` | `5839d284d94ffb8d2a56df742ec522b13dd311c52dbd42b8fd33f0409ceedb81` |
 | `tiles_color.jpg`, `tiles_nr.jpg` | [Tiles 139](https://ambientcg.com/view?id=Tiles139) | `https://ambientcg.com/get?file=Tiles139_1K-JPG.zip` | `0ac4f6e094874948027a1477ad4b9e4986d48ccede608ae59874672ab46265db` |
 | `wood_color.jpg`, `wood_nr.jpg` | [Wood Floor 051](https://ambientcg.com/view?id=WoodFloor051) | `https://ambientcg.com/get?file=WoodFloor051_1K-JPG.zip` | `3f493484eab1ec5e1c466b90e515003b286fc6d7f84ff8ff6485900bfc26cef5` |
+| `paving_color.jpg`, `paving_nr.jpg` | [Paving Stones 128](https://ambientcg.com/view?id=PavingStones128) | `https://ambientcg.com/get?file=PavingStones128_1K-JPG.zip` | `0a507f47fa86318ded7c128c1b7548ac5d6a50ae233905c2015dc2f704ac0d35` |
 
 수정 내역: `*_color.jpg` 는 원본 `_Color.jpg` 를 품질 90 으로 다시 저장했다. `*_nr.jpg` 는 원본 `_NormalGL.jpg` 의 R·G 와 `_Roughness.jpg` 를 B 에 합쳐 한 장으로 만들었다(품질 92). 크기는 원본 1K 그대로다.
+
+`paving_*.jpg` 는 2026-12-10 에 같은 방법으로 받아 같은 방법으로 만들었다(QA43). 라이선스 안내 원문은 2026-12-08 에 확인한 것과 같은 쪽이다.
