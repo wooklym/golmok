@@ -27,7 +27,7 @@ def test_atlas_is_three_posters_side_by_side():
     assert len(mod.POSTERS) == 3
     image = _render(mod)
     assert image.mode == "RGB"
-    assert image.size == (mod.CELL_W * len(mod.POSTERS), mod.CELL_H) == (1536, 724)
+    assert image.size == (mod.CELL_W * 4, mod.CELL_H) == (2048, 724)
 
 
 def test_each_poster_has_more_than_one_colour():
@@ -37,3 +37,11 @@ def test_each_poster_has_more_than_one_colour():
         x0 = i * mod.CELL_W
         cell = image.crop((x0 + 24, 24, x0 + mod.CELL_W - 24, mod.CELL_H - 24))
         assert len(cell.getcolors(maxcolors=100000)) >= 3, f"단색 포스터: {title}"
+
+
+def test_calendar_cell_has_more_than_one_colour():
+    mod = _script()
+    image = _render(mod)
+    x0 = 3 * mod.CELL_W
+    cell = image.crop((x0 + 24, 24, x0 + mod.CELL_W - 24, mod.CELL_H - 24))
+    assert len(cell.getcolors(maxcolors=100000)) >= 3, "단색 달력 칸"

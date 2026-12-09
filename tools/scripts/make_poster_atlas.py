@@ -1,4 +1,4 @@
-"""Render the shop's poster atlas (QA21): three wall posters side by side, 512 x 724 each.
+"""Render the shop's poster atlas: three wall posters and a December calendar, 512 x 724 per cell.
 
     python tools/scripts/make_poster_atlas.py [--font <ttf>] [--out <png>]
 
@@ -9,6 +9,9 @@ shop posters (ramen, ice cream, lottery), not real brands.  Default font: the en
 DroidSansFallback.ttf (Apache License 2.0, see the engine's
 Engine/Source/ThirdParty/Licenses/AndroidOpenSourceProject_License.txt); the PNG is committed, so the
 font is only needed to regenerate it.
+
+QA22 adds the fourth cell, a December wall calendar (red banner, weekday row, 7 x 5 day grid drawn by
+_calendar()); putting it up on the shop wall is the next task.
 """
 
 import argparse
@@ -31,6 +34,16 @@ POSTERS = (
     ("아이스크림", "여름엔 시원하게", (120, 190, 235)),
     ("복권", "이번 주 행운", (240, 200, 60)),
 )  # fmt: skip
+CELL_COUNT = 4  # three posters + the December calendar cell
+CAL_BAND_H = 150
+CAL_RED = (196, 40, 36)
+CAL_WHITE = (255, 255, 255)
+CAL_DARK = (40, 30, 28)
+CAL_LINE = (205, 200, 190)
+CAL_WEEKDAYS = "일 월 화 수 목 금 토"
+CAL_GRID_TOP = 230
+CAL_GRID_BOTTOM = 690
+CAL_START_COL = 2  # 12월 1일 falls on Tuesday, column index 2
 
 
 def _ink(rgb):
@@ -72,9 +85,39 @@ def _figure(draw, x0, index, ground):
         draw.ellipse((x0 + 230, 114, x0 + 282, 166), fill=CREAM)
 
 
+def _calendar(draw, x0, font_path):
+    """December calendar on cream: red banner, weekday row, 7 x 5 grid of days 1..31."""
+    draw.rectangle((x0, 0, x0 + CELL_W - 1, CELL_H - 1), fill=CREAM)
+    draw.rectangle((x0, 0, x0 + CELL_W - 1, CAL_BAND_H - 1), fill=CAL_RED)
+    head = _fit(draw, "12월", font_path, CELL_W - 96, 120, 60)
+    _centered(draw, "12월", (x0, 0, x0 + CELL_W, CAL_BAND_H), head, CAL_WHITE)
+    col_w = CELL_W / 7.0
+    week_font = ImageFont.truetype(str(font_path), 34)
+    num_font = ImageFont.truetype(str(font_path), 36)
+    for i, word in enumerate(CAL_WEEKDAYS.split()):
+        box = (x0 + i * col_w, CAL_BAND_H + 8, x0 + (i + 1) * col_w, CAL_BAND_H + 66)
+        _centered(draw, word, box, week_font, CAL_RED if i == 0 else CAL_DARK)
+    row_h = (CAL_GRID_BOTTOM - CAL_GRID_TOP) / 5.0
+    for i in range(8):
+        x = int(round(x0 + i * col_w))
+        draw.line((x, CAL_GRID_TOP, x, CAL_GRID_BOTTOM), fill=CAL_LINE, width=2)
+    for r in range(6):
+        y = int(round(CAL_GRID_TOP + r * row_h))
+        draw.line((x0, y, x0 + CELL_W - 1, y), fill=CAL_LINE, width=2)
+    for day in range(1, 32):  # 31 days in 35 slots: four cells stay empty
+        slot = CAL_START_COL + day - 1
+        box = (
+            x0 + (slot % 7) * col_w,
+            CAL_GRID_TOP + (slot // 7) * row_h,
+            x0 + (slot % 7 + 1) * col_w,
+            CAL_GRID_TOP + (slot // 7 + 1) * row_h,
+        )
+        _centered(draw, str(day), box, num_font, CAL_RED if slot % 7 == 0 else CAL_DARK)
+
+
 def render(font_path=FONT):
-    """An RGB image with len(POSTERS) posters side by side; cell i is the poster of POSTERS[i]."""
-    image = Image.new("RGB", (CELL_W * len(POSTERS), CELL_H), (0, 0, 0))
+    """An RGB image of CELL_COUNT cells side by side: the POSTERS, then the calendar cell."""
+    image = Image.new("RGB", (CELL_W * CELL_COUNT, CELL_H), (0, 0, 0))
     draw = ImageDraw.Draw(image)
     for i, (title, line, ground) in enumerate(POSTERS):
         x0 = i * CELL_W
@@ -86,6 +129,7 @@ def render(font_path=FONT):
         _centered(draw, title, (x0 + 48, 320, x0 + CELL_W - 48, 500), head, ink)
         sub = ImageFont.truetype(str(font_path), SUB_SIZE)
         _centered(draw, line, (x0 + 40, CELL_H - 200, x0 + CELL_W - 40, CELL_H - 130), sub, ink)
+    _calendar(draw, len(POSTERS) * CELL_W, font_path)  # 4th cell: the December calendar
     return image
 
 
