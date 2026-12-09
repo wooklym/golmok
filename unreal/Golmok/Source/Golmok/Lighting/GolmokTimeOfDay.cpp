@@ -976,7 +976,10 @@ double AGolmokTimeOfDay::InteriorExposureBias(double PresetBias, bool bNightBase
 FGolmokLightingState AGolmokTimeOfDay::ComposeTarget() const
 {
 	// WP-16a design 5-3: base -> weather -> interior overlay (IsNight / CurrentPreset look at the base only).
-	FGolmokLightingState Base = ApplyWeather(ComposeBase());
+	// QA49-A: night comes from the base right here - bNight is still the old preset's while SetPreset composes its target.
+	const FGolmokLightingState Plain = ComposeBase();
+	const bool bNightBase = GolmokClockMath::IsNight(Plain.Lux, static_cast<double>(NightLuxThreshold));
+	FGolmokLightingState Base = ApplyWeather(Plain);
 	if (IsInterior())
 	{
 		FGolmokLightingPreset Overlay;
@@ -984,7 +987,7 @@ FGolmokLightingState AGolmokTimeOfDay::ComposeTarget() const
 		{
 			Base = StateFromPreset(Overlay, Base);
 			// QA40-B
-			Base.ExposureBias = InteriorExposureBias(Base.ExposureBias, IsNight());
+			Base.ExposureBias = InteriorExposureBias(Base.ExposureBias, bNightBase);
 		}
 	}
 	return Base;
