@@ -128,6 +128,10 @@ MATS = {
 # variants of a slot: name -> tint (a material instance each)
 BRICK_TINTS = {"red": (1, 1, 1), "brown": (0.78, 0.64, 0.52), "dark": (0.5, 0.45, 0.45), "cream": (1.7, 1.55, 1.3),
                "grey": (1.05, 1.15, 1.25), "ochre": (1.5, 1.2, 0.75)}
+# QA37-A: walls that are not brick: (cc0 texture, tint)
+WALL_LOOKS = [("plaster", (0.86, 0.80, 0.66)), ("plaster", (0.62, 0.70, 0.66)),
+              ("plaster", (0.80, 0.62, 0.52)), ("tiles", (0.75, 0.72, 0.66)),
+              ("tiles", (0.45, 0.55, 0.60)), ("concrete", (0.62, 0.62, 0.60))]
 FRAME_TINTS = {"green": (0.3, 0.5, 0.38), "navy": (0.2, 0.27, 0.5), "wine": (0.5, 0.17, 0.18), "mustard": (0.75, 0.55, 0.16),
                "teal": (0.16, 0.45, 0.48), "black": (0.12, 0.12, 0.13), "white": (1.1, 1.08, 1.0)}
 SIGN_BG = [(0.07, 0.25, 0.17), (0.55, 0.09, 0.08), (0.08, 0.16, 0.4), (0.75, 0.6, 0.12), (0.9, 0.88, 0.8), (0.1, 0.1, 0.11),
@@ -442,6 +446,13 @@ def prepare_assets():
         instance(f"MI_Kit_Brick_{k}", mats["MI_RedBrick"], tint)
     for k, tint in FRAME_TINTS.items():
         instance(f"MI_Kit_Frame_{k}", mats["MI_Trim"], tint)
+    from golmok import cc0_textures
+    for i, (tex, tint) in enumerate(WALL_LOOKS):
+        parent = cc0_textures.surface_material(tex)
+        parent.set_editor_property("used_with_nanite", True)
+        unreal.MaterialEditingLibrary.recompile_material(parent)
+        unreal.EditorAssetLibrary.save_loaded_asset(parent)
+        instance(f"MI_Kit_Wall_{i}", parent, vectors={"Color": tint})
     room_wall_parent(rebuild=True)
     parent = sign_parent()
     if parent:
@@ -705,6 +716,10 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
     folder = f"Kit/{label}"
     step = 200.0 * sx
     brick = asset(f"{MAT}/MI_Kit_Brick_{rng.choice(list(BRICK_TINTS))}")
+    # QA37-A: a separate rng so the original rng order (the alley layout) stays unchanged
+    wall_rng = random.Random(f"wall-{label}-{ox:.0f}-{oy:.0f}")
+    if wall_rng.random() < 0.5:
+        brick = asset(f"{MAT}/MI_Kit_Wall_{wall_rng.randrange(len(WALL_LOOKS))}") or brick
     frame = asset(f"{MAT}/MI_Kit_Frame_{rng.choice(list(FRAME_TINTS))}")
     over = {"MI_RedBrick": brick, "MI_RedBrick_Pale": brick, "MI_Trim_Green": frame}
     if style == "metal":
