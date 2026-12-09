@@ -5,6 +5,7 @@
 #include "Widgets/Input/SSlider.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 #include "Styling/CoreStyle.h"
@@ -440,7 +441,12 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 							.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.86f))
 							.Padding(FMargin(72.f, 44.f))
 							[
-								MenuBox
+								// QA53-A: the list scrolls when the panel is taller than the window.
+								SNew(SScrollBox)
+								+ SScrollBox::Slot()
+								[
+									MenuBox
+								]
 							]
 					]
 			]
