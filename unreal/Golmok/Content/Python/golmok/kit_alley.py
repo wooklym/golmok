@@ -711,7 +711,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
             lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
             lc.set_intensity(14.0)  # QA24-D: 문등 빛을 세움
             lc.set_light_color(unreal.LinearColor(1.0, 0.78, 0.55, 1.0))
-            lc.set_attenuation_radius(800.0)
+            lc.set_attenuation_radius(360.0)  # QA24-F: 반경을 줄여 문 앞만 비춤
             lc.set_cast_shadows(False)
             lamp.set_folder_path(folder)
             lamp.set_actor_label(f"DoorLight_{count['lights']:03d}")
