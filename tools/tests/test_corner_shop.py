@@ -20,6 +20,14 @@ def test_poster_parts_use_the_poster_colors():
     assert [by_label[f"Poster_{i}"]["color"] for i in range(3)] == ["poster_0", "poster_1", "poster_2"]
 
 
+def test_calendar_wears_the_fourth_poster_panel():
+    """QA22-E: 달력 판의 color 는 poster_3; CalendarHead 판은 없다(머리띠가 그림에 있다)."""
+    ns = _load_pure()
+    by_label = {p["label"]: p for p in ns["shop_parts"](0.0, 0.0, 0.0)}
+    assert by_label["Calendar"]["color"] == "poster_3"
+    assert "CalendarHead" not in by_label
+
+
 def _load_pure():
     tree = ast.parse(SHOP.read_text(encoding="utf-8"))
     wanted = []

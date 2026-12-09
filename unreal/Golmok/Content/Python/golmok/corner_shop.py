@@ -83,15 +83,16 @@ return Texture2DSample(Tex, TexSampler, uv).rgb;
 POSTER_ATLAS_PNG = "Golmok/Signs/poster_atlas.png"  # under Content
 POSTER_ATLAS = "/Game/Golmok/Materials/T_PosterAtlas"
 POSTER_MATERIAL = "/Game/Golmok/Materials/Props/M_ShopPoster"
-POSTERS = ("poster_0", "poster_1", "poster_2")
+POSTERS = ("poster_0", "poster_1", "poster_2", "poster_3")
 COLORS = {
     **COLORS,
     "poster_0": (0.8, 0.3, 0.25),  # the flat colours when the poster atlas is missing
     "poster_1": (0.5, 0.7, 0.85),
     "poster_2": (0.9, 0.8, 0.3),
+    "poster_3": (0.93, 0.92, 0.88),  # QA22-E: the calendar panel's paper colour without the atlas
 }
 POSTER_HLSL = """
-float2 uv = float2((Col + frac(UV.x)) / 3.0, frac(UV.y));
+float2 uv = float2((Col + frac(UV.x)) / 4.0, frac(UV.y));
 return Texture2DSample(Tex, TexSampler, uv).rgb;
 """
 # QA7-F: what stands on a shelf board: (shape, width, depth, height) in cm - bottles, cup noodles, bags, boxes, tins.
@@ -144,8 +145,9 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     box("CandyJar", 770.0, 335.0, f + 108.0, 13.0, 13.0, 18.0, "g_red", collide=False, shape="cyl")
     box("CandyLid", 770.0, 335.0, f + 118.5, 14.0, 14.0, 3.0, "dark", collide=False, shape="cyl")
     box("CoinDish", 762.0, 425.0, f + 100.0, 14.0, 14.0, 2.0, "g_cream", collide=False, shape="cyl")
-    box("Calendar", WIDTH - WALL - 1.5, 430.0, f + 175.0, 2.0, 34.0, 46.0, "paper", collide=False)
-    box("CalendarHead", WIDTH - WALL - 2.8, 430.0, f + 192.0, 1.0, 34.0, 10.0, "red", collide=False)
+    # QA22-E: the calendar wears the atlas's fourth panel (poster_3); its art carries the red head band,
+    # so the old CalendarHead plate is gone and nothing covers the picture.
+    box("Calendar", WIDTH - WALL - 1.5, 430.0, f + 175.0, 2.0, 34.0, 46.0, "poster_3", collide=False)
     # fridge in the north-west corner with a lit front
     box("Fridge", 55.0, 600.0, f + 95.0, 70.0, 80.0, 190.0, "white")
     box("FridgeGlow", 91.0, 600.0, f + 105.0, 2.0, 66.0, 150.0, "glow", collide=False)
@@ -174,8 +176,8 @@ def shop_parts(x0=SHOP_X0, y0=SHOP_Y0, ground=0.0):
     box("DadoRail_W", 17.5, 280.0, f + 93.0, 3.0, 520.0, 6.0, "wood", collide=False)
     box("Dado_E", 883.0, 350.0, f + 45.0, 2.0, 660.0, 90.0, "dado", collide=False)
     box("DadoRail_E", 882.5, 350.0, f + 93.0, 3.0, 660.0, 6.0, "wood", collide=False)
-    # (b) three posters with a head band, west wall
-    poster_colors = POSTERS
+    # (b) three posters with a head band, west wall (QA22-E: the atlas's fourth panel is the calendar, not a wall poster)
+    poster_colors = POSTERS[:3]
     for i, ply in enumerate((120.0, 250.0, 380.0)):
         box(f"Poster_{i}", 16.5, ply, f + 170.0, 1.0, 60.0, 84.0, poster_colors[i], collide=False)
         box(f"PosterHead_{i}", 17.1, ply, f + 205.0, 1.0, 60.0, 14.0, "cream", collide=False)
