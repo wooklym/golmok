@@ -23,6 +23,12 @@ public:
 	/** 걷는 길을 심는다. Target 은 0..Num-1 로 Clamp. */
 	void SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, int32 InDir);
 
+	/** QA27-D: 아바타를 갈아입힌다. 메시가 실려 있으면 메시·애님·키를 Variant 로 고른 것으로 바꾼다. */
+	void SetLook(int32 Variant);
+
+	/** QA27-D: Variant 를 3 으로 나눈 나머지에 해당하는 아바타 메시 경로. 음수는 0 으로 본다. */
+	static FString MeshPathFor(int32 Variant);
+
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 

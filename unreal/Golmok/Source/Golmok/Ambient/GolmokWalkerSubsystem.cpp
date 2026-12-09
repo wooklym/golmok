@@ -82,6 +82,7 @@ void UGolmokWalkerSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		if (Walker)
 		{
 			Walker->SetRoute(Path, K, (i % 2 == 0) ? 1 : -1);
+			Walker->SetLook(i); // QA27-D: 행인마다 다른 아바타
 		}
 	}
 }

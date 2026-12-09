@@ -52,6 +52,45 @@ void AGolmokWalker::SetRoute(const TArray<FVector2D>& InPath, int32 StartIndex, 
 	Dir = InDir;
 }
 
+FString AGolmokWalker::MeshPathFor(int32 Variant)
+{
+	const int32 Kind = (Variant < 0) ? 0 : Variant % 3;
+	switch (Kind)
+	{
+	case 0:
+		return TEXT("/Game/GolmokLocal/Characters/Female_Adult_01/SKM_Female_Adult_01.SKM_Female_Adult_01");
+	case 1:
+		return TEXT("/Game/GolmokLocal/Characters/Male_Adult_08/SKM_Male_Adult_08.SKM_Male_Adult_08");
+	default:
+		return TEXT("/Game/GolmokLocal/Characters/Walker/SKM_Walker.SKM_Walker");
+	}
+}
+
+void AGolmokWalker::SetLook(int32 Variant)
+{
+	const int32 Kind = (Variant < 0) ? 0 : Variant % 3;
+
+	// QA27-D: 메시가 실려 있지 않으면 아무것도 하지 않는다 — BeginPlay 가 고른 모습 그대로.
+	USkeletalMesh* SkeletalMesh = Cast<USkeletalMesh>(FSoftObjectPath(MeshPathFor(Variant)).TryLoad());
+	if (!SkeletalMesh)
+	{
+		return;
+	}
+	GetMesh()->SetSkeletalMesh(SkeletalMesh);
+
+	// 두 후보 메시는 주인공 아바타와 같은 뼈대이므로 주인공 애님을 그대로 쓴다.
+	if (UClass* AnimClass = FSoftClassPath(
+			TEXT("/Game/GolmokLocal/Characters/Walker/Anim/ABP_Unarmed_Walker.ABP_Unarmed_Walker_C"))
+			.TryLoadClass<UAnimInstance>())
+	{
+		GetMesh()->SetAnimInstanceClass(AnimClass);
+	}
+
+	// 나머지 값대로 키를 조금씩 다르게 한다.
+	const float HeightScales[] = { 0.96f, 1.02f, 0.98f };
+	GetMesh()->SetRelativeScale3D(FVector(HeightScales[Kind]));
+}
+
 void AGolmokWalker::BeginPlay()
 {
 	Super::BeginPlay();

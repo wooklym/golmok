@@ -41,6 +41,12 @@ bool FGolmokWalkerTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("길이 3이면 빈 배열"), UGolmokWalkerSubsystem::StartIndices(3, 3).Num(), 0);
 	TestEqual(TEXT("행인 0이면 빈 배열"), UGolmokWalkerSubsystem::StartIndices(56, 0).Num(), 0);
 
+	// QA27-D: 행인마다 다른 아바타 — Variant 를 3 으로 나눈 나머지로 메시 경로를 고른다.
+	TestEqual(TEXT("0 과 3 은 같은 메시"), AGolmokWalker::MeshPathFor(0), AGolmokWalker::MeshPathFor(3));
+	TestTrue(TEXT("1 은 Male_Adult_08"), AGolmokWalker::MeshPathFor(1).Contains(TEXT("Male_Adult_08")));
+	TestTrue(TEXT("2 는 SKM_Walker"), AGolmokWalker::MeshPathFor(2).Contains(TEXT("SKM_Walker")));
+	TestEqual(TEXT("음수는 0 과 같다"), AGolmokWalker::MeshPathFor(-1), AGolmokWalker::MeshPathFor(0));
+
 	return true;
 }
 
