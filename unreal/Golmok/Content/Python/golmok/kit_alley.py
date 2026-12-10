@@ -395,6 +395,7 @@ SIGN_GLOW = 0.15  # QA19/QA20-H: a lit name board, dimmed so the letters still r
 # QA33-A: a spot below the board, aimed down, so the board itself is not lit
 SIGN_SPILL_CANDELA = 420.0  # QA56-C: 160 -> 420
 SIGN_WASH_CANDELA = 260.0  # QA59-B: the sign's own color on the wall and the lane around it
+ROOM_NIGHT_CANDELA = 14.0  # QA62-A: the shop-window rooms glow at night
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
@@ -700,6 +701,19 @@ def display(eas, rng, at, yaw, lx0, lx1, folder, tag, kind=None):
     lamp.set_folder_path(folder)
     lamp.set_actor_label(f"RoomLight_{count['rooms']:03d}")
     lamp.set_editor_property("tags", [unreal.Name(TAG)])
+    # QA62-A: a warm lamp that comes on with the night, so the window glows onto the lane
+    night = eas.spawn_actor_from_class(
+        unreal.PointLight, unreal.Vector(lx, ly, 235.0), unreal.Rotator(0, 0, 0))
+    nc = night.point_light_component
+    nc.set_mobility(unreal.ComponentMobility.MOVABLE)
+    nc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+    nc.set_intensity(ROOM_NIGHT_CANDELA)
+    nc.set_light_color(unreal.LinearColor(1.0, 0.8, 0.55, 1.0))
+    nc.set_attenuation_radius(420.0)
+    nc.set_cast_shadows(False)
+    night.set_folder_path(folder)
+    night.set_actor_label(f"RoomNight_{count['rooms']:03d}")
+    night.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])
     for k, (model, dx, depth, z, turn, scale) in enumerate(display_plan(rng, width, theme)):
         x, y = at(mid + dx, -depth)
         ph_models.spawn(eas, model, f"Room_{count['rooms']:03d}_{theme[0]}_{k}", unreal.Vector(x, y, z), yaw + turn, folder, TAG, scale)
