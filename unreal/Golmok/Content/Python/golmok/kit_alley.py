@@ -780,11 +780,16 @@ def glass_door(eas, at, lx, yaw, folder):
     at(lx, ly) turns facade-local cm into world x, y; lx is the door module's centre. Returns the part count."""
     frame = asset(f"{MAT}/MI_Kit_Frame_white")
     glass = asset(f"{MAT}/M_Kit_Glass")
+    dark = asset(f"{MAT}/MI_Kit_Core")
     parts = [
-        ("DoorFrame", 0.0, 4.0, 108.0, 104.0, 8.0, 216.0, frame),
-        ("DoorGlass", 0.0, 7.0, 105.0, 90.0, 4.0, 198.0, glass),
-        ("DoorSplit", 0.0, 9.5, 105.0, 4.0, 2.0, 198.0, frame),
-        ("DoorBar", 0.0, 9.5, 100.0, 90.0, 2.0, 6.0, frame),
+        ("DoorBack", 0.0, 3.0, 105.0, 94.0, 4.0, 202.0, dark),
+        ("DoorGlass", 0.0, 6.5, 105.0, 92.0, 2.0, 200.0, glass),
+        ("DoorPostL", -49.0, 5.0, 108.0, 6.0, 10.0, 216.0, frame),
+        ("DoorPostR", 49.0, 5.0, 108.0, 6.0, 10.0, 216.0, frame),
+        ("DoorHead", 0.0, 5.0, 213.0, 104.0, 10.0, 6.0, frame),
+        ("DoorSplit", 0.0, 8.0, 105.0, 5.0, 3.0, 200.0, frame),
+        ("DoorPullL", -9.0, 10.5, 105.0, 2.5, 2.5, 34.0, frame),
+        ("DoorPullR", 9.0, 10.5, 105.0, 2.5, 2.5, 34.0, frame),
     ]
     for name, dx, ly, z, w, d, h, mat in parts:
         x, y = at(lx + dx, ly)
