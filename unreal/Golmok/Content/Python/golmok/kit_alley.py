@@ -778,7 +778,7 @@ def flat_band(eas, x, y, z, yaw, folder, width):
 def glass_door(eas, at, lx, yaw, folder):
     """QA55-A: an aluminium-framed glass double door on the facade, in place of the arched wooden door.
     at(lx, ly) turns facade-local cm into world x, y; lx is the door module's centre. Returns the part count."""
-    frame = asset(f"{MAT}/MI_Kit_Frame_white")
+    frame = asset(f"{MAT}/MI_Kit_Alu") or asset(f"{MAT}/MI_Kit_Frame_white")
     glass = asset(f"{MAT}/M_Kit_Glass")
     dark = asset(f"{MAT}/MI_Kit_Core")
     parts = [
@@ -790,6 +790,7 @@ def glass_door(eas, at, lx, yaw, folder):
         ("DoorSplit", 0.0, 8.0, 105.0, 5.0, 3.0, 200.0, frame),
         ("DoorPullL", -9.0, 10.5, 105.0, 2.5, 2.5, 34.0, frame),
         ("DoorPullR", 9.0, 10.5, 105.0, 2.5, 2.5, 34.0, frame),
+        ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, frame),
     ]
     for name, dx, ly, z, w, d, h, mat in parts:
         x, y = at(lx + dx, ly)
@@ -1024,6 +1025,7 @@ def build_level(level=LEVEL):
     from golmok import alley_decals, alley_props, basemap_import, corner_shop, night_light, rain_screen, setup_dev_level, sky_clouds
 
     instance("MI_Kit_Core", asset(f"{MAT}/M_Kit_Trim"), (0.012, 0.012, 0.014))
+    instance("MI_Kit_Alu", asset(f"{MAT}/M_Kit_Trim"), (0.42, 0.44, 0.47))  # QA56-A: matt aluminium for doors and shutters
     basemap_import._open_level(level)
     count.update(n=0, lights=0, signs=0, rooms=0)
     del sign_rows[:]
