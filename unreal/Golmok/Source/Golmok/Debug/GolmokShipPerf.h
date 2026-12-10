@@ -49,4 +49,6 @@ private:
 	float WantSeconds = -1.f;
 	bool bDone = false;
 	bool bParsed = false;
+	FString WantPreset; // QA67-A: -GolmokPerfPreset=<name>
+	bool bPresetApplied = false;
 };

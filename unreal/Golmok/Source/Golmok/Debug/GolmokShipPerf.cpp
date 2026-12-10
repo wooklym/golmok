@@ -2,8 +2,10 @@
 #include "Debug/GolmokShipPerf.h"
 
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "Lighting/GolmokTimeOfDay.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
@@ -24,6 +26,7 @@ void UGolmokShipPerfSubsystem::Tick(float DeltaTime)
 		bParsed = true;
 		FParse::Value(FCommandLine::Get(), TEXT("GolmokPerfLog="), WantSeconds);
 		bWalk = FParse::Param(FCommandLine::Get(), TEXT("GolmokPerfWalk"));
+		FParse::Value(FCommandLine::Get(), TEXT("GolmokPerfPreset="), WantPreset);
 	}
 
 	if (WantSeconds <= 0.f)
@@ -33,6 +36,16 @@ void UGolmokShipPerfSubsystem::Tick(float DeltaTime)
 	}
 
 	Elapsed += DeltaTime;
+
+	// QA67-A: measure under a chosen lighting preset (night lights on)
+	if (Elapsed > 2.f && !bPresetApplied && !WantPreset.IsEmpty())
+	{
+		bPresetApplied = true;
+		for (TActorIterator<AGolmokTimeOfDay> It(GetWorld()); It; ++It)
+		{
+			It->ApplyPreset(FName(*WantPreset), true);
+		}
+	}
 	if (Elapsed <= 5.f)
 	{
 		return; // 로딩 직후는 버린다.
