@@ -907,7 +907,11 @@ def door_lamp(eas, at, lx, yaw, folder):
         comp.set_editor_property("cast_shadow", False)
         actor.set_folder_path(folder)
         actor.set_actor_label(name)
-        actor.set_editor_property("tags", [unreal.Name(TAG)])
+        # QA68-B: the glow panel hides by day (GolmokTimeOfDay)
+        tags = [unreal.Name(TAG)]
+        if name == "DoorLamp_Glow":
+            tags.append(unreal.Name("GolmokNightGlow"))
+        actor.set_editor_property("tags", tags)
 
 
 def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None, ground=True, z0=0.0):
