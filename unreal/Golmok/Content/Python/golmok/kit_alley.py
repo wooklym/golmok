@@ -915,6 +915,39 @@ def door_lamp(eas, at, lx, yaw, folder):
         actor.set_editor_property("tags", tags)
 
 
+def window_bars(eas, at, lx, z, yaw, folder):
+    """QA74-B: a steel window guard (seven uprights and two rails) in front of an upper-floor window.
+
+    Returns the number of parts.
+    """
+    cube = asset("/Engine/BasicShapes/Cube")
+    mat = asset(f"{MAT}/M_Kit_Metal")
+    parts = []
+    for dx in (-54.0, -36.0, -18.0, 0.0, 18.0, 36.0, 54.0):
+        parts.append(("WindowBar", dx, 165.0, 1.6, 1.6, 126.0))
+    parts.append(("WindowBarRail", 0.0, 102.0, 112.0, 2.0, 2.0))
+    parts.append(("WindowBarRail", 0.0, 228.0, 112.0, 2.0, 2.0))
+    for name, dx, dz, w, d, h in parts:
+        x, y = at(lx + dx, 12.0)
+        actor = eas.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(x, y, z + dz),
+            unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw),
+        )
+        comp = actor.static_mesh_component
+        comp.set_static_mesh(cube)
+        actor.set_actor_scale3d(unreal.Vector(w / 100.0, d / 100.0, h / 100.0))
+        if mat:
+            comp.set_material(0, mat)
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        comp.set_collision_profile_name("NoCollision")
+        comp.set_editor_property("cast_shadow", False)
+        actor.set_folder_path(folder)
+        actor.set_actor_label(name)
+        actor.set_editor_property("tags", [unreal.Name(TAG)])
+    return len(parts)
+
+
 def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None, ground=True, z0=0.0):
     """A building whose facade starts at (ox, oy) and runs `modules` pieces of 200 * sx cm along the local +X of yaw;
     the front is local +Y.  Returns its number of floors.  ground=False leaves the ground floor out (the upper
