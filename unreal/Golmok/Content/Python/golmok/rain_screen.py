@@ -25,8 +25,14 @@ float h = frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453);
 float f = frac(g.y);
 float across = 1.0 - abs(frac(g.x) - 0.5) * 2.0;
 float streak = step(1.0 - 0.16 * rain, h) * smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.55, 1.0, f)) * across;
+float2 g2 = float2((UV.x + UV.y * 0.05) * 70.0, UV.y * 2.5 - T * 9.0);
+float2 c2 = floor(g2);
+float h2 = frac(sin(dot(c2, float2(39.346, 11.135))) * 43758.5453);
+float f2 = frac(g2.y);
+float across2 = saturate(1.0 - abs(frac(g2.x) - 0.5) * 8.0);
+float near = step(1.0 - 0.10 * rain, h2) * smoothstep(0.0, 0.1, f2) * (1.0 - smoothstep(0.4, 1.0, f2)) * across2;
 float3 scene = lerp(Scene.rgb, float3(0.55, 0.58, 0.62), 0.14 * rain);
-return scene + streak * 0.16 * rain;
+return scene + (streak * 0.16 + near * 0.12) * rain;
 """
 
 

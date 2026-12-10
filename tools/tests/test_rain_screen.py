@@ -27,7 +27,7 @@ def test_rain_hlsl_reads_its_inputs_and_returns_the_composited_scene():
     assert "Rain" in hlsl
     assert "UV" in hlsl
     assert "Scene" in hlsl
-    assert "return scene + streak" in hlsl
+    assert "return scene + (streak" in hlsl
 
 
 def test_basemap_import_calls_ensure_rain_screen():
