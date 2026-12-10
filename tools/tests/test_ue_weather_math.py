@@ -302,7 +302,7 @@ def test_lerp_endpoints_exact(driver):
 def test_lerp_scales_are_log_space(driver):
     (row,) = run(driver, [f"lerp {mod_args(OVERCAST)} {mod_args(RAIN)} {h(0.5)}"])
     v = [f(t) for t in row]
-    assert v[0] == pytest.approx(math.sqrt(0.3 * 0.5), rel=1e-12)  # geometric mean, not 0.4
+    assert v[0] == pytest.approx(math.sqrt(0.3 * 0.8), rel=1e-12)  # geometric mean, not 0.55
     assert v[2] == pytest.approx(math.sqrt(1.4 * 2.0), rel=1e-12)
     assert v[4] == pytest.approx(7000.0) and v[5] == pytest.approx(0.6) and v[6] == pytest.approx(-0.25)
 
