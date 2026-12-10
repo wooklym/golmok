@@ -444,6 +444,22 @@ def sign_parent():
     return mat
 
 
+def metal_parent():
+    """QA57-A: M_Kit_Metal, a plain brushed metal: base colour from the vector parameter Tint, metallic 0.7,
+    roughness 0.38. No texture, so no moulding grain shows on door frames and shutters."""
+    mat = new_material("M_Kit_Metal")
+    mel = unreal.MaterialEditingLibrary
+    tint = mel.create_material_expression(mat, unreal.MaterialExpressionVectorParameter, -400, 0)
+    tint.set_editor_property("parameter_name", "Tint")
+    tint.set_editor_property("default_value", unreal.LinearColor(0.55, 0.57, 0.6, 1.0))
+    mel.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(const1(mat, 0.7, -150, 160), "", unreal.MaterialProperty.MP_METALLIC)
+    mel.connect_material_property(const1(mat, 0.38, -150, 320), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    mel.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat)
+    return mat
+
+
 def hole_material():
     """M_Kit_Hole: draws nothing.  It takes the place of the painted room on a window that has a real room behind."""
     if unreal.EditorAssetLibrary.does_asset_exist(f"{MAT}/M_Kit_Hole"):
@@ -1062,7 +1078,7 @@ def build_level(level=LEVEL):
     from golmok import alley_decals, alley_props, basemap_import, corner_shop, night_light, rain_screen, setup_dev_level, sky_clouds
 
     instance("MI_Kit_Core", asset(f"{MAT}/M_Kit_Trim"), (0.012, 0.012, 0.014))
-    instance("MI_Kit_Alu", asset(f"{MAT}/M_Kit_Trim"), (0.42, 0.44, 0.47))  # QA56-A: matt aluminium for doors and shutters
+    instance("MI_Kit_Alu", metal_parent(), (0.55, 0.57, 0.6))  # QA56-A, QA57-A: a real metal parent
     basemap_import._open_level(level)
     count.update(n=0, lights=0, signs=0, rooms=0)
     del sign_rows[:]
