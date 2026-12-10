@@ -13,6 +13,8 @@ from zone_util import REPO
 
 SCHEMA = json.loads((REPO / "docs/spec/characters.schema.json").read_text(encoding="utf-8"))
 ROSTER = json.loads((REPO / "unreal/Golmok/Config/Golmok/characters.json").read_text(encoding="utf-8"))
+WALKER_ROOT = "/Game/GolmokLocal/Characters/Walker"
+WALKER_ANIM_CLASS = f"{WALKER_ROOT}/Anim/ABP_Unarmed_Walker.ABP_Unarmed_Walker_C"
 
 
 def validate(data):
@@ -40,6 +42,7 @@ def test_shipped_roster_and_schema():
     jsonschema.Draft202012Validator.check_schema(SCHEMA)
     validate(ROSTER)
     assert ROSTER["default"] == "manny"
+    assert ROSTER["default_by_anim_mode"]["abp"] == "walker"
     assert {e["id"] for e in ROSTER["characters"]} == {
         "manny",
         "quinn",
@@ -47,7 +50,10 @@ def test_shipped_roster_and_schema():
         "proxy110",
         "manny_gasp",
         "uefn_gasp",
+        "walker",
     }
+    walker = next(e for e in ROSTER["characters"] if e["id"] == "walker")
+    assert walker["mesh"] == f"{WALKER_ROOT}/SKM_Walker.SKM_Walker"
     assert all(e["footstep_set"] is None for e in ROSTER["characters"])
 
 
@@ -139,19 +145,20 @@ def test_visual_requires_complete_object(value):
 ANIMATION = json.loads((REPO / "unreal/Golmok/Config/Golmok/animation.json").read_text(encoding="utf-8"))
 
 
-def validate_animation_contract(roster, animation):
-    """Deployment contract: 19b path changes require a paired Astra roster update.
+def is_gasp_entry(entry, common_abp):
+    ordinary_abp = WALKER_ANIM_CLASS if entry["id"] == "walker" else common_abp
+    return "visual" in entry or entry["anim_class"] != ordinary_abp
 
-    Ordinary (①) entries share one ABP; introduce an allowlist if another ABP is added.
-    """
+
+def validate_animation_contract(roster, animation):
+    """Deployment contract: 19b path changes require a paired Astra roster update."""
     root = animation["gasp"]["content_root"].rstrip("/") + "/"
     expected = root + animation["gasp"]["anim_class"]
     abp = next(e["anim_class"] for e in roster["characters"] if e["id"] == roster["default"])
     assert abp != expected, "common ABP must differ from GASP animation"
     gasp_ids = set()
     for entry in roster["characters"]:
-        is_gasp = "visual" in entry or entry["anim_class"] != abp
-        if is_gasp:
+        if is_gasp_entry(entry, abp):
             assert entry["anim_class"] == expected, "GASP roster animation path differs from animation.json"
             assert entry["mesh_scale"] == [1, 1, 1], "GASP source scale must stay one"
             if "visual" in entry:
@@ -159,8 +166,8 @@ def validate_animation_contract(roster, animation):
             gasp_ids.add(entry["id"])
     defaults = roster["default_by_anim_mode"]
     assert defaults["gasp"] in gasp_ids, "gasp default must select a GASP entry"
-    assert defaults["abp"] == roster["default"], "abp default must preserve common default"
-    assert defaults["abp"] not in gasp_ids, "abp/default must not select GASP"
+    assert defaults["abp"] not in gasp_ids, "abp default must not select GASP"
+    assert roster["default"] not in gasp_ids, "fallback default must not select GASP"
 
 
 def test_shipped_animation_roster_contract():
@@ -175,8 +182,10 @@ def test_shipped_animation_roster_contract():
         ("visual_path", "GASP roster animation path differs"),
         ("direct_path", "GASP roster animation path differs"),
         ("stale_direct", "GASP roster animation path differs"),
+        ("walker_path", "GASP roster animation path differs"),
         ("gasp_default", "gasp default must select a GASP entry"),
-        ("abp_default", "common ABP must differ"),
+        ("abp_default", "abp default must not select GASP"),
+        ("fallback_default", "common ABP must differ"),
         ("scale", "GASP source scale must stay one"),
         ("visual_scale", "GASP visual scale must stay one"),
     ],
@@ -193,10 +202,14 @@ def test_animation_roster_contract_detects_drift(case, reason):
         entry["anim_class"] = "/Game/Wrong/ABP.ABP_C"
         if case == "stale_direct":
             entry["mesh"] = "/Game/Wrong/Mesh.Mesh"
+    elif case == "walker_path":
+        entries["walker"]["anim_class"] = entries["manny"]["anim_class"]
     elif case == "gasp_default":
         roster["default_by_anim_mode"]["gasp"] = "manny"
     elif case == "abp_default":
-        roster["default"] = roster["default_by_anim_mode"]["abp"] = "manny_gasp"
+        roster["default_by_anim_mode"]["abp"] = "manny_gasp"
+    elif case == "fallback_default":
+        roster["default"] = "manny_gasp"
     elif case == "visual_scale":
         entries["manny_gasp"]["visual"]["mesh_scale"] = [1, 1, 0.75]
     else:
@@ -211,7 +224,7 @@ def test_animation_roster_contract_allows_game_root_relocation():
     animation["gasp"]["anim_class"] = "Relocated/ABP.ABP_C"
     abp = next(e["anim_class"] for e in roster["characters"] if e["id"] == roster["default"])
     for entry in roster["characters"]:
-        if "visual" in entry or entry["anim_class"] != abp:
+        if is_gasp_entry(entry, abp):
             entry["anim_class"] = "/Game/Relocated/ABP.ABP_C"
             entry["mesh"] = "/Game/Relocated/Mesh.Mesh"
     validate(roster)

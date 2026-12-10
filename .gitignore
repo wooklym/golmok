@@ -44,7 +44,19 @@ tools/viewer/package-lock.json
 # Recreated by editor Python (golmok.basemap_import / golmok.materials) from the basemap output (~130 MB)
 unreal/Golmok/Content/Golmok/Basemap/
 unreal/Golmok/Content/Golmok/Maps/L_Basemap_*
+unreal/Golmok/Content/Golmok/Maps/L_Alley*
 unreal/Golmok/Content/Golmok/Materials/M_Basemap*
+unreal/Golmok/Content/Golmok/Materials/Props/
+unreal/Golmok/Content/Golmok/Materials/M_GolmokRainScreen*
+unreal/Golmok/Content/Golmok/Materials/M_GolmokLampGlow*
+unreal/Golmok/Content/Golmok/Materials/MI_GolmokClouds*
+unreal/Golmok/Content/Golmok/Materials/T_SignAtlas*
+unreal/Golmok/Content/Golmok/Materials/T_GoodsAtlas*
+unreal/Golmok/Content/Golmok/Textures/T_CC0_*
+# QA10-B: models that golmok.ph_models imports from Content/Golmok/Props/src/*.glb
+unreal/Golmok/Content/Golmok/Props/PH/
+# QA10-C: decal texture and materials that golmok.alley_decals makes from Content/Golmok/Decals/src/*.png
+unreal/Golmok/Content/Golmok/Decals/*.uasset
 
 # V-03: assets the editor Python (golmok.synthetic_zone) regenerates; never committed (L_ZoneTest map, synthetic zone meshes and the interior sublevel)
 unreal/Golmok/Content/Golmok/Maps/L_ZoneTest.umap
@@ -83,3 +95,7 @@ unreal/Golmok/Config/Tags/GASP*.ini
 unreal/Golmok/*.xcworkspace
 .DS_Store
 # [/WP-20 hook]
+# QA19: 저녁 소리 층과 위치 음원의 SoundWave 는 src/*.wav 에서 soundscape.run() 이 만든다
+unreal/Golmok/Content/Golmok/Soundscape/*.uasset
+# QA19: 빗줄기와 바닥 물방울 재질은 rain_drops.ensure() 가 만든다
+unreal/Golmok/Content/Golmok/Weather/M_GolmokRain*.uasset

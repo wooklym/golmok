@@ -494,6 +494,7 @@ MeshBuildSettings = _options("MeshBuildSettings", {  # FMeshBuildSettings (LOD s
 BodySetup = _options("BodySetup", {"collision_trace_flag": "CTF_USE_DEFAULT"})
 StaticMaterial = _options("StaticMaterial", {"material_interface": None, "material_slot_name": ""})
 CustomInput = _options("CustomInput", {"input_name": ""})
+CustomOutput = _options("CustomOutput", {"output_name": "", "output_type": None})
 AssetRegistryDependencyOptions = _options("AssetRegistryDependencyOptions", {
     "include_soft_package_references": True, "include_hard_package_references": True,
     "include_searchable_names": False, "include_soft_management_references": False,
@@ -1922,6 +1923,9 @@ MATERIAL_EXPRESSIONS = (
     "MaterialExpressionTextureCoordinate", "MaterialExpressionVertexColor", "MaterialExpressionCustom",
     "MaterialExpressionComponentMask", "MaterialExpressionScalarParameter",
     "MaterialExpressionVectorParameter", "MaterialExpressionMultiply",
+    "MaterialExpressionWorldPosition", "MaterialExpressionCollectionParameter",
+    "MaterialExpressionTextureObject", "MaterialExpressionVertexNormalWS",
+    "MaterialExpressionCameraVectorWS",
 )  # fmt: skip
 COMPONENT_CLASSES = ("PointLightComponent", "StaticMeshComponent", "DirectionalLightComponent",
                      "SkyLightComponent", "ExponentialHeightFogComponent")  # fmt: skip
@@ -1987,6 +1991,7 @@ def _names(fake: Fake) -> dict:
         "CollisionTraceFlag": CollisionTraceFlag, "MaterialSamplerType": MaterialSamplerType,
         "MaterialProperty": MaterialProperty, "TextureCompressionSettings": TextureCompressionSettings,
         "ComponentMobility": ComponentMobility, "LightUnits": LightUnits, "CustomInput": CustomInput,
+        "CustomOutput": CustomOutput,
         "CollisionEnabled": CollisionEnabled, "CustomMaterialOutputType": CustomMaterialOutputType,
         "MeshNaniteSettings": MeshNaniteSettings, "BodySetup": BodySetup, "StaticMaterial": StaticMaterial,
         "MeshBuildSettings": MeshBuildSettings,

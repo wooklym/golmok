@@ -6,6 +6,9 @@
   with spaces ("Epic Games"): stub Build.sh / RunUAT.sh / UnrealEditor-Cmd record their argv and the
   DEVELOPER_DIR they were called with, and the add-gasp job file; the editor stub writes the automation
   report or the add-gasp step report. Skipped on Windows.
+- add-human.sh (QA13) is Mac only too (it downloads the human character and builds it headless).
+- add-walkers.sh (QA27) is Mac only too (it downloads two more avatars for the walkers).
+- add-kit.sh (QA15) is Mac only too (it unpacks the CC0 building kit and builds the alley level headless).
 - play.sh (J-47) is Mac only: it has no .ps1, so it is in MAC_ONLY, not in SCRIPTS (the eight ports of the
   .ps1 files stay pinned there); the text and syntax checks run on both tuples. import-basemap.sh (J-49) is
   Mac only too; its tests fake the engine and `timeout` and run the generated script against a fake importer.
@@ -51,7 +54,7 @@ SCRIPTS = (
     "add-mannequin.sh",
     "add-gasp.sh",
 )
-MAC_ONLY = ("play.sh", "import-basemap.sh")
+MAC_ONLY = ("play.sh", "import-basemap.sh", "add-human.sh", "add-kit.sh", "add-walkers.sh")
 ALL_SCRIPTS = SCRIPTS + MAC_ONLY
 posix_only = pytest.mark.skipif(
     sys.platform == "win32" or not shutil.which("bash"), reason="needs POSIX bash"

@@ -204,7 +204,9 @@ namespace GolmokLightingTest
 				FGolmokLightingState S;
 				Tod->CaptureState(S);
 				Test->TestTrue(TEXT("interior overlay Fog == 0"), S.Fog == 0.0);
-				Test->TestTrue(TEXT("interior overlay ExposureBias == 1.0"), FMath::IsNearlyEqual(S.ExposureBias, 1.0, 1e-4));
+				// QA40-D: the test enters the shop at night
+				Test->TestTrue(TEXT("interior overlay ExposureBias == night interior bias"),
+					FMath::IsNearlyEqual(S.ExposureBias, AGolmokTimeOfDay::InteriorExposureBias(1.0, true), 1e-4));
 				Test->TestTrue(TEXT("interior keeps the night sun rotation"), FMath::IsNearlyEqual(S.SunRotation.Pitch, NightPitch, 1e-2));
 				Test->TestTrue(TEXT("IsInterior()"), Tod->IsInterior());
 				Test->AddInfo(FString::Printf(TEXT("interior: %s"), *Tod->Describe()));
@@ -898,6 +900,23 @@ bool FGolmokLightingPresetsFileTest::RunTest(const FString& Parameters)
 		AGolmokTimeOfDay::ParsePresetsText(MakeJson(2, TEXT("0.0"), TEXT("12:30"), TEXT("\"hold_minutes\": 10, ")), Bad, BadCycle, BadError));
 	TestTrue(TEXT("interior hold error names preset and key"),
 		BadError.Contains(TEXT("preset interior")) && BadError.Contains(TEXT("hold_minutes is only allowed on cycle presets")));
+
+	// QA25-G: NightLightScale — full at night, off in daytime sun, squared ramp in between.
+	TestEqual(TEXT("NightLightScale(0) == 1"), AGolmokTimeOfDay::NightLightScale(0.0), 1.0f, 0.001f);
+	TestEqual(TEXT("NightLightScale(2.5) == 0"), AGolmokTimeOfDay::NightLightScale(2.5), 0.0f, 0.001f);
+	TestEqual(TEXT("NightLightScale(10) == 0"), AGolmokTimeOfDay::NightLightScale(10.0), 0.0f, 0.001f);
+	TestEqual(TEXT("NightLightScale(1) == 0.25"), AGolmokTimeOfDay::NightLightScale(1.0), 0.25f, 0.001f);
+
+	// QA61-A: DuskLampScale — warm dusk color alone lights the lamps to 45%, cool daylight keeps them off.
+	TestEqual(TEXT("DuskLampScale(3000) == 0.45"), AGolmokTimeOfDay::DuskLampScale(3000.0), 0.45f, 0.001f);
+	TestEqual(TEXT("DuskLampScale(6500) == 0"), AGolmokTimeOfDay::DuskLampScale(6500.0), 0.0f, 0.001f);
+	TestEqual(TEXT("DuskLampScale(3700) == 0.225"), AGolmokTimeOfDay::DuskLampScale(3700.0), 0.225f, 0.001f);
+
+	// QA30-C/QA31-B: SignGlow — dim floor by day, 0.9 at night (QA46-C), linear in NightScale.
+	TestEqual(TEXT("SignGlow(0) == 0.15"), AGolmokTimeOfDay::SignGlow(0.f), 0.15f, 0.001f);
+	TestEqual(TEXT("SignGlow(1) == 1.4"), AGolmokTimeOfDay::SignGlow(1.f), 1.4f, 0.001f);
+	TestEqual(TEXT("NightContrast(0) == 1"), AGolmokTimeOfDay::NightContrast(0.f), 1.f, 0.001f);
+	TestEqual(TEXT("NightContrast(1) == 1.25"), AGolmokTimeOfDay::NightContrast(1.f), 1.25f, 0.001f);
 	return true;
 }
 

@@ -203,7 +203,7 @@ namespace GolmokAudioTest
 			Test->TestEqual(TEXT("auto returns to live interior"), Audio->GetState(), FString(TEXT("interior")));
 			Tod->ExitInterior(TEXT("audio_test_a"));
 			Audio->SetMuted(true); Test->TestTrue(TEXT("explicit mute"), Audio->IsMuted()); Audio->SetMuted(false);
-			Test->TestTrue(TEXT("runtime credits present"), Audio->GetCredits().Contains(TEXT("Golmok procedural generator")));
+			Test->TestTrue(TEXT("runtime credits present"), Audio->GetCredits().Contains(TEXT("freesound.org")));
 			if (APlayerController* PC = World->GetFirstPlayerController())
 			{
 				APawn* Pawn = PC->GetPawn();
@@ -486,7 +486,8 @@ bool FGolmokAudioFootstepTest::RunTest(const FString& Parameters)
 	const int32 PreviousAssetCount = Config.Assets.Num();
 	for (const TCHAR* Field : {TEXT("loop"), TEXT("placeholder")})
 	{
-		const FString Original = FString::Printf(TEXT("\"%s\": true"), Field);
+		// QA13-D: every asset is adopted audio now, so the manifest only has "placeholder": false
+		const FString Original = FString::Printf(TEXT("\"%s\": %s"), Field, FCString::Strcmp(Field, TEXT("placeholder")) == 0 ? TEXT("false") : TEXT("true"));
 		for (const TCHAR* Value : {TEXT("1"), TEXT("\"true\"")})
 		{
 			const FString Mutated = Manifest.Replace(*Original, *FString::Printf(TEXT("\"%s\": %s"), Field, Value));
@@ -499,7 +500,7 @@ bool FGolmokAudioFootstepTest::RunTest(const FString& Parameters)
 	}
 	for (const TCHAR* Value : {TEXT("123"), TEXT("true")})
 	{
-		const FString Mutated = Manifest.Replace(TEXT("\"author\": \"Golmok procedural generator\""), *FString::Printf(TEXT("\"author\": %s"), Value));
+		const FString Mutated = Manifest.Replace(TEXT("\"author\": \"Kenney (www.kenney.nl)\""), *FString::Printf(TEXT("\"author\": %s"), Value));
 		TestTrue(FString::Printf(TEXT("author=%s mutation changed manifest"), Value), Mutated != Manifest);
 		TestFalse(FString::Printf(TEXT("author=%s rejects coercion"), Value), GolmokAudio::ParseConfig(Mutated, Config, Error));
 		TestTrue(FString::Printf(TEXT("author=%s diagnostic names field/type"), Value), Error.Contains(TEXT(".author: expected single-line string")));
@@ -723,10 +724,10 @@ bool FGolmokAudioFootstepTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("zero photo fade retained"), LegacyConfig.PhotoMuteFadeSeconds, 0.0);
 	for (const TCHAR* Invalid : {TEXT("2026-02-30"), TEXT("2026-9-28"), TEXT("0000-01-01")})
 	{
-		const FString InvalidJson = Manifest.Replace(TEXT("2026-09-28"), Invalid);
+		const FString InvalidJson = Manifest.Replace(TEXT("2026-12-08"), Invalid);
 		TestFalse(TEXT("invalid verified date rejected"), GolmokAudio::ParseConfig(InvalidJson, Config, Error));
 	}
-	TestTrue(TEXT("runtime credits include verified date"), Config.Credits.Contains(TEXT("Verified: 2026-09-28")));
+	TestTrue(TEXT("runtime credits include verified date"), Config.Credits.Contains(TEXT("Verified: 2026-12-08")));
 	TestEqual(TEXT("default physical surface"), Config.Surfaces.FindRef(0), FString(TEXT("default")));
 	TestFalse(TEXT("invalid config fails atomically"), GolmokAudio::ParseConfig(TEXT("{}"), Config, Error));
 	TestTrue(TEXT("failed parse preserves prior config"), Config.Sets.Contains(TEXT("asphalt")));

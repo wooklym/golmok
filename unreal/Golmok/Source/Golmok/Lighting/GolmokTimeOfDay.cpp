@@ -7,8 +7,10 @@
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
+#include "Components/LightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/DirectionalLight.h"
@@ -19,6 +21,7 @@
 #include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Internationalization/Regex.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -965,16 +968,26 @@ FGolmokLightingState AGolmokTimeOfDay::ComposeBase() const
 	return Base;
 }
 
+double AGolmokTimeOfDay::InteriorExposureBias(double PresetBias, bool bNightBase)
+{
+	return bNightBase ? PresetBias - 1.7 : PresetBias;
+}
+
 FGolmokLightingState AGolmokTimeOfDay::ComposeTarget() const
 {
 	// WP-16a design 5-3: base -> weather -> interior overlay (IsNight / CurrentPreset look at the base only).
-	FGolmokLightingState Base = ApplyWeather(ComposeBase());
+	// QA49-A: night comes from the base right here - bNight is still the old preset's while SetPreset composes its target.
+	const FGolmokLightingState Plain = ComposeBase();
+	const bool bNightBase = GolmokClockMath::IsNight(Plain.Lux, static_cast<double>(NightLuxThreshold));
+	FGolmokLightingState Base = ApplyWeather(Plain);
 	if (IsInterior())
 	{
 		FGolmokLightingPreset Overlay;
 		if (FindPreset(InteriorPreset, Overlay))
 		{
 			Base = StateFromPreset(Overlay, Base);
+			// QA40-B
+			Base.ExposureBias = InteriorExposureBias(Base.ExposureBias, bNightBase);
 		}
 	}
 	return Base;
@@ -1152,6 +1165,33 @@ void AGolmokTimeOfDay::Tick(float DeltaSeconds)
 	ApplyState(Lerp(From, To, Alpha), /*bFinal*/ false);
 }
 
+float AGolmokTimeOfDay::NightLightScale(double SunLux)
+{
+	// QA60-A: 6 -> 2 lux — the lamps stay off in the overcast morning (2.5) and the golden evening (4).
+	const double T = FMath::Clamp((2.0 - SunLux) / 2.0, 0.0, 1.0);
+	return static_cast<float>(T * T);
+}
+
+float AGolmokTimeOfDay::DuskLampScale(double SunKelvin)
+{
+	// QA61-A: warm dusk light alone brings the lamps to 45% — 0.45 at 3200 K or warmer, 0 at 4200 K or cooler.
+	const double T = FMath::Clamp((4200.0 - SunKelvin) / 1000.0, 0.0, 1.0);
+	return static_cast<float>(0.45 * T);
+}
+
+float AGolmokTimeOfDay::SignGlow(float NightScale)
+{
+	// QA31-B: night max lowered 1.5 -> 0.6 — pale sign backgrounds (sky blue, cream) blew out to white.
+	// QA46-C: 0.6 -> 0.9 — at 0.6 the boards did not read as lit at night.
+	// QA57-B: 0.9 -> 1.4 — with the night exposure at -2.0 the boards looked unlit again.
+	return 0.15f + 1.25f * FMath::Clamp(NightScale, 0.f, 1.f);
+}
+
+float AGolmokTimeOfDay::NightContrast(float NightScale)
+{
+	return 1.f + 0.25f * FMath::Clamp(NightScale, 0.f, 1.f);
+}
+
 void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 {
 	if (AActor* Actor = SunActor.Get())
@@ -1199,8 +1239,100 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		{
 			Volume->Settings.AutoExposureBias = static_cast<float>(S.ExposureBias);
 		}
+		// QA29-C: the alley's shade set the exposure and the sky burned white - local exposure pulls highlights back.
+		Volume->Settings.bOverride_LocalExposureHighlightContrastScale = true;
+		Volume->Settings.LocalExposureHighlightContrastScale = 0.6f;
+		Volume->Settings.bOverride_LocalExposureShadowContrastScale = true;
+		// QA48-B: at night the lifted shadows made a flat grey picture - no shadow lift and more contrast after dark.
+		const float NightNow = NightLightScale(S.Lux);
+		Volume->Settings.LocalExposureShadowContrastScale = FMath::Lerp(0.85f, 1.f, NightNow);
+		const float Contrast = NightContrast(NightNow);
+		Volume->Settings.bOverride_ColorContrast = true;
+		Volume->Settings.ColorContrast = FVector4(Contrast, Contrast, Contrast, 1.0);
 	}
 	Applied = S;
+
+	// QA25-G: lights tagged "GolmokNightLight" follow the sun (off in daytime, full at night) so evening walls and
+	// signs stop burning white. Each light's intensity at the moment it is found becomes its night-time base.
+	if (!bNightLightsFound)
+	{
+		bNightLightsFound = true;
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				AActor* Actor = *It;
+				// QA30-C: sign actors get a dynamic material instance so its "Glow" can be driven.
+				if (Actor->ActorHasTag(TEXT("GolmokNightSign")))
+				{
+					if (UStaticMeshComponent* Mesh = Actor->FindComponentByClass<UStaticMeshComponent>())
+					{
+						if (UMaterialInstanceDynamic* Mid = Mesh->CreateAndSetMaterialInstanceDynamic(0))
+						{
+							NightSigns.Add(Mid);
+						}
+					}
+					continue;
+				}
+				// QA68-A: glow-panel actors are only collected here; their visibility follows the lamps below.
+				if (Actor->ActorHasTag(TEXT("GolmokNightGlow")))
+				{
+					NightGlows.Add(Actor);
+					continue;
+				}
+				// QA73-D: the overcast sky dome is only collected here; its visibility follows the preset below.
+				if (Actor->ActorHasTag(TEXT("GolmokSkyDome")))
+				{
+					Actor->SetActorEnableCollision(false); // QA73-H: the dome must never block the player or traces
+					SkyDomes.Add(Actor);
+					continue;
+				}
+				if (!Actor->ActorHasTag(TEXT("GolmokNightLight")))
+				{
+					continue;
+				}
+				if (ULightComponent* Light = Actor->FindComponentByClass<ULightComponent>())
+				{
+					NightLights.Add(TPair<TWeakObjectPtr<ULightComponent>, float>(Light, Light->Intensity));
+				}
+			}
+		}
+	}
+	const float NightScale = NightLightScale(S.Lux);
+	const float LampScale = FMath::Max(NightScale, S.Lux > 0.0 ? DuskLampScale(S.Kelvin) : 0.f); // QA61-A
+	NightScaleNow = NightScale; // QA26-E: exposed through GetNightLightScale() for the player's body light
+	for (const TPair<TWeakObjectPtr<ULightComponent>, float>& Pair : NightLights)
+	{
+		if (ULightComponent* Light = Pair.Key.Get())
+		{
+			const bool bSignLight = Light->GetOwner() && Light->GetOwner()->ActorHasTag(TEXT("GolmokSignLight"));
+			Light->SetIntensity(Pair.Value * (bSignLight ? NightScale : LampScale));
+		}
+	}
+	// QA68-A: lamp glow panels show only while the lamps are lit
+	for (const TWeakObjectPtr<AActor>& Weak : NightGlows)
+	{
+		if (AActor* Glow = Weak.Get())
+		{
+			Glow->SetActorHiddenInGame(LampScale < 0.05f);
+		}
+	}
+	// QA73-E: the photo sky dome shows only for the overcast preset (the other presets keep the engine sky)
+	for (const TWeakObjectPtr<AActor>& Weak : SkyDomes)
+	{
+		if (AActor* Dome = Weak.Get())
+		{
+			Dome->SetActorHiddenInGame(CurrentPreset != FName(TEXT("overcast_morning")));
+		}
+	}
+	// QA30-C: signs glow with the night (a dim floor by day so they still read as signs).
+	for (UMaterialInstanceDynamic* Mid : NightSigns)
+	{
+		if (Mid)
+		{
+			Mid->SetScalarParameterValue(TEXT("Glow"), SignGlow(LampScale));
+		}
+	}
 }
 
 FString AGolmokTimeOfDay::Describe() const

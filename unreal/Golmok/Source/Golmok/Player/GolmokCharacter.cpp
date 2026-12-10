@@ -17,6 +17,11 @@
 #include "InputActionValue.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+// [QA3-B hook]
+#include "Camera/PlayerCameraManager.h"
+// [QA19 hook]
+#include "Player/GolmokFeelComponent.h"
+// [/QA19 hook]
 
 AGolmokCharacter::AGolmokCharacter()
 {
@@ -60,8 +65,25 @@ AGolmokCharacter::AGolmokCharacter()
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
 	FollowCamera->SetFieldOfView(80.f);
+	// [QA22 hook] 플레이 카메라는 모션 블러 없이 (걷는 게임이라 화면 번짐이 필요 없다)
+	FollowCamera->PostProcessSettings.bOverride_MotionBlurAmount = true;
+	FollowCamera->PostProcessSettings.MotionBlurAmount = 0.f;
+	// [/QA22 hook]
 
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -92.f), FRotator(0.f, -90.f, 0.f));
+	// [QA3-B hook] walking-game feel: the camera eases into turns.
+	CameraBoom->bEnableCameraRotationLag = true;
+	CameraBoom->CameraRotationLagSpeed = 16.f;
+	// [/QA3-B hook]
+	// [QA19 hook] how stopping, turning and the camera in narrow places feel
+	CreateDefaultSubobject<UGolmokFeelComponent>(TEXT("Feel"));
+	// QA19-D: the same five movement values on the CDO, so the class default matches what BeginPlay sets.
+	Movement->MaxAcceleration = UGolmokFeelComponent::Acceleration;
+	Movement->BrakingDecelerationWalking = UGolmokFeelComponent::Braking;
+	Movement->BrakingFrictionFactor = UGolmokFeelComponent::BrakingFrictionFactor;
+	Movement->GroundFriction = UGolmokFeelComponent::Friction;
+	Movement->RotationRate = FRotator(0.f, UGolmokFeelComponent::TurnDegreesPerSecond, 0.f);
+	// [/QA19 hook]
 }
 
 void AGolmokCharacter::PostInitializeComponents()
@@ -168,6 +190,30 @@ void AGolmokCharacter::EnsureInputAssets()
 
 	Context->MapKey(RunAction, EKeys::LeftShift);
 	Context->MapKey(RunAction, EKeys::Gamepad_LeftThumbstick);
+	// [QA3-B hook] gamepad feel: radial dead zones on both sticks; the look stick is degrees per second
+	// (scaled by frame time), so the turn speed no longer depends on the frame rate.
+	for (int32 Index = 0; Index < Context->GetMappings().Num(); ++Index)
+	{
+		FEnhancedActionKeyMapping& Mapping = Context->GetMapping(Index);
+		const bool bLookStick = Mapping.Key == EKeys::Gamepad_Right2D;
+		if (!bLookStick && Mapping.Key != EKeys::Gamepad_Left2D)
+		{
+			continue;
+		}
+		UInputModifierDeadZone* DeadZone = NewObject<UInputModifierDeadZone>(Context);
+		DeadZone->LowerThreshold = 0.18f;
+		DeadZone->UpperThreshold = 0.95f;
+		DeadZone->Type = EDeadZoneType::Radial;
+		Mapping.Modifiers.Insert(DeadZone, 0);
+		if (bLookStick)
+		{
+			UInputModifierScalar* Speed = NewObject<UInputModifierScalar>(Context);
+			Speed->Scalar = FVector(150.0, 100.0, 1.0); // yaw, pitch in degrees per second at full tilt
+			Mapping.Modifiers.Add(Speed);
+			Mapping.Modifiers.Add(NewObject<UInputModifierScaleByDeltaTime>(Context));
+		}
+	}
+	// [/QA3-B hook]
 }
 
 void AGolmokCharacter::AddMappingContext() const
@@ -177,6 +223,13 @@ void AGolmokCharacter::AddMappingContext() const
 	{
 		return;
 	}
+	// [QA3-B hook] keep the view off the ground and out of the sky
+	if (PC->PlayerCameraManager)
+	{
+		PC->PlayerCameraManager->ViewPitchMin = -60.f;
+		PC->PlayerCameraManager->ViewPitchMax = 35.f;
+	}
+	// [/QA3-B hook]
 	if (UEnhancedInputLocalPlayerSubsystem* Subsystem =
 			ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
 	{
@@ -209,6 +262,9 @@ void AGolmokCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCom
 	Input->BindAction(JumpAction, ETriggerEvent::Completed, this, &ACharacter::StopJumping);
 	Input->BindAction(RunAction, ETriggerEvent::Started, this, &AGolmokCharacter::StartRun);
 	Input->BindAction(RunAction, ETriggerEvent::Completed, this, &AGolmokCharacter::StopRun);
+	// [QA18 hook]
+	Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &AGolmokCharacter::EndMove);
+	// [/QA18 hook]
 }
 
 void AGolmokCharacter::Move(const FInputActionValue& Value)
@@ -218,26 +274,82 @@ void AGolmokCharacter::Move(const FInputActionValue& Value)
 		return;
 	}
 	const FVector2D Axis = Value.Get<FVector2D>();
+	// [QA18 hook] pad running ends when the stick comes back to the middle
+	if (bPadRun && Axis.SizeSquared() < 0.09f)
+	{
+		bPadRun = false;
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	}
+	// [/QA18 hook]
 	const FRotator YawRotation(0.f, Controller->GetControlRotation().Yaw, 0.f);
 	const FRotationMatrix YawMatrix(YawRotation);
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::X), Axis.Y);
-	AddMovementInput(YawMatrix.GetUnitAxis(EAxis::Y), Axis.X);
+	// [QA19 hook] a sharp turn slows the feet while the body comes round
+	// QA22-A: movement is computed from the basis yaw MoveBasis holds while the stick stays put, not from the live
+	// camera yaw — otherwise the camera follow turns the walk direction with it and W+D walks an endless circle.
+	UGolmokFeelComponent* Feel = FindComponentByClass<UGolmokFeelComponent>();
+	const float Stick = FMath::RadiansToDegrees(FMath::Atan2(Axis.X, Axis.Y)); // front 0°, right +90°
+	const float NowSeconds = GetWorld()->GetTimeSeconds();
+	float BasisYawNow = Controller->GetControlRotation().Yaw;
+	if (Feel)
+	{
+		BasisYawNow = Feel->MoveBasis(BasisYawNow, Stick, NowSeconds); // must come before NoteMoveInput: it overwrites the state MoveBasis reads
+	}
+	// QA20-B: ease the input in over the first 0.3 s of a start so it carries weight
+	float Start = 1.f;
+	if (Feel)
+	{
+		// QA21-L: pass the pressed stick angle (front 0°, right +90°) so the camera follow judges by it, not by velocity
+		Start = Feel->NoteMoveInput(NowSeconds, Stick);
+	}
+	const FRotationMatrix BasisMatrix(FRotator(0.f, BasisYawNow, 0.f));
+	const FVector Wanted = BasisMatrix.GetUnitAxis(EAxis::X) * Axis.Y + BasisMatrix.GetUnitAxis(EAxis::Y) * Axis.X;
+	const float Turn = UGolmokFeelComponent::TurnScale(
+		UGolmokFeelComponent::AngleBetween(FVector2D(GetActorForwardVector()), FVector2D(Wanted)));
+	AddMovementInput(BasisMatrix.GetUnitAxis(EAxis::X), Axis.Y * Turn * Start);
+	AddMovementInput(BasisMatrix.GetUnitAxis(EAxis::Y), Axis.X * Turn * Start);
+	// [/QA19 hook]
 }
 
 void AGolmokCharacter::Look(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
-	AddControllerYawInput(Axis.X);
-	AddControllerPitchInput(Axis.Y);
+	// [QA7-D hook]
+	AddControllerYawInput(Axis.X * LookSensitivity);
+	AddControllerPitchInput(Axis.Y * LookSensitivity);
+	// [/QA7-D hook]
+	// [QA52 hook]
+	if (const IConsoleVariable* InvertY = IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.InvertY")))
+	{
+		if (InvertY->GetInt() != 0)
+		{
+			AddControllerPitchInput(-2.f * Axis.Y * LookSensitivity); // cancels the line above and adds the opposite
+		}
+	}
+	// [/QA52 hook]
 }
 
 void AGolmokCharacter::StartRun()
 {
+	// [QA18 hook] pad: one press of the left stick turns running on, the next turns it off
+	const APlayerController* PadPC = Cast<APlayerController>(Controller);
+	if (PadPC && PadPC->IsInputKeyDown(EKeys::Gamepad_LeftThumbstick))
+	{
+		bPadRun = !bPadRun;
+		GetCharacterMovement()->MaxWalkSpeed = bPadRun ? RunSpeed : WalkSpeed;
+		return;
+	}
+	// [/QA18 hook]
 	GetCharacterMovement()->MaxWalkSpeed = RunSpeed;
 }
 
 void AGolmokCharacter::StopRun()
 {
+	// [QA18 hook]
+	if (bPadRun)
+	{
+		return;
+	}
+	// [/QA18 hook]
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 }
 
@@ -250,3 +362,21 @@ void AGolmokCharacter::SetMovementSpeeds(float InWalkSpeed, float InRunSpeed)
 	GetCharacterMovement()->MaxWalkSpeed = bWasRunning ? RunSpeed : WalkSpeed;
 }
 // [/WP-18 hook]
+
+// [QA18 hook]
+void AGolmokCharacter::EndMove(const FInputActionValue& Value)
+{
+	if (bPadRun)
+	{
+		bPadRun = false;
+		GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	}
+}
+// [/QA18 hook]
+
+// [QA20 hook] Editor Python move-recording path: routes raw stick axes through Move so feel effects are recorded.
+void AGolmokCharacter::QaMoveInput(float Right, float Forward)
+{
+	Move(FInputActionValue(FVector2D(Right, Forward)));
+}
+// [/QA20 hook]

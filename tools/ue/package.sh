@@ -45,8 +45,17 @@ fi
 # otherwise fails the editor-target build with "Unable to build while Live Coding is active" (V-10).
 # -package (Mac only; package.ps1 has none): without it the archived Golmok.app holds only the executable and
 # fails at launch with "Library not loaded: @rpath/libtbb.12.dylib" (measured 2026-11-27, UE 5.8.4).
+# [QA3-I] locally generated walkable levels (git-ignored L_Basemap_*.umap) are cooked by name when present:
+# DirectoriesToAlwaysCook did not pick up .umap files (the packaged Start button found no level).
+MapOpt=""
+for MapFile in "$RepoRoot"/unreal/Golmok/Content/Golmok/Maps/L_Basemap_*.umap; do
+    [ -e "$MapFile" ] || continue
+    MapOpt="$MapOpt+/Game/Golmok/Maps/$(basename "$MapFile" .umap)"
+done
+[ -z "$MapOpt" ] || echo "Package maps: L_Dev$MapOpt"
 rc=0
 "$UERunUAT" BuildCookRun \
     "-project=$Project" -platform=Mac "-clientconfig=$Config" \
-    -build -cook -stage -pak -package -archive "-archivedirectory=$OutDir" -utf8output "-ubtargs=-NoHotReloadFromIDE" || rc=$?
+    -build -cook -stage -pak -package -archive "-archivedirectory=$OutDir" -utf8output "-ubtargs=-NoHotReloadFromIDE" \
+    ${MapOpt:+"-map=/Game/Golmok/Maps/L_Dev$MapOpt"} || rc=$?
 if [ "$rc" -ne 0 ]; then golmok_die "Packaging failed ($rc)"; fi

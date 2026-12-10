@@ -244,10 +244,49 @@
         "run_cm_s": 500
       },
       "footstep_set": null
+    },
+    {
+      "id": "walker",
+      "display_name": {
+        "ko": "워커",
+        "en": "Walker"
+      },
+      "mesh": "/Game/GolmokLocal/Characters/Walker/SKM_Walker.SKM_Walker",
+      "anim_class": "/Game/GolmokLocal/Characters/Walker/Anim/ABP_Unarmed_Walker.ABP_Unarmed_Walker_C",
+      "height_cm": 187,
+      "capsule": {
+        "radius_cm": 42,
+        "half_height_cm": 95
+      },
+      "mesh_offset_cm": [
+        0,
+        0,
+        -95
+      ],
+      "mesh_scale": [
+        1,
+        1,
+        1
+      ],
+      "mesh_yaw_deg": -90,
+      "camera": {
+        "boom_cm": 335,
+        "socket_cm": [
+          0,
+          35,
+          2
+        ],
+        "fov_deg": 80
+      },
+      "movement": {
+        "walk_cm_s": 180,
+        "run_cm_s": 500
+      },
+      "footstep_set": null
     }
   ],
   "default_by_anim_mode": {
-    "abp": "manny",
+    "abp": "walker",
     "gasp": "manny_gasp"
   }
 }

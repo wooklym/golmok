@@ -108,6 +108,7 @@ namespace GolmokCharacterRosterTest
 		Visual.Values = MutableRoster.Find(TEXT("proxy135"))->Values;
 		Visual.Id = TEXT("test_visual_missing"); Visual.VisualMeshPath = TEXT("/Game/GolmokTests/Absent.Absent");
 		MutableRoster.Entries.Add(Visual);
+		MutableRoster.DefaultByAnimMode[TEXT("abp")] = TEXT("manny"); // This fixture uses Manny's ABP as the fake GASP class.
 		System->ApplyDefaultForTest(Original); // An automatic ABP selection must not pin the next GASP pawn.
 		Test->TestFalse(TEXT("automatic ABP selection is not explicit"), System->IsExplicitSelection());
 		TGuardValue<TMap<FString, FString>> ModeGuard(MutableRoster.DefaultByAnimMode, MutableRoster.DefaultByAnimMode);
@@ -213,15 +214,39 @@ namespace GolmokCharacterRosterTest
 				Test->AddError(TEXT("timed out waiting for initialized character/subsystem"));
 				return true;
 			}
-			Test->TestEqual(TEXT("automatic initial application"), System->GetCurrentId(), FString(TEXT("manny")));
-			CheckDefault(Test, Character);
+			FGolmokCharacterEntry* Walker = System->MutableRosterForTest().Entries.FindByPredicate(
+				[](const FGolmokCharacterEntry& Entry) { return Entry.Id == TEXT("walker"); });
+			if (!Test->TestNotNull(TEXT("Walker roster entry"), Walker)) return true;
+			const bool bWalkerInstalled = FPackageName::DoesPackageExist(FSoftObjectPath(Walker->MeshPath).GetLongPackageName())
+				&& FPackageName::DoesPackageExist(FSoftClassPath(Walker->AnimPath).GetLongPackageName());
+			Test->TestEqual(TEXT("automatic initial ABP selection"), System->GetCurrentId(),
+				FString(bWalkerInstalled ? TEXT("walker") : TEXT("manny")));
+			Test->TestFalse(TEXT("initial ABP selection is automatic"), System->IsExplicitSelection());
+			if (bWalkerInstalled)
+			{
+				const USkeletalMesh* Mesh = Character->GetMesh()->GetSkeletalMeshAsset();
+				const UClass* AnimClass = Character->GetMesh()->GetAnimClass();
+				Test->TestEqual(TEXT("Walker mesh applied"), Mesh ? Mesh->GetPathName() : FString(), Walker->MeshPath);
+				Test->TestEqual(TEXT("Walker animation applied"), AnimClass ? AnimClass->GetPathName() : FString(), Walker->AnimPath);
+			}
+			else
+			{
+				CheckDefault(Test, Character);
+			}
+
+			// Stay away from map props; no physics tick occurs inside this transaction scenario.
+			Character->SetActorLocation(FVector(500, 0, 1000), false, nullptr, ETeleportType::TeleportPhysics);
+			{
+				TGuardValue<FString> MissingAnim(Walker->AnimPath, TEXT("/Game/GolmokTests/AbsentWalkerAnim.AbsentWalkerAnim_C"));
+				System->ApplyDefaultForTest(Character);
+				Test->TestEqual(TEXT("missing Walker animation falls back to Manny"), System->GetCurrentId(), FString(TEXT("manny")));
+				Test->TestFalse(TEXT("Manny fallback is automatic"), System->IsExplicitSelection());
+				Test->TestTrue(TEXT("fallback records Walker failure"), System->DescribeRoster().Contains(TEXT("last_auto_error=walker:")));
+			}
 			FString Message;
 			Test->TestFalse(TEXT("unknown id rejected"), System->SelectCharacter(TEXT("missing_id"), Message));
 			Test->TestEqual(TEXT("bad id leaves current selection"), System->GetCurrentId(), FString(TEXT("manny")));
 			CheckDefault(Test, Character);
-
-			// Stay away from map props; no physics tick occurs inside this transaction scenario.
-			Character->SetActorLocation(FVector(500, 0, 1000), false, nullptr, ETeleportType::TeleportPhysics);
 			const double Feet = Character->GetActorLocation().Z - 92.0;
 			// State left by ApplyCharacterVisuals when the ini mesh is absent.
 			Character->GetMesh()->SetSkeletalMesh(nullptr);
@@ -322,10 +347,10 @@ bool FGolmokCharacterRosterConfigTest::RunTest(const FString& Parameters)
 	FGolmokCharacterRoster Roster;
 	FString Error;
 	if (!TestTrue(TEXT("load JSON"), GolmokCharacters::LoadRoster(Roster, Error))) { AddError(Error); return false; }
-	TestEqual(TEXT("four placeholders and two optional GASP entries"), Roster.Entries.Num(), 6);
+	TestEqual(TEXT("four placeholders, two optional GASP entries and Walker"), Roster.Entries.Num(), 7);
 	TestEqual(TEXT("default id"), Roster.DefaultId, FString(TEXT("manny")));
 	TestTrue(TEXT("localized name loaded"), Roster.Find(TEXT("manny"))->NameKo == TEXT("매니"));
-	TestEqual(TEXT("ABP mode default"), Roster.DefaultForMode(TEXT("abp")), FString(TEXT("manny")));
+	TestEqual(TEXT("ABP mode default"), Roster.DefaultForMode(TEXT("abp")), FString(TEXT("walker")));
 	TestEqual(TEXT("GASP mode default"), Roster.DefaultForMode(TEXT("gasp")), FString(TEXT("manny_gasp")));
 	TestTrue(TEXT("retarget visual parsed"), Roster.Find(TEXT("manny_gasp"))->bHasVisual);
 	TestFalse(TEXT("direct UEFN has no visual"), Roster.Find(TEXT("uefn_gasp"))->bHasVisual);
@@ -347,7 +372,7 @@ bool FGolmokCharacterRosterConfigTest::RunTest(const FString& Parameters)
 	{
 		TestFalse(TEXT("invalid document rejected"), GolmokCharacters::ParseRoster(Bad, Roster, Error));
 		TestFalse(TEXT("error explains rejection"), Error.IsEmpty());
-		TestEqual(TEXT("failure preserves roster"), Roster.Entries.Num(), 6);
+		TestEqual(TEXT("failure preserves roster"), Roster.Entries.Num(), 7);
 		TestEqual(TEXT("failure preserves default"), Roster.DefaultId, FString(TEXT("manny")));
 	}
 	for (const TCHAR* BadDefaults : {TEXT("null"), TEXT("{}"),

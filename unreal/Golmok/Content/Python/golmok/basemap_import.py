@@ -264,9 +264,24 @@ def run(folder, area_name=None, level=None, spawn=None):
     dest = f"{ROOT}/{area}"
     if level:
         _open_level(level)
+        from . import night_light  # late import, like _open_level does with setup_dev_level
+        from . import rain_screen  # late import, like night_light above
+
+        if hasattr(unreal, "get_editor_subsystem"):  # headless test stubs have no editor subsystems
+            night_light.ensure_moon()
+
+        if hasattr(unreal, "get_editor_subsystem"):  # headless test stubs have no editor subsystems
+            rain_screen.ensure_rain_screen()
+
+        try:
+            from . import sky_clouds  # late import, like rain_screen above
+
+            sky_clouds.ensure_clouds()
+        except Exception as err:  # noqa: BLE001  a missing cloud must not stop the import
+            unreal.log_warning(f"basemap_import: clouds failed: {err!r}")
     _remove_area_actors(area)
     facade = materials.build_facade_material(overwrite=True)  # always the current FACADE_HLSL
-    terrain_mat = materials.build_terrain_material()
+    terrain_mat = materials.build_terrain_material(overwrite=True)  # always the current TERRAIN_HLSL
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
     imported = []  # (tile, kind, mesh)
@@ -318,5 +333,30 @@ def run(folder, area_name=None, level=None, spawn=None):
     _set_geo_origin(manifest["origin"])
     if level:
         _place_player_start(area, spawn, spawn_cm)
+    if level and hasattr(unreal, "get_editor_subsystem") and hasattr(unreal, "SpotLight"):
+        from . import night_light as _night_light  # street lamps need the terrain that was just imported
+
+        try:
+            _night_light.ensure_streetlights()
+        except Exception as e:  # noqa: BLE001 - lamps are decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: street lamps failed: {e!r}")
+        try:
+            from . import alley_props as _alley_props  # props trace against the walls that were just imported
+
+            _alley_props.ensure_props()
+        except Exception as e:  # noqa: BLE001 - props are decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: alley props failed: {e!r}")
+        try:
+            from . import alley_decals as _alley_decals  # QA10-C: decals lie on the ground and walls just imported
+
+            _alley_decals.ensure_decals()
+        except Exception as e:  # noqa: BLE001 - decals are decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: alley decals failed: {e!r}")
+        try:
+            from . import corner_shop as _corner_shop  # the shop stands on the terrain that was just imported
+
+            _corner_shop.ensure_shop()
+        except Exception as e:  # noqa: BLE001 - the shop is decoration; the level must still be saved
+            unreal.log_warning(f"basemap_import: corner shop failed: {e!r}")
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log(f"Basemap {area}: {len(imported)} actors placed. Attribution: {' / '.join(manifest['attribution'])}")

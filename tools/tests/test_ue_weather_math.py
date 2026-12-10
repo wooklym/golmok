@@ -278,7 +278,7 @@ def test_apply_rules(driver):
     assert out[0][6] == "1" and a[7] == pytest.approx(-0.2)  # exposure override on, bias + offset
     b = [f(t) for t in out[1]]
     assert b[2] == 6500.0  # no temperature: kelvin untouched
-    assert out[1][1] == "0" and out[1][6] == "1" and b[7] == pytest.approx(-0.4)
+    assert out[1][1] == "0" and out[1][6] == "1" and b[7] == pytest.approx(-0.3)
     # zero exposure offset leaves the override flag alone
     no_exposure = wp.Modifier(lux_scale=0.5)
     (c,) = run(driver, [f"apply {light_args(noon)} {mod_args(no_exposure)}"])
@@ -302,9 +302,9 @@ def test_lerp_endpoints_exact(driver):
 def test_lerp_scales_are_log_space(driver):
     (row,) = run(driver, [f"lerp {mod_args(OVERCAST)} {mod_args(RAIN)} {h(0.5)}"])
     v = [f(t) for t in row]
-    assert v[0] == pytest.approx(math.sqrt(0.3 * 0.12), rel=1e-12)  # geometric mean, not 0.21
+    assert v[0] == pytest.approx(math.sqrt(0.3 * 0.8), rel=1e-12)  # geometric mean, not 0.55
     assert v[2] == pytest.approx(math.sqrt(1.4 * 2.0), rel=1e-12)
-    assert v[4] == pytest.approx(7000.0) and v[5] == pytest.approx(0.6) and v[6] == pytest.approx(-0.3)
+    assert v[4] == pytest.approx(7000.0) and v[5] == pytest.approx(0.6) and v[6] == pytest.approx(-0.25)
 
 
 def test_for_state(driver):

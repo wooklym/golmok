@@ -67,7 +67,9 @@ golmok_umap_exists() {
 }
 
 if [ "$MapGiven" -eq 0 ]; then
-    if golmok_umap_exists "$Content/Golmok/Maps" L_Basemap_Yeonnam; then
+    if golmok_umap_exists "$Content/Golmok/Maps" L_Alley; then
+        Map="/Game/Golmok/Maps/L_Alley"
+    elif golmok_umap_exists "$Content/Golmok/Maps" L_Basemap_Yeonnam; then
         Map="/Game/Golmok/Maps/L_Basemap_Yeonnam"
     elif golmok_umap_exists "$Content/Golmok/Maps" L_Dev; then
         Map="/Game/Golmok/Maps/L_Dev"

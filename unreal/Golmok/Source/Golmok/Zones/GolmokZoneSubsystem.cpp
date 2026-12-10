@@ -687,6 +687,11 @@ void UGolmokZoneSubsystem::DiscoverZones()
 	TArray<FGolmokZoneIndexCellRef> Near;
 	TArray<FString> Warnings;
 	Index.CollectAround(CX, CY, 1, Near, &Warnings);
+	// [QA5-B] The synthetic test zones belong to L_Dev and L_ZoneTest; on an alley map they would only show wire boxes.
+	if (World->GetMapName().Contains(TEXT("L_Basemap")) || World->GetMapName().Contains(TEXT("L_Alley")))
+	{
+		Near.RemoveAll([](const FGolmokZoneIndexCellRef& Ref) { return Ref.Id.StartsWith(TEXT("z_synthetic_")); });
+	}
 	for (const FString& Line : Warnings)
 	{
 		UE_LOG(LogGolmok, Log, TEXT("GolmokZoneSubsystem: index: %s"), *Line);

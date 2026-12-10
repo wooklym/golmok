@@ -8,6 +8,8 @@
 class APostProcessVolume;
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
+class ULightComponent;
+class UMaterialInstanceDynamic;
 class USkyLightComponent;
 
 /**
@@ -220,6 +222,20 @@ public:
 	/** r.DefaultFeature.AutoExposure.Bias (the bias a volume without the override contributes); 1.0 when the cvar is missing. */
 	static double DefaultAutoExposureBias();
 
+	/** QA25-G: brightness scale (0..1) for lights tagged "GolmokNightLight": 1 at 0 lux, 0 at >= 6 lux sun,
+	 *  T = Clamp((6 - SunLux) / 6, 0, 1) squared in between — off in daytime, full at night. */
+	static float NightLightScale(double SunLux);
+
+	/** QA61-A: how far the lamps come on at dusk, from the sun's color alone: 0.45 at 3200 K or warmer, 0 at 4200 K or cooler. */
+	static float DuskLampScale(double SunKelvin);
+
+	/** QA30-C/QA31-B: "Glow" material parameter value for actors tagged "GolmokNightSign": 0.15 daytime .. 0.6 night,
+	 *  linear in NightScale. */
+	static float SignGlow(float NightScale);
+
+	/** Pure (QA48-B): the picture's contrast for this night scale: 1 by day, 1.25 at full night. */
+	static float NightContrast(float NightScale);
+
 	/** "overcast_morning" | "overcast_morning -> night 45%" | + " [interior: door_1]" | "(no presets)". */
 	FString Describe() const;
 
@@ -242,6 +258,9 @@ public:
 	/** Base lighting lux < NightLuxThreshold (the interpolated TARGET state: already the new value inside OnPresetChanged; OnNightChanged fires after it when this flips). */
 	UFUNCTION(BlueprintCallable, Category = "Golmok|Lighting")
 	bool IsNight() const { return bNight; }
+
+	/** QA40-B: the interior preset's exposure bias, lowered at night so a shop at night does not look like day. */
+	static double InteriorExposureBias(double PresetBias, bool bNightBase);
 
 	/** One clock step (Tick calls it; tests call it directly): Clock adds rate x DeltaSeconds, Realtime reads the local time. No-op in Fixed. */
 	void AdvanceClock(double DeltaSeconds);
@@ -351,6 +370,17 @@ private:
 	TWeakObjectPtr<APostProcessVolume> PostProcess;
 	/** WP-16a: weather lighting modifier (identity = clear, the WP-05 / WP-14a behavior). */
 	GolmokWeatherMath::Modifier WeatherModifier;
+	/** QA25-G: light components of actors tagged "GolmokNightLight" with their base intensity (collected once). */
+	TArray<TPair<TWeakObjectPtr<ULightComponent>, float>> NightLights;
+	bool bNightLightsFound = false;
+	/** QA68-A: actors tagged "GolmokNightGlow" (lamp glow panels), hidden while the lamps are off. */
+	TArray<TWeakObjectPtr<AActor>> NightGlows;
+	/** QA73-D: actors tagged "GolmokSkyDome" (overcast sky dome), shown only for the overcast preset. */
+	TArray<TWeakObjectPtr<AActor>> SkyDomes;
+	/** QA30-C: dynamic material instances of actors tagged "GolmokNightSign" (collected once). */
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> NightSigns;
+	/** QA26-E: NightScale from the last ApplyState (0 daytime .. 1 night) so other systems can read it. */
+	float NightScaleNow = 0.f;
 	// [WP-13 hook] Public subscription API; no subscriber means no behavior change.
 public:
 	FGolmokOnPresetChanged OnPresetChanged;
@@ -358,4 +388,6 @@ public:
 	// [/WP-13 hook]
 	/** WP-14a: base lighting crossed NightLuxThreshold (true = night), fired after OnPresetChanged when both change. No subscriber yet (14b emissives, audio optional). */
 	FGolmokOnNightChanged OnNightChanged;
+	/** QA26-E: night light scale (0 daytime .. 1 night) from the last ApplyState; 0 before the first apply. */
+	float GetNightLightScale() const { return NightScaleNow; }
 };

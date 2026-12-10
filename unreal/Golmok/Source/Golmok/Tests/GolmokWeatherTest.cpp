@@ -81,10 +81,10 @@ namespace GolmokWeatherTests
 		{TEXT("\"moderate\": 0.6"), TEXT("\"moderate\": 0.3"), TEXT("weather.json: rain_levels: must increase strictly (light < moderate < heavy)")},
 		{TEXT("\"modifiers\": {"), TEXT("\"modifiers\": {\"clear\": {},"), TEXT("weather.json: modifiers.clear: clear is the identity and must not be listed")},
 		{TEXT("\"lux_scale\": 0.3,"), TEXT("\"lux_scale\": 0,"), TEXT("weather.json: modifiers.overcast.lux_scale: must be a number in (0, 2]")},
-		{TEXT("\"lux_scale\": 0.12"), TEXT("\"lux_scale\": true"), TEXT("weather.json: modifiers.rain.lux_scale: must be a number in (0, 2]")},
+		{TEXT("\"lux_scale\": 0.8"), TEXT("\"lux_scale\": true"), TEXT("weather.json: modifiers.rain.lux_scale: must be a number in (0, 2]")},
 		{TEXT("\"kelvin_target\": 7200.0"), TEXT("\"kelvin_target\": 12000.5"), TEXT("weather.json: modifiers.rain.kelvin_target: must be a number in [2000, 12000]")},
 		{TEXT("\"exposure_offset\": -0.2}"), TEXT("\"exposure_offset\": -2.5}"), TEXT("weather.json: modifiers.overcast.exposure_offset: must be a number in [-2, 2]")},
-		{TEXT("\"exposure_offset\": -0.4}"), TEXT("\"exposure_offset\": -0.4, \"tint\": 1}"), TEXT("weather.json: modifiers.rain: unknown key \"tint\"")},
+		{TEXT("\"exposure_offset\": -0.3}"), TEXT("\"exposure_offset\": -0.3, \"tint\": 1}"), TEXT("weather.json: modifiers.rain: unknown key \"tint\"")},
 		{TEXT("\"sky_scale\": 0.8, "), TEXT(""), TEXT("weather.json: modifiers.rain: missing key \"sky_scale\"")},
 		{TEXT("\"wet_seconds\""), TEXT("\"Wet_seconds\""), TEXT("weather.json: surface: missing key \"wet_seconds\"")},
 		{TEXT("\"dry_seconds\": 600.0"), TEXT("\"dry_seconds\": 0"), TEXT("weather.json: surface.dry_seconds: must be a positive number")},
@@ -185,7 +185,7 @@ bool FGolmokWeatherConfigTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("transition_seconds"), Config.TransitionSeconds, 20.0);
 		TestTrue(TEXT("rain_levels 0.3 / 0.6 / 1.0"), Config.RainLight == 0.3 && Config.RainModerate == 0.6 && Config.RainHeavy == 1.0);
 		TestTrue(TEXT("overcast modifier"), SameBits(Config.Overcast, MakeModifier(0.3, 1.0, 1.4, 0.8, 6800.0, 0.5, -0.2)));
-		TestTrue(TEXT("rain modifier"), SameBits(Config.Rain, MakeModifier(0.12, 0.8, 2.0, 0.6, 7200.0, 0.7, -0.4)));
+		TestTrue(TEXT("rain modifier"), SameBits(Config.Rain, MakeModifier(0.8, 0.8, 2.0, 0.6, 7200.0, 0.7, -0.3)));
 		TestTrue(TEXT("surface 60 / 600 / 0.4 / 240 / 1200"), Config.Surface.WetSeconds == 60.0 && Config.Surface.DrySeconds == 600.0
 			&& Config.Surface.PuddleMinIntensity == 0.4 && Config.Surface.PuddleFillSeconds == 240.0 && Config.Surface.PuddleDrySeconds == 1200.0);
 		if (TestEqual(TEXT("ten schedule slots"), Config.Schedule.Num(), 10) && TestEqual(TEXT("schedule times"), Config.ScheduleTimes.Num(), 10))

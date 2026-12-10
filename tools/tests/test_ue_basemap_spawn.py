@@ -311,7 +311,9 @@ def _stub_run(mods, monkeypatch, rec, unreal, ground_hit):
     monkeypatch.setattr(mods.bm, "_open_level", lambda level: rec.calls.append(("open", level)))
     monkeypatch.setattr(mods.bm, "_remove_area_actors", lambda area: rec.calls.append(("remove", area)))
     monkeypatch.setattr(mods.bm.materials, "build_facade_material", lambda overwrite: "facade", raising=False)
-    monkeypatch.setattr(mods.bm.materials, "build_terrain_material", lambda: "terrain", raising=False)
+    monkeypatch.setattr(
+        mods.bm.materials, "build_terrain_material", lambda overwrite=False: "terrain", raising=False
+    )
     monkeypatch.setattr(mods.bm, "_import_glb", lambda path, dest: _Mesh(Path(path).name))
     monkeypatch.setattr(mods.bm, "_set_nanite", lambda mesh, on: None)
     monkeypatch.setattr(mods.bm, "_tile_texture", lambda mesh: None)

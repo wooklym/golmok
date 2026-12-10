@@ -75,7 +75,7 @@ ERROR_CASES = [
         "weather.json: modifiers.overcast.lux_scale: must be a number in (0, 2]",
     ),
     (
-        '"lux_scale": 0.12',
+        '"lux_scale": 0.8',
         '"lux_scale": true',
         "weather.json: modifiers.rain.lux_scale: must be a number in (0, 2]",
     ),
@@ -90,8 +90,8 @@ ERROR_CASES = [
         "weather.json: modifiers.overcast.exposure_offset: must be a number in [-2, 2]",
     ),
     (
-        '"exposure_offset": -0.4}',
-        '"exposure_offset": -0.4, "tint": 1}',
+        '"exposure_offset": -0.3}',
+        '"exposure_offset": -0.3, "tint": 1}',
         'weather.json: modifiers.rain: unknown key "tint"',
     ),
     ('"sky_scale": 0.8, ', "", 'weather.json: modifiers.rain: missing key "sky_scale"'),
@@ -177,7 +177,7 @@ def test_repo_weather_json_is_valid_with_design_values():
     assert c.transition_seconds == 20.0
     assert (c.rain_light, c.rain_moderate, c.rain_heavy) == (0.3, 0.6, 1.0)
     assert c.overcast == wp.Modifier(0.3, 1.0, 1.4, 0.8, 6800.0, 0.5, -0.2)
-    assert c.rain == wp.Modifier(0.12, 0.8, 2.0, 0.6, 7200.0, 0.7, -0.4)
+    assert c.rain == wp.Modifier(0.8, 0.8, 2.0, 0.6, 7200.0, 0.7, -0.3)
     assert c.surface == wp.SurfaceParams(60.0, 600.0, 0.4, 240.0, 1200.0)
     assert [(s.minutes, s.state, s.intensity) for s in c.schedule] == [
         (0.0, "rain", 0.3),
