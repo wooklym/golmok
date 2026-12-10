@@ -855,14 +855,13 @@ def shutter(eas, at, lx, yaw, folder):
     alu = asset(f"{MAT}/MI_Kit_Alu") or asset(f"{MAT}/MI_Kit_Base_grey")
     dark = asset(f"{MAT}/MI_Kit_Core")
     parts = [
+        # QA67-C: the corrugated texture replaces the 13 dark slats
         ("ShutterPanel", 0.0, 5.0, 109.0, 110.0, 4.0, 218.0, asset(f"{MAT}/MI_Kit_Shutter") or alu),
         ("ShutterRailL", -57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
         ("ShutterRailR", 57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
         ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, asset(f"{MAT}/MI_Kit_ShutterBox") or alu),
         ("ShutterFoot", 0.0, 7.5, 5.0, 110.0, 3.0, 8.0, dark),
     ]
-    for k in range(13):
-        parts.append((f"ShutterSlat{k}", 0.0, 7.4, 20.0 + 15.0 * k, 110.0, 1.0, 2.0, dark))
     for name, dx, ly, z, w, d, h, mat in parts:
         x, y = at(lx + dx, ly)
         actor = eas.spawn_actor_from_class(
