@@ -44,7 +44,7 @@ WP04_PRESETS = {
     "golden_evening": dict(pitch=-16.0, yaw=250.0, lux=4.0, kelvin=3000.0, sky=0.6, fog=0.012,
                            fog_height_falloff=0.2, volumetric=True, exposure_bias=-0.2),
     # QA24-D: 밤하늘 빛을 줄임; QA46-A: 다시 절반
-    "night": dict(pitch=15.0, yaw=0.0, lux=0.0, kelvin=4000.0, sky=0.035,
+    "night": dict(pitch=15.0, yaw=0.0, lux=0.0, kelvin=4000.0, sky=0.07,
                   fog=0.03,
                   fog_height_falloff=0.2, volumetric=True, exposure_bias=-2.0),  # QA47-A->-2.4 QA54-C->-2.0
 }  # fmt: skip
