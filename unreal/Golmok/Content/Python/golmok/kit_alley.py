@@ -394,7 +394,7 @@ SIGN_GLOW = 0.15  # QA19/QA20-H: a lit name board, dimmed so the letters still r
 # QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor; QA32-D: 7 was invisible
 # QA33-A: a spot below the board, aimed down, so the board itself is not lit
 SIGN_SPILL_CANDELA = 420.0  # QA56-C: 160 -> 420
-SIGN_WASH_CANDELA = 180.0  # QA59-B: the sign's own color on the wall and the lane around it
+SIGN_WASH_CANDELA = 260.0  # QA59-B: the sign's own color on the wall and the lane around it
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
@@ -1008,16 +1008,23 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         glow.set_actor_label(f"Sign_Glow_{count['signs']:03d}")
         glow.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])
         # QA59-B: wash the wall and the lane right around the board in the sign's own color
-        wx, wy = at(centre, 85.0)
+        wx, wy = at(centre, 40.0)
+        ox, oy = at(centre, 140.0)
+        out_yaw = math.degrees(math.atan2(oy - wy, ox - wx))
         wash = eas.spawn_actor_from_class(
-            unreal.PointLight, unreal.Vector(wx, wy, 318.0), unreal.Rotator()
+            unreal.RectLight, unreal.Vector(wx, wy, 288.0),
+            unreal.Rotator(roll=0.0, pitch=-50.0, yaw=out_yaw),
         )
-        wc = wash.point_light_component
+        wc = wash.rect_light_component
         wc.set_mobility(unreal.ComponentMobility.MOVABLE)
         wc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
         wc.set_intensity(SIGN_WASH_CANDELA)
         wc.set_light_color(unreal.LinearColor(0.15 + 0.85 * r, 0.15 + 0.85 * g, 0.15 + 0.85 * b, 1.0))
-        wc.set_attenuation_radius(480.0)
+        wc.set_source_width(width)
+        wc.set_source_height(24.0)
+        wc.set_barn_door_angle(55.0)
+        wc.set_barn_door_length(30.0)
+        wc.set_attenuation_radius(420.0)
         wc.set_cast_shadows(False)
         wash.set_folder_path(folder)
         wash.set_actor_label(f"Sign_Wash_{count['signs']:03d}")
