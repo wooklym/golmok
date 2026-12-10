@@ -16,7 +16,7 @@ TEX_DIR = "/Game/Golmok/Textures"
 SRC_DIR = "Golmok/Textures/src"  # under Content
 NAMES = (
     "asphalt", "brick", "plaster", "concrete", "tiles", "wood", "paving",
-    "walltile", "painted", "stained"
+    "walltile", "painted", "stained", "corrugated"
 )
 # Mean linear base colour of each texture: the shaders divide by it, so a texture only adds detail around 1.0
 # and the tint (building colour, orthophoto) keeps its brightness.
@@ -31,6 +31,7 @@ MEAN = {
     "walltile": (0.943, 0.942, 0.941),
     "painted": (0.515, 0.519, 0.496),
     "stained": (0.107, 0.096, 0.085),
+    "corrugated": (0.322, 0.329, 0.342),
 }
 # Real size of one texture repeat in metres (u, v), estimated from the pattern (17 brick courses, 6 tiles, 16 paving courses, 8 wall tiles).
 TILE_M = {
@@ -44,6 +45,7 @@ TILE_M = {
     "walltile": (1.2, 1.2),
     "painted": (3.0, 1.5),
     "stained": (2.5, 2.5),
+    "corrugated": (1.6, 1.6),  # QA66-A: 20 ribs per repeat, 8 cm a rib
 }
 FALLBACK_COLOR = "/Engine/EngineResources/DefaultTexture.DefaultTexture"
 FALLBACK_NR = "/Engine/EngineResources/Gray.Gray"  # flat normal (0.5, 0.5), roughness 0.5
