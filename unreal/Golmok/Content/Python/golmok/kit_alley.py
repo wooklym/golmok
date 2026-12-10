@@ -393,7 +393,7 @@ def instance(name, parent, tint=None, scalars=None, vectors=None):
 SIGN_GLOW = 0.15  # QA19/QA20-H: a lit name board, dimmed so the letters still read after dark
 # QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor; QA32-D: 7 was invisible
 # QA33-A: a spot below the board, aimed down, so the board itself is not lit
-SIGN_SPILL_CANDELA = 420.0  # QA56-C: 160 -> 420
+SIGN_SPILL_CANDELA = 120.0  # QA64-A: 420 burned the shutter box under the sign
 SIGN_WASH_CANDELA = 260.0  # QA59-B: the sign's own color on the wall and the lane around it
 ROOM_NIGHT_CANDELA = 14.0  # QA62-A: the shop-window rooms glow at night
 SIGN_HLSL = """
@@ -1005,7 +1005,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         board.set_folder_path(folder)
         board.set_actor_label(f"Sign_{count['signs']:03d}")
         board.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightSign")])
-        lx, ly = at(centre, 45.0)  # a spot under the board in the sign's own color, aimed straight down
+        lx, ly = at(centre, 90.0)  # a spot under the board in the sign's own color, aimed straight down
         glow = eas.spawn_actor_from_class(
             unreal.SpotLight, unreal.Vector(lx, ly, 255.0), unreal.Rotator(0.0, -90.0, 0.0)
         )
@@ -1016,8 +1016,8 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         r, g, b = SIGN_BG[bg_i]  # keep the light visible even on a dark background
         gc.set_light_color(unreal.LinearColor(0.15 + 0.85 * r, 0.15 + 0.85 * g, 0.15 + 0.85 * b, 1.0))
         gc.set_attenuation_radius(650.0)
-        gc.set_editor_property("outer_cone_angle", 62.0)
-        gc.set_editor_property("inner_cone_angle", 30.0)
+        gc.set_editor_property("outer_cone_angle", 45.0)
+        gc.set_editor_property("inner_cone_angle", 20.0)
         gc.set_cast_shadows(False)
         glow.set_folder_path(folder)
         glow.set_actor_label(f"Sign_Glow_{count['signs']:03d}")
