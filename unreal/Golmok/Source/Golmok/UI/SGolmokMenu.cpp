@@ -375,11 +375,11 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 			.ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.68f, 1.f))
 			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
 	];
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	SoundBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeSliderRow(TEXT("음량"), 0.f, 1.f, InitialVolume, OnVolumeChanged)
 	];
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	ControlBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeSliderRow(TEXT("시점 감도"), 0.3f, 2.f, InArgs._InitialSensitivity, OnSensitivityChanged)
 	];
@@ -407,7 +407,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	];
 	// QA52-C: invert looking up and down (console variable; saved by UGolmokMenuSubsystem::bInvertY).
 	auto FindInvertYCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.InvertY")); };
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	ControlBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([FindInvertYCVar]()
@@ -447,7 +447,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	];
 	// QA22-C: camera auto-follow on/off, wired to the console variable only (saved by UGolmokMenuSubsystem::bCameraAutoFollow).
 	auto FindAutoFollowCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")); };
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	ControlBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([FindAutoFollowCVar]()
