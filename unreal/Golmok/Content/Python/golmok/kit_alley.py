@@ -517,6 +517,12 @@ def prepare_assets():
         unreal.MaterialEditingLibrary.recompile_material(parent)
         unreal.EditorAssetLibrary.save_loaded_asset(parent)
         instance(f"MI_Kit_Base_{k}", parent, vectors={"Color": colour})
+    # QA66-B: the shutters wear corrugated steel
+    parent = cc0_textures.surface_material("corrugated")
+    parent.set_editor_property("used_with_nanite", True)
+    unreal.MaterialEditingLibrary.recompile_material(parent)
+    unreal.EditorAssetLibrary.save_loaded_asset(parent)
+    instance("MI_Kit_Shutter", parent, vectors={"Color": (0.6, 0.62, 0.64)})
     room_wall_parent(rebuild=True)
     parent = sign_parent()
     if parent:
@@ -849,7 +855,7 @@ def shutter(eas, at, lx, yaw, folder):
     alu = asset(f"{MAT}/MI_Kit_Alu") or asset(f"{MAT}/MI_Kit_Base_grey")
     dark = asset(f"{MAT}/MI_Kit_Core")
     parts = [
-        ("ShutterPanel", 0.0, 5.0, 109.0, 110.0, 4.0, 218.0, alu),
+        ("ShutterPanel", 0.0, 5.0, 109.0, 110.0, 4.0, 218.0, asset(f"{MAT}/MI_Kit_Shutter") or alu),
         ("ShutterRailL", -57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
         ("ShutterRailR", 57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
         ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, asset(f"{MAT}/MI_Kit_ShutterBox") or alu),
