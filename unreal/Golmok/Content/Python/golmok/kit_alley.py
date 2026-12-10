@@ -522,7 +522,8 @@ def prepare_assets():
     parent.set_editor_property("used_with_nanite", True)
     unreal.MaterialEditingLibrary.recompile_material(parent)
     unreal.EditorAssetLibrary.save_loaded_asset(parent)
-    instance("MI_Kit_Shutter", parent, vectors={"Color": (0.6, 0.62, 0.64)})
+    instance("MI_Kit_Shutter", parent, vectors={"Color": (0.42, 0.44, 0.46)},
+             scalars={"Metallic": 0.8})  # QA68-D
     room_wall_parent(rebuild=True)
     parent = sign_parent()
     if parent:
