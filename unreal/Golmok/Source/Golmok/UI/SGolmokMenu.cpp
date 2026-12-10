@@ -334,6 +334,14 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 			MakeTab(TEXT("조작"), 2)
 		]
 	];
+	// QA71-D: how to step the tabs
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 4.f)
+	[
+		SNew(STextBlock)
+			.Text(FText::FromString(TEXT("탭 넘기기  Q / E  ·  패드 LB / RB")))
+			.ColorAndOpacity(FLinearColor(0.6f, 0.6f, 0.58f, 1.f))
+			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
+	];
 	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center)
 	[
 		SNew(SBox)
