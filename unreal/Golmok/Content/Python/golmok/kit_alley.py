@@ -717,6 +717,8 @@ STYLES = {
               "upper": ["Metal_Window_Half", "Metal_FullWindow", "Metal_Window_Half", "Metal_Plain_3"],
               "cornice": "Cornice_Metal", "side": "Metal_Plain_3"},
 }
+# QA55-B: the plain ground-floor wall piece a glass door stands in front of, per style
+GROUND_WALL = {"brick": "Trim_FirstFloor_Wall", "pale": "Trim_Plain_3", "metal": "Metal_FirstFloor_Wall"}
 count = {"n": 0, "lights": 0, "signs": 0, "rooms": 0}
 sign_rows = []
 cache = {}
@@ -841,13 +843,14 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         lx = step * (m + 0.5)
         x, y = at(lx, 0.0)
         if ground:
-            piece = st["door"] if m == door else rng.choice(st["ground"])
+            piece = GROUND_WALL[style] if m == door else rng.choice(st["ground"])
             is_window = "Window" in piece
             put(eas, piece, x, y, 0.0, yaw, folder, sx, open_over if is_window else over)
             windows.append(is_window)
         if ground and m == door:
-            dx, dy = at(lx + 50.0 * sx, -10.0)
-            put(eas, rng.choice(["Door_2", "Door_3"]) if style == "metal" else "Door_1", dx, dy, 0.0, yaw, folder, sx, over)
+            if style == "metal":
+                rng.choice(["Door_2", "Door_3"])  # QA55-B: keeps the dice order of the old door pick
+            glass_door(eas, at, lx, yaw, folder)
             lx2, ly2 = at(lx, 60.0)  # a warm light over the door
             # QA25-F: 문등을 아래로만 비추는 스폿으로 바꾼다 (위 간판이 타지 않게)
             lamp = eas.spawn_actor_from_class(
