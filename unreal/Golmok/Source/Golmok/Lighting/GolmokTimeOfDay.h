@@ -226,6 +226,9 @@ public:
 	 *  T = Clamp((6 - SunLux) / 6, 0, 1) squared in between — off in daytime, full at night. */
 	static float NightLightScale(double SunLux);
 
+	/** QA61-A: how far the lamps come on at dusk, from the sun's color alone: 0.3 at 3200 K or warmer, 0 at 4200 K or cooler. */
+	static float DuskLampScale(double SunKelvin);
+
 	/** QA30-C/QA31-B: "Glow" material parameter value for actors tagged "GolmokNightSign": 0.15 daytime .. 0.6 night,
 	 *  linear in NightScale. */
 	static float SignGlow(float NightScale);

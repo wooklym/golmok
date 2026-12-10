@@ -1172,6 +1172,13 @@ float AGolmokTimeOfDay::NightLightScale(double SunLux)
 	return static_cast<float>(T * T);
 }
 
+float AGolmokTimeOfDay::DuskLampScale(double SunKelvin)
+{
+	// QA61-A: warm dusk light alone brings the lamps to 30% — 0.3 at 3200 K or warmer, 0 at 4200 K or cooler.
+	const double T = FMath::Clamp((4200.0 - SunKelvin) / 1000.0, 0.0, 1.0);
+	return static_cast<float>(0.3 * T);
+}
+
 float AGolmokTimeOfDay::SignGlow(float NightScale)
 {
 	// QA31-B: night max lowered 1.5 -> 0.6 — pale sign backgrounds (sky blue, cream) blew out to white.
@@ -1279,12 +1286,14 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		}
 	}
 	const float NightScale = NightLightScale(S.Lux);
+	const float LampScale = FMath::Max(NightScale, S.Lux > 0.0 ? DuskLampScale(S.Kelvin) : 0.f); // QA61-A
 	NightScaleNow = NightScale; // QA26-E: exposed through GetNightLightScale() for the player's body light
 	for (const TPair<TWeakObjectPtr<ULightComponent>, float>& Pair : NightLights)
 	{
 		if (ULightComponent* Light = Pair.Key.Get())
 		{
-			Light->SetIntensity(Pair.Value * NightScale);
+			const bool bSignLight = Light->GetOwner() && Light->GetOwner()->ActorHasTag(TEXT("GolmokSignLight"));
+			Light->SetIntensity(Pair.Value * (bSignLight ? NightScale : LampScale));
 		}
 	}
 	// QA30-C: signs glow with the night (a dim floor by day so they still read as signs).
@@ -1292,7 +1301,7 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 	{
 		if (Mid)
 		{
-			Mid->SetScalarParameterValue(TEXT("Glow"), SignGlow(NightScale));
+			Mid->SetScalarParameterValue(TEXT("Glow"), SignGlow(LampScale));
 		}
 	}
 }
