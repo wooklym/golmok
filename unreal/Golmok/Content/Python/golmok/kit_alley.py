@@ -821,7 +821,7 @@ def glass_door(eas, at, lx, yaw, folder):
         ("DoorSplit", 0.0, 8.0, 105.0, 5.0, 3.0, 200.0, frame),
         ("DoorPullL", -9.0, 10.5, 105.0, 2.5, 2.5, 34.0, frame),
         ("DoorPullR", 9.0, 10.5, 105.0, 2.5, 2.5, 34.0, frame),
-        ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, frame),
+        ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, asset(f"{MAT}/MI_Kit_ShutterBox") or frame),
     ]
     for name, dx, ly, z, w, d, h, mat in parts:
         x, y = at(lx + dx, ly)
@@ -852,7 +852,7 @@ def shutter(eas, at, lx, yaw, folder):
         ("ShutterPanel", 0.0, 5.0, 109.0, 110.0, 4.0, 218.0, alu),
         ("ShutterRailL", -57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
         ("ShutterRailR", 57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
-        ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, alu),
+        ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, asset(f"{MAT}/MI_Kit_ShutterBox") or alu),
         ("ShutterFoot", 0.0, 7.5, 5.0, 110.0, 3.0, 8.0, dark),
     ]
     for k in range(13):
@@ -1118,6 +1118,7 @@ def build_level(level=LEVEL):
 
     instance("MI_Kit_Core", asset(f"{MAT}/M_Kit_Trim"), (0.012, 0.012, 0.014))
     instance("MI_Kit_Alu", metal_parent(), (0.55, 0.57, 0.6))  # QA56-A, QA57-A: a real metal parent
+    instance("MI_Kit_ShutterBox", asset(f"{MAT}/M_Kit_Trim"), (0.3, 0.31, 0.33))  # QA64-B: matt, not metal
     basemap_import._open_level(level)
     count.update(n=0, lights=0, signs=0, rooms=0)
     del sign_rows[:]
