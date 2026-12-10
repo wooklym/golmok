@@ -773,6 +773,37 @@ def flat_band(eas, x, y, z, yaw, folder, width):
     return actor
 
 
+def glass_door(eas, at, lx, yaw, folder):
+    """QA55-A: an aluminium-framed glass double door on the facade, in place of the arched wooden door.
+    at(lx, ly) turns facade-local cm into world x, y; lx is the door module's centre. Returns the part count."""
+    frame = asset(f"{MAT}/MI_Kit_Frame_white")
+    glass = asset(f"{MAT}/M_Kit_Glass")
+    parts = [
+        ("DoorFrame", 0.0, 4.0, 108.0, 104.0, 8.0, 216.0, frame),
+        ("DoorGlass", 0.0, 7.0, 105.0, 90.0, 4.0, 198.0, glass),
+        ("DoorSplit", 0.0, 9.5, 105.0, 4.0, 2.0, 198.0, frame),
+        ("DoorBar", 0.0, 9.5, 100.0, 90.0, 2.0, 6.0, frame),
+    ]
+    for name, dx, ly, z, w, d, h, mat in parts:
+        x, y = at(lx + dx, ly)
+        actor = eas.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(x, y, z),
+            unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw),
+        )
+        comp = actor.static_mesh_component
+        comp.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        actor.set_actor_scale3d(unreal.Vector(w / 100.0, d / 100.0, h / 100.0))
+        if mat:
+            comp.set_material(0, mat)
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        actor.set_folder_path(folder)
+        actor.set_actor_label(f"{name}_{count['n']:04d}")
+        actor.set_editor_property("tags", [unreal.Name(TAG)])
+        count["n"] += 1
+    return len(parts)
+
+
 def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None, ground=True, z0=0.0):
     """A building whose facade starts at (ox, oy) and runs `modules` pieces of 200 * sx cm along the local +X of yaw;
     the front is local +Y.  Returns its number of floors.  ground=False leaves the ground floor out (the upper
