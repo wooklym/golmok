@@ -1017,7 +1017,16 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
             lamp.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])  # QA25-F: 밤 꼬리표
             count["lights"] += 1
         for f in range(1, floors):
-            put(eas, rng.choice(st["upper"]), x, y, z0 + 300.0 * f, yaw, folder, sx, over)
+            upper = rng.choice(st["upper"])
+            put(eas, upper, x, y, z0 + 300.0 * f, yaw, folder, sx, over)
+            # QA74-C: a window guard on about half of the single windows of
+            # the first upper floor (own rng: the layout dice stay)
+            if (
+                f == 1
+                and "Single" in upper
+                and random.Random(f"bars-{label}-{ox:.0f}-{oy:.0f}-{m}").random() < 0.5
+            ):
+                window_bars(eas, at, lx, z0 + 300.0 * f, yaw, folder)
         flat_band(eas, x, y, z0 + 300.0 * floors, yaw, folder, step)  # QA54-B: was the cornice piece
     if ground:  # a concrete gutter strip along the foot of the front, and a drain grate at one end
         gx, gy = at(step * modules / 2.0, 17.0)
