@@ -315,7 +315,7 @@ void UGolmokFeelComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 			BackSeconds = 0.f;
 		}
 		// QA31-A: all three 30-round evaluators wanted the front sooner — wait 0.8 s, turn at 120 deg/s (BackFollowStep's 2.5f stays for the tests).
-		if (BackSeconds >= 0.8f)
+		if (BackSeconds >= 0.4f) // QA69-D: 0.8 felt late; the turn rate stays 120
 		{
 			bBackFollowing = true;
 		}
