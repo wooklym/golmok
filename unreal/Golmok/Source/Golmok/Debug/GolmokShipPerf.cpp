@@ -43,7 +43,7 @@ void UGolmokShipPerfSubsystem::Tick(float DeltaTime)
 		bPresetApplied = true;
 		for (TActorIterator<AGolmokTimeOfDay> It(GetWorld()); It; ++It)
 		{
-			It->ApplyPreset(FName(*WantPreset), true);
+			bPresetOk = It->ApplyPreset(FName(*WantPreset), true) || bPresetOk;
 		}
 	}
 	if (Elapsed <= 5.f)
@@ -115,11 +115,12 @@ void UGolmokShipPerfSubsystem::Tick(float DeltaTime)
 		const bool bMenuOpenAtEnd = MenuAtEnd && MenuAtEnd->IsMenuOpen();
 
 		const FString Json = FString::Printf(
-			TEXT("{\"preset\": \"%s\", \"seconds\": %.1f, \"frames\": %d, \"avg_fps\": %.1f, \"low1_fps\": %.1f, ")
+			TEXT("{\"preset\": \"%s\", \"preset_applied\": %s, \"seconds\": %.1f, \"frames\": %d, \"avg_fps\": %.1f, \"low1_fps\": %.1f, ")
 			TEXT("\"max_ms\": %.1f, \"walk\": %s, \"menu_closed\": %s, \"menu_open_at_end\": %s, ")
 			TEXT("\"moved_cm\": %.0f, \"spike_over_25ms\": %d, \"spike_mean_gap_s\": %.2f, ")
 			TEXT("\"spikes\": [%s]}"),
 			*WantPreset,
+			bPresetOk ? TEXT("true") : TEXT("false"),
 			WantSeconds,
 			Frames.Num(),
 			AvgFps,

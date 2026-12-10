@@ -51,4 +51,5 @@ private:
 	bool bParsed = false;
 	FString WantPreset; // QA67-A: -GolmokPerfPreset=<name>
 	bool bPresetApplied = false;
+	bool bPresetOk = false; // QA68-F: ApplyPreset returned true
 };
