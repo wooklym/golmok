@@ -1283,6 +1283,7 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 				// QA73-D: the overcast sky dome is only collected here; its visibility follows the preset below.
 				if (Actor->ActorHasTag(TEXT("GolmokSkyDome")))
 				{
+					Actor->SetActorEnableCollision(false); // QA73-H: the dome must never block the player or traces
 					SkyDomes.Add(Actor);
 					continue;
 				}
