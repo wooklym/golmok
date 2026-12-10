@@ -6,7 +6,7 @@
   "modifiers": {
     "overcast": {"lux_scale": 0.3, "sky_scale": 1.0, "fog_scale": 1.4, "fog_height_falloff_scale": 0.8,
                  "kelvin_target": 6800.0, "kelvin_weight": 0.5, "exposure_offset": -0.2},
-    "rain":     {"lux_scale": 0.25, "sky_scale": 0.8, "fog_scale": 2.0, "fog_height_falloff_scale": 0.6,
+    "rain":     {"lux_scale": 0.5, "sky_scale": 0.8, "fog_scale": 2.0, "fog_height_falloff_scale": 0.6,
                  "kelvin_target": 7200.0, "kelvin_weight": 0.7, "exposure_offset": -0.3}
   },
   "surface": {"wet_seconds": 60.0, "dry_seconds": 600.0, "puddle_min_intensity": 0.4,
