@@ -953,10 +953,11 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
                 shutter(eas, at, lx, yaw, folder)
             else:
                 glass_door(eas, at, lx, yaw, folder)
-            lx2, ly2 = at(lx, 60.0)  # a warm light over the door
+            door_lamp(eas, at, lx, yaw, folder)
+            lx2, ly2 = at(lx, 23.0)  # QA65-B: right under the lamp on the shutter box
             # QA25-F: 문등을 아래로만 비추는 스폿으로 바꾼다 (위 간판이 타지 않게)
             lamp = eas.spawn_actor_from_class(
-                unreal.SpotLight, unreal.Vector(lx2, ly2, 265.0), unreal.Rotator(0.0, -90.0, 0.0)
+                unreal.SpotLight, unreal.Vector(lx2, ly2, 219.0), unreal.Rotator(0.0, -90.0, 0.0)
             )
             lc = lamp.spot_light_component
             lc.set_mobility(unreal.ComponentMobility.MOVABLE)
