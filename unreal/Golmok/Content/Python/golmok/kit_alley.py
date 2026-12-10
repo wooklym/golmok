@@ -812,6 +812,40 @@ def glass_door(eas, at, lx, yaw, folder):
     return len(parts)
 
 
+def shutter(eas, at, lx, yaw, folder):
+    """QA56-B: a rolled-down steel shutter over a shop door, with its box on top.
+    at(lx, ly) turns facade-local cm into world x, y; lx is the door module's centre. Returns the part count."""
+    alu = asset(f"{MAT}/MI_Kit_Alu") or asset(f"{MAT}/MI_Kit_Base_grey")
+    dark = asset(f"{MAT}/MI_Kit_Core")
+    parts = [
+        ("ShutterPanel", 0.0, 5.0, 109.0, 110.0, 4.0, 218.0, alu),
+        ("ShutterRailL", -57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
+        ("ShutterRailR", 57.0, 6.0, 109.0, 5.0, 8.0, 218.0, alu),
+        ("ShutterBox", 0.0, 10.0, 233.0, 124.0, 20.0, 30.0, alu),
+        ("ShutterFoot", 0.0, 7.5, 5.0, 110.0, 3.0, 8.0, dark),
+    ]
+    for k in range(13):
+        parts.append((f"ShutterSlat{k}", 0.0, 7.4, 20.0 + 15.0 * k, 110.0, 1.0, 2.0, dark))
+    for name, dx, ly, z, w, d, h, mat in parts:
+        x, y = at(lx + dx, ly)
+        actor = eas.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(x, y, z),
+            unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw),
+        )
+        comp = actor.static_mesh_component
+        comp.set_static_mesh(asset("/Engine/BasicShapes/Cube"))
+        actor.set_actor_scale3d(unreal.Vector(w / 100.0, d / 100.0, h / 100.0))
+        if mat:
+            comp.set_material(0, mat)
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        actor.set_folder_path(folder)
+        actor.set_actor_label(f"{name}_{count['n']:04d}")
+        actor.set_editor_property("tags", [unreal.Name(TAG)])
+        count["n"] += 1
+    return len(parts)
+
+
 def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None, ground=True, z0=0.0):
     """A building whose facade starts at (ox, oy) and runs `modules` pieces of 200 * sx cm along the local +X of yaw;
     the front is local +Y.  Returns its number of floors.  ground=False leaves the ground floor out (the upper
