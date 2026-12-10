@@ -12,7 +12,7 @@ from . import materials
 RAIN_NAME = "M_GolmokRainScreen"
 RAIN_PATH = f"{materials.MATERIAL_DIR}/{RAIN_NAME}"
 STREAK_COLUMNS = 220.0  # streak columns across the screen
-STREAK_GAIN = 0.10  # added brightness of a streak at full rain
+STREAK_GAIN = 0.16  # added brightness of a streak at full rain
 HAZE_SHARE = 0.14  # share of grey haze mixed in at full rain
 
 RAIN_HLSL = r"""
@@ -24,9 +24,9 @@ float2 c = floor(g);
 float h = frac(sin(dot(c, float2(12.9898, 78.233))) * 43758.5453);
 float f = frac(g.y);
 float across = 1.0 - abs(frac(g.x) - 0.5) * 2.0;
-float streak = step(1.0 - 0.09 * rain, h) * smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.55, 1.0, f)) * across;
+float streak = step(1.0 - 0.16 * rain, h) * smoothstep(0.0, 0.15, f) * (1.0 - smoothstep(0.55, 1.0, f)) * across;
 float3 scene = lerp(Scene.rgb, float3(0.55, 0.58, 0.62), 0.14 * rain);
-return scene + streak * 0.10 * rain;
+return scene + streak * 0.16 * rain;
 """
 
 
