@@ -81,6 +81,9 @@ def ensure():
     comp.set_static_mesh(unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Sphere"))
     comp.set_material(0, material(tex))
     comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    # QA73-G: set_collision_enabled alone did not stick; the player start snapped to the top of the dome.
+    comp.set_collision_profile_name("NoCollision")
+    actor.set_actor_enable_collision(False)
     comp.set_editor_property("cast_shadow", False)
     # The default sphere mesh is 100 cm in diameter, so the scale factor equals the diameter in meters.
     actor.set_actor_scale3d(unreal.Vector(RADIUS_M * 2.0, RADIUS_M * 2.0, RADIUS_M * 2.0))
