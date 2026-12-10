@@ -1006,7 +1006,8 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         gc.set_cast_shadows(False)
         glow.set_folder_path(folder)
         glow.set_actor_label(f"Sign_Glow_{count['signs']:03d}")
-        glow.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])
+        sign_tags = [unreal.Name(TAG), unreal.Name("GolmokNightLight"), unreal.Name("GolmokSignLight")]
+        glow.set_editor_property("tags", sign_tags)
         # QA59-B: wash the wall and the lane right around the board in the sign's own color
         wx, wy = at(centre, 40.0)
         wash_ox, wash_oy = at(centre, 140.0)
@@ -1028,7 +1029,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         wc.set_cast_shadows(False)
         wash.set_folder_path(folder)
         wash.set_actor_label(f"Sign_Wash_{count['signs']:03d}")
-        wash.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])
+        wash.set_editor_property("tags", sign_tags)
         count["signs"] += 1
     m = 0
     while m < len(windows):  # one room behind every run of shop windows
