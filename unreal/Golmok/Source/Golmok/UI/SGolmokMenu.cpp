@@ -304,7 +304,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 			.ContentPadding(FMargin(18.f, 6.f))
 			.ButtonColorAndOpacity_Lambda([this, Index]()
 				{
-					return FSlateColor(SettingsTab == Index ? FLinearColor(0.32f, 0.34f, 0.4f, 1.f) : FLinearColor(0.16f, 0.17f, 0.2f, 1.f));
+					return FSlateColor(SettingsTab == Index ? FLinearColor(0.55f, 0.42f, 0.18f, 1.f) : FLinearColor(0.12f, 0.13f, 0.15f, 1.f)); // QA71-B: amber = the chosen tab
 				})
 			.OnClicked_Lambda([this, Index]()
 				{
@@ -566,6 +566,23 @@ FReply SGolmokMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKe
 		else
 		{
 			OnResume.ExecuteIfBound();
+		}
+		return FReply::Handled();
+	}
+	// QA71-C: Q/E and LB/RB step through the settings tabs
+	if (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder)
+	{
+		if (bShowSettings)
+		{
+			SettingsTab = (SettingsTab + 2) % 3;
+		}
+		return FReply::Handled();
+	}
+	if (Key == EKeys::E || Key == EKeys::Gamepad_RightShoulder)
+	{
+		if (bShowSettings)
+		{
+			SettingsTab = (SettingsTab + 1) % 3;
 		}
 		return FReply::Handled();
 	}
