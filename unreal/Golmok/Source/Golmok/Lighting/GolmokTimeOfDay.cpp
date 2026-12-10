@@ -1280,6 +1280,12 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 					NightGlows.Add(Actor);
 					continue;
 				}
+				// QA73-D: the overcast sky dome is only collected here; its visibility follows the preset below.
+				if (Actor->ActorHasTag(TEXT("GolmokSkyDome")))
+				{
+					SkyDomes.Add(Actor);
+					continue;
+				}
 				if (!Actor->ActorHasTag(TEXT("GolmokNightLight")))
 				{
 					continue;
