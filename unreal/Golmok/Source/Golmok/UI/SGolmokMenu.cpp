@@ -293,6 +293,80 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	// QA58-A: the settings rows live in their own box, folded away in the pause menu until asked for.
 	bShowSettings = Mode == EGolmokMenuMode::Title;
 	TSharedRef<SVerticalBox> SettingsBox = SNew(SVerticalBox);
+	// QA70-B: settings in three tabs (screen, sound, controls)
+	TSharedRef<SVerticalBox> ScreenBox = SNew(SVerticalBox);
+	TSharedRef<SVerticalBox> SoundBox = SNew(SVerticalBox);
+	TSharedRef<SVerticalBox> ControlBox = SNew(SVerticalBox);
+	auto MakeTab = [this](const TCHAR* Label, const int32 Index) -> TSharedRef<SWidget>
+	{
+		const FString TabLabel(Label);
+		return SNew(SButton)
+			.ContentPadding(FMargin(18.f, 6.f))
+			.ButtonColorAndOpacity_Lambda([this, Index]()
+				{
+					return FSlateColor(SettingsTab == Index ? FLinearColor(0.32f, 0.34f, 0.4f, 1.f) : FLinearColor(0.16f, 0.17f, 0.2f, 1.f));
+				})
+			.OnClicked_Lambda([this, Index]()
+				{
+					SettingsTab = Index;
+					return FReply::Handled();
+				})
+			[
+				SNew(STextBlock)
+					.Text(FText::FromString(TabLabel))
+					.ColorAndOpacity(FLinearColor(0.95f, 0.95f, 0.92f, 1.f))
+					.Font(FCoreStyle::GetDefaultFontStyle("Regular", 16))
+			];
+	};
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f, 0.f, 6.f)
+	[
+		SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth().Padding(3.f)
+		[
+			MakeTab(TEXT("화면"), 0)
+		]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(3.f)
+		[
+			MakeTab(TEXT("소리"), 1)
+		]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(3.f)
+		[
+			MakeTab(TEXT("조작"), 2)
+		]
+	];
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center)
+	[
+		SNew(SBox)
+			.Visibility_Lambda([this]()
+				{
+					return SettingsTab == 0 ? EVisibility::Visible : EVisibility::Collapsed;
+				})
+		[
+			ScreenBox
+		]
+	];
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center)
+	[
+		SNew(SBox)
+			.Visibility_Lambda([this]()
+				{
+					return SettingsTab == 1 ? EVisibility::Visible : EVisibility::Collapsed;
+				})
+		[
+			SoundBox
+		]
+	];
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center)
+	[
+		SNew(SBox)
+			.Visibility_Lambda([this]()
+				{
+					return SettingsTab == 2 ? EVisibility::Visible : EVisibility::Collapsed;
+				})
+		[
+			ControlBox
+		]
+	];
 	// QA2-G, QA7-D: settings — volume, look sensitivity, picture quality, fullscreen.
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 20.f, 0.f, 4.f)
 	[

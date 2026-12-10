@@ -73,6 +73,7 @@ private:
 	// QA20: the credits take the place of the control hints while shown
 	bool bShowCredits = false;
 	bool bShowSettings = true; // QA58-A: the settings rows fold away in the pause menu
+	int32 SettingsTab = 0; // QA70-B: 0 = 화면, 1 = 소리, 2 = 조작
 	FText HintOrCredits() const;
 	/** QA21-C: the credits button names what it will show next, not both at once. */
 	FText CreditsButtonText() const;
