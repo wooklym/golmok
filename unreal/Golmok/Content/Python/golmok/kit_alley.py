@@ -393,7 +393,7 @@ def instance(name, parent, tint=None, scalars=None, vectors=None):
 SIGN_GLOW = 0.15  # QA19/QA20-H: a lit name board, dimmed so the letters still read after dark
 # QA32-A: a sign's spill lamp, colored to its board, lighting wall and floor; QA32-D: 7 was invisible
 # QA33-A: a spot below the board, aimed down, so the board itself is not lit
-SIGN_SPILL_CANDELA = 160.0
+SIGN_SPILL_CANDELA = 420.0  # QA56-C: 160 -> 420
 SIGN_HLSL = """
 float a = Texture2DSampleLevel(Tex, TexSampler, float2(UV.x, (Row + UV.y) / 16.0), 0).r;
 float3 ink = dot(Bg, float3(0.3, 0.6, 0.1)) > 0.45 ? float3(0.06, 0.06, 0.07) : float3(0.93, 0.91, 0.82);
@@ -890,7 +890,10 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         if ground and m == door:
             if style == "metal":
                 rng.choice(["Door_2", "Door_3"])  # QA55-B: keeps the dice order of the old door pick
-            glass_door(eas, at, lx, yaw, folder)
+            if random.Random(f"shutter-{label}-{ox:.0f}-{oy:.0f}").random() < 0.3:  # QA56-C
+                shutter(eas, at, lx, yaw, folder)
+            else:
+                glass_door(eas, at, lx, yaw, folder)
             lx2, ly2 = at(lx, 60.0)  # a warm light over the door
             # QA25-F: 문등을 아래로만 비추는 스폿으로 바꾼다 (위 간판이 타지 않게)
             lamp = eas.spawn_actor_from_class(
@@ -980,7 +983,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         gc.set_intensity(SIGN_SPILL_CANDELA)
         r, g, b = SIGN_BG[bg_i]  # keep the light visible even on a dark background
         gc.set_light_color(unreal.LinearColor(0.15 + 0.85 * r, 0.15 + 0.85 * g, 0.15 + 0.85 * b, 1.0))
-        gc.set_attenuation_radius(450.0)
+        gc.set_attenuation_radius(650.0)
         gc.set_editor_property("outer_cone_angle", 62.0)
         gc.set_editor_property("inner_cone_angle", 30.0)
         gc.set_cast_shadows(False)
