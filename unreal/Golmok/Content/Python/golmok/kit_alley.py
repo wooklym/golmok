@@ -726,8 +726,8 @@ def display(eas, rng, at, yaw, lx0, lx1, folder, tag, kind=None):
     sc = spill.spot_light_component
     sc.set_mobility(unreal.ComponentMobility.MOVABLE)
     sc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
-    sc.set_intensity(10.0)
-    sc.set_light_color(unreal.LinearColor(1.0, 0.93, 0.8, 1.0))
+    sc.set_intensity(24.0)  # QA63-B: a warm pool on the lane in front of the window
+    sc.set_light_color(unreal.LinearColor(1.0, 0.8, 0.55, 1.0))
     sc.set_attenuation_radius(420.0)
     sc.set_editor_property("outer_cone_angle", 60.0)
     sc.set_editor_property("inner_cone_angle", 35.0)
