@@ -1009,8 +1009,8 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
         glow.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("GolmokNightLight")])
         # QA59-B: wash the wall and the lane right around the board in the sign's own color
         wx, wy = at(centre, 40.0)
-        ox, oy = at(centre, 140.0)
-        out_yaw = math.degrees(math.atan2(oy - wy, ox - wx))
+        wash_ox, wash_oy = at(centre, 140.0)
+        out_yaw = math.degrees(math.atan2(wash_oy - wy, wash_ox - wx))
         wash = eas.spawn_actor_from_class(
             unreal.RectLight, unreal.Vector(wx, wy, 288.0),
             unreal.Rotator(roll=0.0, pitch=-50.0, yaw=out_yaw),
