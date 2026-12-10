@@ -1274,6 +1274,12 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 					}
 					continue;
 				}
+				// QA68-A: glow-panel actors are only collected here; their visibility follows the lamps below.
+				if (Actor->ActorHasTag(TEXT("GolmokNightGlow")))
+				{
+					NightGlows.Add(Actor);
+					continue;
+				}
 				if (!Actor->ActorHasTag(TEXT("GolmokNightLight")))
 				{
 					continue;
@@ -1294,6 +1300,14 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 		{
 			const bool bSignLight = Light->GetOwner() && Light->GetOwner()->ActorHasTag(TEXT("GolmokSignLight"));
 			Light->SetIntensity(Pair.Value * (bSignLight ? NightScale : LampScale));
+		}
+	}
+	// QA68-A: lamp glow panels show only while the lamps are lit
+	for (const TWeakObjectPtr<AActor>& Weak : NightGlows)
+	{
+		if (AActor* Glow = Weak.Get())
+		{
+			Glow->SetActorHiddenInGame(LampScale < 0.05f);
 		}
 	}
 	// QA30-C: signs glow with the night (a dim floor by day so they still read as signs).

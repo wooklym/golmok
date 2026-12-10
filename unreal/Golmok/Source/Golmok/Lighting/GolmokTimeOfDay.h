@@ -373,6 +373,8 @@ private:
 	/** QA25-G: light components of actors tagged "GolmokNightLight" with their base intensity (collected once). */
 	TArray<TPair<TWeakObjectPtr<ULightComponent>, float>> NightLights;
 	bool bNightLightsFound = false;
+	/** QA68-A: actors tagged "GolmokNightGlow" (lamp glow panels), hidden while the lamps are off. */
+	TArray<TWeakObjectPtr<AActor>> NightGlows;
 	/** QA30-C: dynamic material instances of actors tagged "GolmokNightSign" (collected once). */
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> NightSigns;
 	/** QA26-E: NightScale from the last ApplyState (0 daytime .. 1 night) so other systems can read it. */
