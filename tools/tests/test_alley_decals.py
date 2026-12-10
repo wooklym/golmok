@@ -43,7 +43,7 @@ def test_wall_kind_shares():
     ns = _load_pure()
     rolls = [k / 100.0 for k in range(100)]
     got = [ns["wall_kind"](r) for r in rolls]
-    assert got.count("leak_streaks") == 45 and got.count("leak_rust") == 0 and got.count("") == 55
+    assert got.count("leak_streaks") == 45 and got.count("leak_rust") == 20 and got.count("") == 35
 
 
 def test_every_decal_has_its_picture_and_source_row():
