@@ -439,7 +439,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 						SNew(SBorder)
 							.BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush"))
 							.BorderBackgroundColor(FLinearColor(0.02f, 0.02f, 0.03f, 0.86f))
-							.Padding(FMargin(72.f, 44.f))
+							.Padding(FMargin(72.f, 18.f)) // QA57-C: 44 -> 18, the pause list was cut at the bottom
 							[
 								// QA53-A: the list scrolls when the panel is taller than the window.
 								SNew(SScrollBox)
