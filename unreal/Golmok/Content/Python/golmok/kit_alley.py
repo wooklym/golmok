@@ -934,7 +934,7 @@ def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, 
             lc.set_mobility(unreal.ComponentMobility.MOVABLE)
             lc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
             lc.set_intensity(14.0)  # QA24-D: 문등 빛을 세움
-            lc.set_light_color(unreal.LinearColor(1.0, 0.78, 0.55, 1.0))
+            lc.set_light_color(unreal.LinearColor(1.0, 0.6, 0.3, 1.0))  # QA62-B: warmer than the evening sun
             lc.set_attenuation_radius(360.0)  # QA24-F: 반경을 줄여 문 앞만 비춤
             lc.set_editor_property("outer_cone_angle", 55.0)  # QA25-F: 원뿔 바깥
             lc.set_editor_property("inner_cone_angle", 30.0)  # QA25-F: 원뿔 안쪽
