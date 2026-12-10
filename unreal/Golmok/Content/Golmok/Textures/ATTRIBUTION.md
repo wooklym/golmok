@@ -19,9 +19,12 @@
 | `walltile_color.jpg`, `walltile_nr.jpg` | [Tiles 107](https://ambientcg.com/view?id=Tiles107) | `https://ambientcg.com/get?file=Tiles107_1K-JPG.zip` | `ec41de6439d087cbd4b88ecd373cf240206715a3b3e022c0d556f9eb677940d0` |
 | `painted_color.jpg`, `painted_nr.jpg` | [Painted Plaster 017](https://ambientcg.com/view?id=PaintedPlaster017) | `https://ambientcg.com/get?file=PaintedPlaster017_1K-JPG.zip` | `bae0380d82b6ccac8943b4980417cb3c9de5c896218339c108056f1dfb8e886c` |
 | `stained_color.jpg`, `stained_nr.jpg` | [Concrete 044 C](https://ambientcg.com/view?id=Concrete044C) | `https://ambientcg.com/get?file=Concrete044C_1K-JPG.zip` | `823dd0a0ae43c5bf9be9c25a26d801b3e3b4e3864964a042b891c7991b245c5d` |
+| `corrugated_color.jpg`, `corrugated_nr.jpg` | [Corrugated Steel 005](https://ambientcg.com/view?id=CorrugatedSteel005) | `https://ambientcg.com/get?file=CorrugatedSteel005_1K-JPG.zip` | `4198faced790c75c551750d323ef384ea1ab353463b2067f44f8e5f5ff2d1a09` |
 
 수정 내역: `*_color.jpg` 는 원본 `_Color.jpg` 를 품질 90 으로 다시 저장했다. `*_nr.jpg` 는 원본 `_NormalGL.jpg` 의 R·G 와 `_Roughness.jpg` 를 B 에 합쳐 한 장으로 만들었다(품질 92). 크기는 원본 1K 그대로다.
 
 `paving_*.jpg` 는 2026-12-10 에 같은 방법으로 받았다(QA43). `paving_color.jpg` 는 원본 `_Color.jpg` 의 색을 바꿨다: 블록은 밝기만 남겨 회색으로, 줄눈의 초록 이끼(G 가 R·B 보다 큰 화소)는 밝기의 절반인 어두운 회색으로 바꿨다. `paving_nr.jpg` 는 다른 텍스처와 같은 방법이다. 라이선스 안내 원문은 2026-12-08 에 확인한 것과 같은 쪽이다.
 
 `walltile_*.jpg`, `painted_*.jpg`, `stained_*.jpg` 는 2026-12-10 에 같은 방법으로 받아 다른 텍스처와 같은 방법으로 만들었다(QA44, 색은 바꾸지 않았다). `painted` 는 원본이 1024 x 512 다.
+
+`corrugated_*.jpg` 는 2026-12-10 에 같은 방법으로 받았다(QA66, 셔터용). 골이 가로로 눕도록 두 장 모두 반시계 방향으로 90도 돌렸다. `corrugated_nr.jpg` 는 돌린 방향에 맞게 노멀을 바꿨다(새 R = 255 - 원본 G, 새 G = 원본 R). 색은 바꾸지 않았다. 라이선스 안내 원문은 2026-12-08 에 확인한 것과 같은 쪽이다.
