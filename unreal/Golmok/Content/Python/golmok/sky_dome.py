@@ -10,7 +10,7 @@ TEX_NAME = "T_CC0_sky_overcast"
 SRC = "Golmok/Textures/src/sky_overcast.jpg"
 MAT_DIR = "/Game/Golmok/Materials"
 MAT_NAME = "M_GolmokSkyDome"
-BRIGHTNESS = 1.0
+BRIGHTNESS = 0.4  # QA73-I: 1.0 burned the clouds out to white
 RADIUS_M = 1500.0
 
 
