@@ -1278,7 +1278,7 @@ def build_level(level=LEVEL):
     building(eas, rng, corner_shop.SHOP_X0 + corner_shop.WIDTH, corner_shop.SHOP_Y0, 180.0, 5, corner_shop.WIDTH / 1000.0,
              "ShopTop", floors=2, style="brick", ground=False, z0=22.0)
     say("shop front", shop_front(eas))
-    for name, mod in (("soundscape", "soundscape"), ("rain drops", "rain_drops")):
+    for name, mod in (("soundscape", "soundscape"), ("rain drops", "rain_drops"), ("sky dome", "sky_dome")):
         try:
             m = __import__(f"golmok.{mod}", fromlist=[mod])
             say(name, m.run() if mod == "soundscape" else m.ensure())
