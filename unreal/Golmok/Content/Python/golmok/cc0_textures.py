@@ -209,6 +209,11 @@ def surface_material(name):
     mel.connect_material_expressions(custom, "", alpha, "")
     mel.connect_material_property(rgb, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(alpha, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # QA68-C: 0 = as before; the shutter instance sets it
+    metal = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -250, 220)
+    metal.set_editor_property("parameter_name", "Metallic")
+    metal.set_editor_property("default_value", 0.0)
+    mel.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
     mel.connect_material_property(custom, "Nrm", unreal.MaterialProperty.MP_NORMAL)
     mat.set_editor_property("tangent_space_normal", False)
     mel.recompile_material(mat)
