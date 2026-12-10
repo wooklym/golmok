@@ -11,6 +11,7 @@ SRC = "Golmok/Textures/src/sky_overcast.jpg"
 MAT_DIR = "/Game/Golmok/Materials"
 MAT_NAME = "M_GolmokSkyDome"
 BRIGHTNESS = 1.0
+RADIUS_M = 1500.0
 
 
 def texture():
@@ -52,3 +53,39 @@ def material(tex):
     mel.recompile_material(mat)
     unreal.EditorAssetLibrary.save_loaded_asset(mat)
     return mat
+
+
+def ensure():
+    """Remove old domes tagged with TAG and place a single new sky dome (idempotent).
+
+    Returns the number of domes placed (0 or 1).
+    """
+    if not hasattr(unreal, "get_editor_subsystem"):
+        return 0
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    start = unreal.Vector(0.0, 0.0, 0.0)
+    for actor in list(eas.get_all_level_actors()):
+        if unreal.Name(TAG) in actor.tags:
+            eas.destroy_actor(actor)
+        if actor.get_actor_label() == "PlayerStart_Alley":
+            start = actor.get_actor_location()
+    tex = texture()
+    if tex is None:
+        return 0
+    actor = eas.spawn_actor_from_class(
+        unreal.StaticMeshActor,
+        unreal.Vector(start.x, start.y, 0.0),
+        unreal.Rotator(0.0, 0.0, 0.0),
+    )
+    comp = actor.static_mesh_component
+    comp.set_static_mesh(unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Sphere"))
+    comp.set_material(0, material(tex))
+    comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    comp.set_editor_property("cast_shadow", False)
+    # The default sphere mesh is 100 cm in diameter, so the scale factor equals the diameter in meters.
+    actor.set_actor_scale3d(unreal.Vector(RADIUS_M * 2.0, RADIUS_M * 2.0, RADIUS_M * 2.0))
+    actor.set_actor_label("SkyDome_Overcast")
+    actor.set_folder_path("Kit/Sky")
+    actor.set_editor_property("tags", [unreal.Name(TAG)])
+    unreal.log(f"sky_dome: {RADIUS_M:.0f} m dome at {start.x:.0f}, {start.y:.0f}")
+    return 1
