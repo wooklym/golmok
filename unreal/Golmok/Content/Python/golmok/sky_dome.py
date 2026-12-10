@@ -10,7 +10,8 @@ TEX_NAME = "T_CC0_sky_overcast"
 SRC = "Golmok/Textures/src/sky_overcast.jpg"
 MAT_DIR = "/Game/Golmok/Materials"
 MAT_NAME = "M_GolmokSkyDome"
-BRIGHTNESS = 0.4  # QA73-I: 1.0 burned the clouds out to white
+BRIGHTNESS = 0.85  # QA74-A: with CONTRAST the mid greys fall, so the gain goes up
+CONTRAST = 2.2  # QA74-A: power on the photo so the cloud shapes show
 RADIUS_M = 1500.0
 
 
@@ -44,8 +45,11 @@ def material(tex):
     gain = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -600, 250)
     gain.set_editor_property("parameter_name", "Brightness")
     gain.set_editor_property("default_value", BRIGHTNESS)
+    pw = mel.create_material_expression(mat, unreal.MaterialExpressionPower, -450, 0)
+    pw.set_editor_property("const_exponent", CONTRAST)
+    mel.connect_material_expressions(sample, "RGB", pw, "Base")
     mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -300, 0)
-    mel.connect_material_expressions(sample, "RGB", mul, "A")
+    mel.connect_material_expressions(pw, "", mul, "A")
     mel.connect_material_expressions(gain, "", mul, "B")
     mel.connect_material_property(mul, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
