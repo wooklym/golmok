@@ -1316,6 +1316,14 @@ void AGolmokTimeOfDay::ApplyState(const FGolmokLightingState& S, bool bFinal)
 			Glow->SetActorHiddenInGame(LampScale < 0.05f);
 		}
 	}
+	// QA73-E: the photo sky dome shows only for the overcast preset (the other presets keep the engine sky)
+	for (const TWeakObjectPtr<AActor>& Weak : SkyDomes)
+	{
+		if (AActor* Dome = Weak.Get())
+		{
+			Dome->SetActorHiddenInGame(CurrentPreset != FName(TEXT("overcast_morning")));
+		}
+	}
 	// QA30-C: signs glow with the night (a dim floor by day so they still read as signs).
 	for (UMaterialInstanceDynamic* Mid : NightSigns)
 	{
