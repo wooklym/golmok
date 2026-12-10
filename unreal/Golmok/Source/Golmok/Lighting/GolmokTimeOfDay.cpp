@@ -1174,9 +1174,9 @@ float AGolmokTimeOfDay::NightLightScale(double SunLux)
 
 float AGolmokTimeOfDay::DuskLampScale(double SunKelvin)
 {
-	// QA61-A: warm dusk light alone brings the lamps to 30% — 0.3 at 3200 K or warmer, 0 at 4200 K or cooler.
+	// QA61-A: warm dusk light alone brings the lamps to 45% — 0.45 at 3200 K or warmer, 0 at 4200 K or cooler.
 	const double T = FMath::Clamp((4200.0 - SunKelvin) / 1000.0, 0.0, 1.0);
-	return static_cast<float>(0.3 * T);
+	return static_cast<float>(0.45 * T);
 }
 
 float AGolmokTimeOfDay::SignGlow(float NightScale)

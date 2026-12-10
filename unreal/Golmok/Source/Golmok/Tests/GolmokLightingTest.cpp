@@ -907,10 +907,10 @@ bool FGolmokLightingPresetsFileTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("NightLightScale(10) == 0"), AGolmokTimeOfDay::NightLightScale(10.0), 0.0f, 0.001f);
 	TestEqual(TEXT("NightLightScale(1) == 0.25"), AGolmokTimeOfDay::NightLightScale(1.0), 0.25f, 0.001f);
 
-	// QA61-A: DuskLampScale — warm dusk color alone lights the lamps to 30%, cool daylight keeps them off.
-	TestEqual(TEXT("DuskLampScale(3000) == 0.3"), AGolmokTimeOfDay::DuskLampScale(3000.0), 0.3f, 0.001f);
+	// QA61-A: DuskLampScale — warm dusk color alone lights the lamps to 45%, cool daylight keeps them off.
+	TestEqual(TEXT("DuskLampScale(3000) == 0.45"), AGolmokTimeOfDay::DuskLampScale(3000.0), 0.45f, 0.001f);
 	TestEqual(TEXT("DuskLampScale(6500) == 0"), AGolmokTimeOfDay::DuskLampScale(6500.0), 0.0f, 0.001f);
-	TestEqual(TEXT("DuskLampScale(3700) == 0.15"), AGolmokTimeOfDay::DuskLampScale(3700.0), 0.15f, 0.001f);
+	TestEqual(TEXT("DuskLampScale(3700) == 0.225"), AGolmokTimeOfDay::DuskLampScale(3700.0), 0.225f, 0.001f);
 
 	// QA30-C/QA31-B: SignGlow — dim floor by day, 0.9 at night (QA46-C), linear in NightScale.
 	TestEqual(TEXT("SignGlow(0) == 0.15"), AGolmokTimeOfDay::SignGlow(0.f), 0.15f, 0.001f);
