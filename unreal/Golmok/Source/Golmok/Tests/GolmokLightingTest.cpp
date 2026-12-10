@@ -903,9 +903,9 @@ bool FGolmokLightingPresetsFileTest::RunTest(const FString& Parameters)
 
 	// QA25-G: NightLightScale — full at night, off in daytime sun, squared ramp in between.
 	TestEqual(TEXT("NightLightScale(0) == 1"), AGolmokTimeOfDay::NightLightScale(0.0), 1.0f, 0.001f);
-	TestEqual(TEXT("NightLightScale(6) == 0"), AGolmokTimeOfDay::NightLightScale(6.0), 0.0f, 0.001f);
+	TestEqual(TEXT("NightLightScale(2.5) == 0"), AGolmokTimeOfDay::NightLightScale(2.5), 0.0f, 0.001f);
 	TestEqual(TEXT("NightLightScale(10) == 0"), AGolmokTimeOfDay::NightLightScale(10.0), 0.0f, 0.001f);
-	TestEqual(TEXT("NightLightScale(3) == 0.25"), AGolmokTimeOfDay::NightLightScale(3.0), 0.25f, 0.001f);
+	TestEqual(TEXT("NightLightScale(1) == 0.25"), AGolmokTimeOfDay::NightLightScale(1.0), 0.25f, 0.001f);
 
 	// QA30-C/QA31-B: SignGlow — dim floor by day, 0.9 at night (QA46-C), linear in NightScale.
 	TestEqual(TEXT("SignGlow(0) == 0.15"), AGolmokTimeOfDay::SignGlow(0.f), 0.15f, 0.001f);

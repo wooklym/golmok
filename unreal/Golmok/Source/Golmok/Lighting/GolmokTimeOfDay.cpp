@@ -1167,7 +1167,8 @@ void AGolmokTimeOfDay::Tick(float DeltaSeconds)
 
 float AGolmokTimeOfDay::NightLightScale(double SunLux)
 {
-	const double T = FMath::Clamp((6.0 - SunLux) / 6.0, 0.0, 1.0);
+	// QA60-A: 6 -> 2 lux — the lamps stay off in the overcast morning (2.5) and the golden evening (4).
+	const double T = FMath::Clamp((2.0 - SunLux) / 2.0, 0.0, 1.0);
 	return static_cast<float>(T * T);
 }
 
