@@ -577,22 +577,22 @@ FReply SGolmokMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKe
 		}
 		return FReply::Handled();
 	}
-	// QA71-C: Q/E and LB/RB step through the settings tabs
+	// QA71-C: Q/E and LB/RB step through the settings tabs; folded = not handled (QA72-C)
 	if (Key == EKeys::Q || Key == EKeys::Gamepad_LeftShoulder)
 	{
 		if (bShowSettings)
 		{
 			SettingsTab = (SettingsTab + 2) % 3;
+			return FReply::Handled();
 		}
-		return FReply::Handled();
 	}
 	if (Key == EKeys::E || Key == EKeys::Gamepad_RightShoulder)
 	{
 		if (bShowSettings)
 		{
 			SettingsTab = (SettingsTab + 1) % 3;
+			return FReply::Handled();
 		}
-		return FReply::Handled();
 	}
 	return FReply::Unhandled();
 }
