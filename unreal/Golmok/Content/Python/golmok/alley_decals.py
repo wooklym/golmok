@@ -46,11 +46,9 @@ def ground_kinds(i):
 
 
 def wall_kind(roll):
-    """Which wall decal a wall gets for a random roll in [0, 1): rain streaks (45 %), a rust drip (20 %) or none.  Pure."""
+    """Which wall decal a wall gets for a random roll in [0, 1): rain streaks (45 %) or none.  Pure."""
     if roll < 0.45:
         return "leak_streaks"
-    if roll < 0.65:
-        return "leak_rust"
     return ""
 
 

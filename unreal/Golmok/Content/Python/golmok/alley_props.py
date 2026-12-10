@@ -215,7 +215,7 @@ def ensure_props():
                 continue
             if roll < 0.45:  # air-conditioner outdoor unit on a bracket, first-floor height
                 _part(eas, cube, f"Prop_AC_{i:03d}_{int(side)}",
-                      unreal.Vector(wx - sx * 22.0, wy - sy * 22.0, ground + 300.0 + rng.uniform(0.0, 60.0)),
+                      unreal.Vector(wx - sx * 22.0, wy - sy * 22.0, ground + 385.0 + rng.uniform(0.0, 60.0)),
                       wall_rot, unreal.Vector(0.34, 0.85, 0.60), mats["ac"])
                 count += 1
             elif roll < 0.65:  # gas pipe up the wall
