@@ -877,6 +877,34 @@ def shutter(eas, at, lx, yaw, folder):
     return len(parts)
 
 
+def door_lamp(eas, at, lx, yaw, folder):
+    """QA65-A: a small wall lamp on the front of the shutter box, so the door light has a visible source."""
+    from golmok import night_light
+
+    cube = asset("/Engine/BasicShapes/Cube")
+    parts = [
+        ("DoorLamp_Shade", 23.0, 226.0, 18.0, 6.0, 8.0, asset(f"{MAT}/MI_Kit_Core")),
+        ("DoorLamp_Glow", 23.0, 221.5, 14.0, 4.0, 1.0, night_light._glow_material()),
+    ]
+    for name, ly, z, w, d, h, mat in parts:
+        x, y = at(lx, ly)
+        actor = eas.spawn_actor_from_class(
+            unreal.StaticMeshActor,
+            unreal.Vector(x, y, z),
+            unreal.Rotator(roll=0.0, pitch=0.0, yaw=yaw),
+        )
+        comp = actor.static_mesh_component
+        comp.set_static_mesh(cube)
+        actor.set_actor_scale3d(unreal.Vector(w / 100.0, d / 100.0, h / 100.0))
+        if mat:
+            comp.set_material(0, mat)
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        comp.set_editor_property("cast_shadow", False)
+        actor.set_folder_path(folder)
+        actor.set_actor_label(name)
+        actor.set_editor_property("tags", [unreal.Name(TAG)])
+
+
 def building(eas, rng, ox, oy, yaw, modules, sx, label, shop=True, floors=None, style=None, ground=True, z0=0.0):
     """A building whose facade starts at (ox, oy) and runs `modules` pieces of 200 * sx cm along the local +X of yaw;
     the front is local +Y.  Returns its number of floors.  ground=False leaves the ground floor out (the upper
