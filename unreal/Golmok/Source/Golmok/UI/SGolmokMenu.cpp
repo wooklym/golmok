@@ -383,7 +383,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	[
 		GolmokMenuUi::MakeSliderRow(TEXT("시점 감도"), 0.3f, 2.f, InArgs._InitialSensitivity, OnSensitivityChanged)
 	];
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
+	ScreenBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(FString::Printf(TEXT("화질: %s"), *QualityLabel(Quality))); }),
@@ -394,7 +394,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				}),
 			16)
 	];
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
+	ScreenBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(FString::Printf(TEXT("프레임 상한: %s"), *FrameCapLabel(FrameCap))); }),
@@ -427,7 +427,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	];
 	// QA52-C: vertical sync (console variable r.VSync; saved by UGolmokMenuSubsystem::bVSync).
 	auto FindVSyncCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync")); };
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	ScreenBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([FindVSyncCVar]()
@@ -465,7 +465,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				}),
 			16)
 	];
-	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	ScreenBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(bFullscreen ? TEXT("화면: 전체 화면") : TEXT("화면: 창")); }),
