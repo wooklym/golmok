@@ -340,7 +340,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 		SNew(STextBlock)
 			.Text(FText::FromString(TEXT("탭 넘기기  Q / E  ·  패드 LB / RB")))
 			.ColorAndOpacity(FLinearColor(0.6f, 0.6f, 0.58f, 1.f))
-			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 11))
+			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
 	];
 	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center)
 	[
