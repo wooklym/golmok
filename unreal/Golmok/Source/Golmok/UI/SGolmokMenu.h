@@ -72,6 +72,7 @@ private:
 	void PressNewGame();
 	// QA20: the credits take the place of the control hints while shown
 	bool bShowCredits = false;
+	bool bShowSettings = true; // QA58-A: the settings rows fold away in the pause menu
 	FText HintOrCredits() const;
 	/** QA21-C: the credits button names what it will show next, not both at once. */
 	FText CreditsButtonText() const;

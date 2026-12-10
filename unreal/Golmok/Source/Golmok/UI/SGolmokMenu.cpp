@@ -290,6 +290,9 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 		GolmokMenuUi::MakeMenuButton(TEXT("끝내기"), OnQuit)
 	];
 
+	// QA58-A: the settings rows live in their own box, folded away in the pause menu until asked for.
+	bShowSettings = Mode == EGolmokMenuMode::Title;
+	TSharedRef<SVerticalBox> SettingsBox = SNew(SVerticalBox);
 	// QA2-G, QA7-D: settings — volume, look sensitivity, picture quality, fullscreen.
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 20.f, 0.f, 4.f)
 	[
@@ -298,15 +301,15 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 			.ColorAndOpacity(FLinearColor(0.7f, 0.7f, 0.68f, 1.f))
 			.Font(FCoreStyle::GetDefaultFontStyle("Regular", 14))
 	];
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeSliderRow(TEXT("음량"), 0.f, 1.f, InitialVolume, OnVolumeChanged)
 	];
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeSliderRow(TEXT("시점 감도"), 0.3f, 2.f, InArgs._InitialSensitivity, OnSensitivityChanged)
 	];
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(FString::Printf(TEXT("화질: %s"), *QualityLabel(Quality))); }),
@@ -317,7 +320,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				}),
 			16)
 	];
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(FString::Printf(TEXT("프레임 상한: %s"), *FrameCapLabel(FrameCap))); }),
@@ -330,7 +333,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	];
 	// QA52-C: invert looking up and down (console variable; saved by UGolmokMenuSubsystem::bInvertY).
 	auto FindInvertYCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.InvertY")); };
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([FindInvertYCVar]()
@@ -350,7 +353,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	];
 	// QA52-C: vertical sync (console variable r.VSync; saved by UGolmokMenuSubsystem::bVSync).
 	auto FindVSyncCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("r.VSync")); };
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([FindVSyncCVar]()
@@ -370,7 +373,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 	];
 	// QA22-C: camera auto-follow on/off, wired to the console variable only (saved by UGolmokMenuSubsystem::bCameraAutoFollow).
 	auto FindAutoFollowCVar = []() { return IConsoleManager::Get().FindConsoleVariable(TEXT("golmok.Cam.AutoFollow")); };
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([FindAutoFollowCVar]()
@@ -388,7 +391,7 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 				}),
 			16)
 	];
-	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
+	SettingsBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 4.f)
 	[
 		GolmokMenuUi::MakeMenuButton(
 			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(bFullscreen ? TEXT("화면: 전체 화면") : TEXT("화면: 창")); }),
@@ -412,6 +415,21 @@ void SGolmokMenu::Construct(const FArguments& InArgs)
 		];
 	}
 
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 2.f)
+	[
+		GolmokMenuUi::MakeMenuButton(
+			TAttribute<FText>::CreateLambda([this]() { return FText::FromString(bShowSettings ? TEXT("설정 접기") : TEXT("설정 펼치기")); }),
+			FSimpleDelegate::CreateLambda([this]() { bShowSettings = !bShowSettings; }),
+			16)
+	];
+	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center)
+	[
+		SNew(SBox)
+			.Visibility_Lambda([this]() { return bShowSettings ? EVisibility::Visible : EVisibility::Collapsed; })
+			[
+				SettingsBox
+			]
+	];
 	MenuBox->AddSlot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 24.f, 0.f, 0.f)
 	[
 		SNew(STextBlock)
